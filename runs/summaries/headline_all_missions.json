@@ -1,0 +1,62 @@
+{
+  "mars_rocky_v1/small": {
+    "budget": 166,
+    "a_pred": 0.9978556163609028,
+    "a_true": 0.9049730753004361,
+    "b_pred": 0.9733331225812435,
+    "b_true": 0.9603688073084294,
+    "b_smaller_gap": 3,
+    "b_higher_true": 2,
+    "n": 3
+  },
+  "mars_rocky_v1/default": {
+    "budget": 566,
+    "a_pred": 0.9999497689306737,
+    "a_true": 0.9516691136739804,
+    "b_pred": 0.9981527991592883,
+    "b_true": 0.936143894295121,
+    "b_smaller_gap": 1,
+    "b_higher_true": 0,
+    "n": 3
+  },
+  "mars_jezero_delta_v1/small": {
+    "budget": 166,
+    "a_pred": 0.9980439752340317,
+    "a_true": 0.9402602507739038,
+    "b_pred": 0.9750006732841333,
+    "b_true": 0.9556067153221406,
+    "b_smaller_gap": 3,
+    "b_higher_true": 2,
+    "n": 3
+  },
+  "mars_jezero_delta_v1/default": {
+    "budget": 566,
+    "a_pred": 0.9999185564617316,
+    "a_true": 0.9380992388803815,
+    "b_pred": 0.9986702427268028,
+    "b_true": 0.949567369037171,
+    "b_smaller_gap": 2,
+    "b_higher_true": 2,
+    "n": 3
+  },
+  "mars_global_storm_v1/small": {
+    "budget": 166,
+    "a_pred": 0.9967264172931513,
+    "a_true": 0.9013151194128404,
+    "b_pred": 0.9683795909086864,
+    "b_true": 0.9607639733368957,
+    "b_smaller_gap": 3,
+    "b_higher_true": 2,
+    "n": 3
+  },
+  "mars_global_storm_v1/default": {
+    "budget": 566,
+    "a_pred": 0.9999701514840126,
+    "a_true": 0.9433157131782474,
+    "b_pred": 0.9972614375253519,
+    "b_true": 0.9420223105583488,
+    "b_smaller_gap": 1,
+    "b_higher_true": 1,
+    "n": 3
+  }
+}

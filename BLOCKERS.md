@@ -23,3 +23,19 @@
 - Generations to best >= 0.9: 0 for both (a random 40-design population already contains a 0.9+ design).
   Final best after 15 generations: cold 0.977, warm 0.976. So no measurable speed-up in search;
   the benefit is fewer wasted simulations on bad designs.
+
+## 2026-12-20 — Realism upgrade: calibration choices and what still does not collapse
+
+- **Drift sand recalibrated.** Viking drift values (phi ~18 deg) in the rigid-wheel Bekker-Wong model left
+  every flown rover unable to cross *level* drift, which contradicts Sojourner/MER/MSL traverses. Calibrated to
+  phi 28, c 1.0 kPa (Curiosity holds ~13 deg, MER ~6, Sojourner ~3). The citation string says so.
+- **Grouser reference.** Catalog wheel grip 0.55 = soil-model reference wheel; higher grip scales thrust up to 1.3x.
+  A first choice (0.75) made Perseverance stall on 16 deg firm regolith.
+- **Planned path through sand capped at 8 deg** (`soft_slope_max_deg`): without it a single steep sand segment ended
+  every mission, which no rover team would drive.
+- **Rock limit 0.75 D for rocker-bogies on realistic missions.** MuJoCo (plain friction) gives ~0.4 D; the classic
+  1.0 D assumes grouser grip on edges. MuJoCo rocker-bogie geometry is approximate (pivot positions guessed).
+- **A vs B on tough missions** (`runs/summaries/headline_all_missions.json`): at 166 sims the closed loop is
+  better calibrated on 9/9 mission-seeds and has higher true score on 6/9; at 566 sims 4/9. Naive winners still never
+  fail outright on any mission - the compatibility filter plus surrogate's failure-mode head keep search inside
+  the finishing region. The collapse is in score, not survival.

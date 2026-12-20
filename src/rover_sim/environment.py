@@ -53,44 +53,50 @@ _PERIHELION_LS_DEG = 250.0
 SOURCES: dict[str, str] = {
     "tau": (
         "Lemmon, M. T. et al. (2015), 'Dust aerosol, clouds, and the atmospheric optical "
-        "depth record over 5 Mars years of the Mars Exploration Rover mission', Icarus 251: "
+        "depth record over 5 Mars years of the Mars Exploration Rover mission', Icarus 251:96-111: "
         "typical clear-season tau ~0.3-0.9, dust season (Ls 180-360) higher; regional storms "
         "tau ~2-3."
     ),
     "global_storm_2018": (
         "NASA/JPL Opportunity mission updates, June 2018 (PIA22521 et al.): planet-encircling "
-        "dust storm began ~30 May 2018 (Ls ~185); tau reached ~10.8 on sol 5111 (10 Jun 2018), "
-        "array output fell to ~22 Wh/sol and contact was lost; Guzewich, S. D. et al. (2019), "
-        "GRL 46, 'Mars Science Laboratory observations of the 2018/Mars Year 34 global dust "
+        "dust storm first detected by MRO 30 May 2018 (Ls ~185); tau reached ~10.8 on sol 5111 "
+        "(10 Jun 2018), array output fell from >650 Wh/sol in early May to ~22 Wh/sol and contact "
+        "was lost (PIA22521, https://www.jpl.nasa.gov/images/pia22521-shades-of-martian-darkness/); "
+        "Guzewich, S. D. et al. (2019), GRL 46:71-79 (doi:10.1029/2018GL080839; tau peaked 8.5 at Gale), 'Mars Science Laboratory observations of the 2018/Mars Year 34 global dust "
         "storm': diurnal temperature range strongly reduced (lower maxima, higher minima)."
     ),
     "dust_deposition": (
         "Stella, P. M. & Herman, J. A. (2010), 'The Mars Surface Environment and Solar Array "
-        "Performance', IEEE PVSC (MER ~0.14-0.28 %/sol array dust losses); Lorenz, R. D. et "
+        "Performance', IEEE PVSC (MER ~0.14-0.28 %/sol array dust losses) [not independently located]; Lorenz, R. D. et "
         "al. (2021), 'Lander and rover histories of dust accumulation on and removal from "
-        "solar arrays on Mars', Planet. Space Sci. 207 (InSight ~0.2-0.28 %/sol; MER cleaning "
-        "events); Vicente-Retortillo, A. et al. (2018), 'Seasonal deposition and lifting of "
-        "dust on Mars as observed by the Curiosity rover', Sci. Rep. 8."
+        "solar arrays on Mars', Planet. Space Sci. 207:105337 (typical ~0.2 %/sol, range 0.05-2 %/sol; "
+        "MER cleaning events); Vicente-Retortillo, A. et al. (2018), 'Seasonal deposition and lifting of "
+        "dust on Mars as observed by the Curiosity rover', Sci. Rep. 8:17576."
     ),
     "rtg": (
         "Pu-238 half-life 87.7 yr. MMRTG power decline ~4.8 %/yr combined (fuel decay ~0.8 %/yr "
-        "plus thermoelectric degradation ~4 %/yr): Woerner, D. F. (2016), 'A Progress Report on "
-        "the eMMRTG', JPL / J. Electronic Materials 45; Curiosity MMRTG ~114 W at launch."
+        "plus thermoelectric degradation ~4 %/yr), a JPL planning rate for the MSL MMRTG on a hot Mars "
+        "(NASA New Frontiers 4 MMRTG briefing, https://newfrontiers.larc.nasa.gov/NF4/PDF_FILES/02-Zakrajsek.pdf); "
+        "Woerner, D. (2016), 'A Progress Report on the eMMRTG', J. Electronic Materials 45:1278-1283; "
+        "Curiosity MMRTG ~114 W at landing (Lakdawalla 2018)."
     ),
     "battery": (
-        "Smart, M. C. et al. (2018/2019), JPL performance reports on MER/MSL Li-ion batteries "
-        "(e.g. 'Performance demonstration of MER Li-ion batteries in excess of 5000 cycles'): "
-        "fade of order 1e-4 to 3e-4 capacity fraction per cycle at shallow depth of discharge."
+        "Ratnakumar, B. V., Smart, M. C. et al., JPL reports on MER Li-ion rover batteries "
+        "(NTRS 20060051687: marginal capacity change after ~800 sols on Mars; NTRS 20090022179: "
+        "Rover Battery Assembly Unit life testing). Per-cycle fade of order 1e-4 to 3e-4 at shallow "
+        "depth of discharge is an engineering estimate consistent with these reports."
     ),
     "wheels": (
         "Arvidson, R. E. et al. (2017), 'Relating geologic units and mobility system kinematics "
-        "contributing to Curiosity wheel damage at Gale Crater', J. Terramechanics 73; NASA/JPL "
-        "(Mar 2017) 'Routine Check-Up Finds Wheel Breaks' (two grousers broken at ~16 km "
-        "odometry; punctures since 2013 attributed to sharp embedded rocks)."
+        "contributing to Curiosity wheel damage at Gale Crater, Mars', J. Terramechanics 73:73-93; "
+        "NASA/JPL (21 Mar 2017) 'Breaks Observed in Rover Wheel Treads' (two grousers broken at "
+        "16.0 km odometry; three broken grousers ~ 60 % of wheel life; damage accumulating faster "
+        "than expected since 2013)."
     ),
     "motor": (
-        "NASA/JPL MER status reports: Spirit right-front drive motor failed in March 2006 "
-        "(~sol 779, ~7 km odometry), Opportunity right-front steering actuator stalled 2005; "
+        "NASA/JPL MER status reports: Spirit right-front drive actuator failed on sol 779 "
+        "(13 Mar 2006, ~6.8 km odometry), Opportunity right-front steering actuator stalled on "
+        "sol 433 (Apr 2005); "
         "modelled as a small linear per-km torque-capability loss."
     ),
 }

@@ -13,26 +13,30 @@
 #
 # Source key (general public references, consulted for headline specs):
 #   JPL-M2020  NASA/JPL Mars 2020 Perseverance mission site, "Rover" spec pages
+#              https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/
 #   JPL-MSL    NASA/JPL Mars Science Laboratory Curiosity mission site, "Rover" spec pages
-#   JPL-MER    NASA/JPL Mars Exploration Rover mission site, rover fact sheet
+#   JPL-MER    NASA/JPL Mars Exploration Rover mission site, rover fact sheet;
+#              MER launch press kit https://www.jpl.nasa.gov/news/press_kits/merlaunch.pdf
 #   JPL-MPF    NASA/JPL Mars Pathfinder mission site, Sojourner rover fact sheet
 #   NSSDCA-L1  NASA NSSDCA Master Catalog entry, Lunokhod 1
 #   CNSA-CE4   CNSA / Chang'e-4 mission publications, Yutu-2 rover
 #   ISRO-CH3   ISRO Chandrayaan-3 mission page, Pragyan rover
+#              https://www.isro.gov.in/Chandrayaan3_Details.html
+#   Full audit: docs/data_provenance.md
 #   DOE-MMRTG  NASA/DOE MMRTG fact sheet
 
 chassis:
   - id: chassis_perseverance
     name: Perseverance body (WEB + payload)
     source_rover: Perseverance
-    mass_kg: 642
+    mass_kg: 668.5
     length_m: 2.2
     width_m: 1.6
     height_m: 0.9
     avionics_power_w: 100
     source: "JPL-M2020 (rover 3.0 m L x 2.7 m W x 2.2 m H, 1025 kg)"
     estimated: true
-    notes: "Mass is the residual of published 1025 kg minus the other estimated slots; includes structure, avionics and science payload. Body box dims and idle avionics load estimated from the overall vehicle envelope."
+    notes: "Mass is the residual of published 1025 kg minus the other slots (battery mass now the published 26.5 kg); includes structure, avionics and science payload. Body box dims and idle avionics load estimated from the overall vehicle envelope."
   - id: chassis_curiosity
     name: Curiosity body (WEB + payload)
     source_rover: Curiosity
@@ -41,7 +45,7 @@ chassis:
     width_m: 1.5
     height_m: 0.9
     avionics_power_w: 100
-    source: "JPL-MSL (rover ~3 m L x 2.8 m W x 2.1 m H, 899 kg)"
+    source: "JPL-MSL (rover ~3.0 m L x 2.7 m W x 2.2 m H (10 x 9 x 7 ft), 899 kg)"
     estimated: true
     notes: "Mass is the residual of published 899 kg minus the other estimated slots. Body box and idle avionics load estimated from overall envelope."
   - id: chassis_mer
@@ -54,7 +58,7 @@ chassis:
     avionics_power_w: 30
     source: "JPL-MER (rover 1.6 m L x 2.3 m W x 1.5 m H, 185 kg)"
     estimated: true
-    notes: "Mass is the residual of published 185 kg minus the other estimated slots. Body box sized inside the published envelope; idle load estimated."
+    notes: "Mass is the residual of published 185 kg minus the other estimated slots (the 2003 MER launch press kit gives 174 kg; 185 kg is the later JPL web figure). Body box sized inside the published envelope; idle load estimated."
   - id: chassis_sojourner
     name: Sojourner body (WEB)
     source_rover: Sojourner
@@ -65,7 +69,7 @@ chassis:
     avionics_power_w: 2
     source: "JPL-MPF (rover 0.65 m L x 0.48 m W x 0.30 m H, 11.5 kg)"
     estimated: true
-    notes: "Mass is the residual of published 11.5 kg minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
+    notes: "Mass is the residual of published 11.5 kg (design allocation; NSSDCA gives 10.5 kg, flown ~10.6 kg) minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
   - id: chassis_lunokhod1
     name: Lunokhod-1 pressurised tub
     source_rover: Lunokhod-1
@@ -76,7 +80,7 @@ chassis:
     avionics_power_w: 60
     source: "NSSDCA-L1 (756 kg, ~2.3 m long body, 8 wheels)"
     estimated: true
-    notes: "Mass is the residual of published 756 kg minus the other estimated slots. Tub dims estimated from published length and wheel track."
+    notes: "Mass is the residual of published 756 kg minus the other estimated slots. Tub dims estimated; published figures are 1.35 m high and 2.15 m wide, and quoted lengths vary (1.7-2.2 m), so ~2.3 m is unverified."
   - id: chassis_yutu2
     name: Yutu-2 body
     source_rover: Yutu-2
@@ -87,7 +91,7 @@ chassis:
     avionics_power_w: 15
     source: "CNSA-CE4 (Yutu-2 rover, 135 kg, 6 wheels)"
     estimated: true
-    notes: "Mass is the residual of published 135 kg minus the other estimated slots. Body dims and idle load estimated."
+    notes: "Mass is the residual of published 135 kg minus the other estimated slots (many English sources, e.g. Planetary Society, give 140 kg; published envelope 1.5 x 1.0 x 1.0 m). Body dims and idle load estimated."
   - id: chassis_pragyan
     name: Pragyan body
     source_rover: Pragyan
@@ -96,7 +100,7 @@ chassis:
     width_m: 0.55
     height_m: 0.3
     avionics_power_w: 5
-    source: "ISRO-CH3 (Pragyan 26 kg, 0.917 x 0.75 x 0.397 m, 50 W)"
+    source: "ISRO-CH3 (Pragyan 26 kg, 50 W: https://www.isro.gov.in/Chandrayaan3_Details.html; 0.917 x 0.75 x 0.397 m envelope not confirmed by ISRO)"
     estimated: true
     notes: "Mass is the residual of published 26 kg minus the other estimated slots. Body box inside published envelope; idle load estimated."
 
@@ -124,9 +128,9 @@ suspension:
     track_width_m: 2.3
     ground_clearance_m: 0.6
     rated_mass_kg: 990
-    source: "JPL-MSL (6-wheel rocker-bogie, ~60 cm ground clearance)"
+    source: "JPL-MSL (6-wheel rocker-bogie, ~60 cm ground clearance, 2.2 m wheel base: JPL PIA11422)"
     estimated: true
-    notes: "Linkage mass, wheelbase and track estimated from envelope; rated mass = rover mass + 10%."
+    notes: "Linkage mass, wheelbase and track estimated from envelope; rated mass = rover mass + 10%. NOTE: JPL PIA11422 gives a 2.2 m wheel base; 2.7 m kept pending review (see docs/data_provenance.md)."
   - id: susp_mer
     name: MER rocker-bogie
     source_rover: Spirit/Opportunity
@@ -203,7 +207,7 @@ wheel:
     grip: 0.60
     source: "JPL-M2020 (52.5 cm diameter aluminium wheels with titanium spokes)"
     estimated: true
-    notes: "Diameter published; width taken from Curiosity's 40 cm; per-wheel mass and traction coefficient estimated."
+    notes: "Diameter published; width taken from Curiosity's 40 cm (NASA says Perseverance's wheels are narrower, so likely slightly high); per-wheel mass and traction coefficient estimated."
   - id: wheel_curiosity
     name: Curiosity aluminium wheel
     source_rover: Curiosity
@@ -221,7 +225,7 @@ wheel:
     diameter_m: 0.26
     width_m: 0.16
     grip: 0.55
-    source: "JPL-MER (26 cm diameter wheels)"
+    source: "JPL-MER (26 cm diameter wheels; MER launch press kit 2003)"
     estimated: true
     notes: "Diameter published; width, mass and traction coefficient estimated."
   - id: wheel_sojourner
@@ -341,12 +345,12 @@ battery:
   - id: batt_perseverance
     name: Perseverance Li-ion pair (2 x 43 Ah)
     source_rover: Perseverance
-    mass_kg: 53
+    mass_kg: 26.5
     capacity_wh: 2400
     rechargeable: true
     source: "JPL-M2020 (two 43 Ah lithium-ion batteries charged by the MMRTG)"
     estimated: true
-    notes: "Capacity = 2 x 43 Ah x ~28 V bus; mass estimated."
+    notes: "Capacity = 2 x 43 Ah x ~28 V bus. Mass published: 26.5 kg total (Mars 2020 press kit, Power: https://www.jpl.nasa.gov/news/press_kits/mars_2020/launch/mission/spacecraft/power/)."
   - id: batt_curiosity
     name: Curiosity Li-ion pair (2 x 42 Ah)
     source_rover: Curiosity
@@ -362,16 +366,16 @@ battery:
     mass_kg: 14
     capacity_wh: 450
     rechargeable: true
-    source: "JPL-MER (two rechargeable lithium-ion batteries)"
+    source: "JPL-MER (two rechargeable 8-cell, 8 Ah lithium-ion batteries; NTRS 20090022179)"
     estimated: true
-    notes: "Capacity estimated as 2 x 8 Ah x ~28 V; mass estimated."
+    notes: "Capacity = 2 x 8 Ah (published) x ~28 V; mass estimated."
   - id: batt_sojourner
     name: Sojourner LiSOCl2 primary pack
     source_rover: Sojourner
     mass_kg: 1.2
     capacity_wh: 150
     rechargeable: false
-    source: "JPL-MPF (non-rechargeable lithium-thionyl chloride batteries, ~150 Wh)"
+    source: "JPL-MPF (nine non-rechargeable LiSOCl2 D-cells, up to 150 Wh: PDS MPF rover description)"
     estimated: true
     notes: "Capacity is the commonly quoted ~150 Wh; mass estimated. Primary cells: cannot be recharged by the array."
   - id: batt_lunokhod1
@@ -409,7 +413,7 @@ power:
     mass_kg: 45
     kind: rtg
     rtg_power_w: 110
-    source: "DOE-MMRTG (~110 W electric at beginning of life, ~45 kg)"
+    source: "DOE-MMRTG (~110 W electric at beginning of life, ~45 kg: https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf)"
     estimated: false
     notes: "Same unit design on Curiosity and Perseverance."
   - id: power_mer_array
@@ -419,7 +423,7 @@ power:
     kind: solar
     area_m2: 1.3
     efficiency: 0.185
-    source: "JPL-MER (~1.3 m2 of triple-junction GaAs cells, ~140 W peak at Mars)"
+    source: "JPL-MER launch press kit (1.3 m2 triple-junction GaInP/GaAs/Ge cells, 140 W, ~900 Wh/sol at start)"
     estimated: true
     notes: "Efficiency is a system figure (cells x packing x temperature) back-solved so 1.3 m2 gives ~140 W at mean Mars irradiance; mass estimated."
   - id: power_sojourner_array
@@ -429,7 +433,7 @@ power:
     kind: solar
     area_m2: 0.22
     efficiency: 0.123
-    source: "JPL-MPF (0.22 m2 array, ~16 W peak)"
+    source: "JPL-MPF (0.22 m2 GaAs array, ~16 W peak: PDS MPF rover description; NSSDCA quotes 13 W nominal)"
     estimated: true
     notes: "System efficiency back-solved from 16 W peak at Mars; mass estimated."
   - id: power_lunokhod1_lid
@@ -544,7 +548,7 @@ arm:
     mass_kg: 67
     reach_m: 2.2
     power_w: 50
-    source: "JPL-MSL (~2.2 m arm with ~30 kg turret)"
+    source: "JPL-MSL (~2.2 m (7 ft) arm with ~30 kg turret, MSL press kit)"
     estimated: true
     notes: "Reach published; mass and draw estimated."
   - id: arm_mer

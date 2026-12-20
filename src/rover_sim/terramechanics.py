@@ -73,14 +73,14 @@ SOILS: dict[str, Soil] = {
             "mars_regolith_nominal", n=1.0, k_c=1.4, k_phi=820.0, cohesion_kpa=1.0,
             friction_deg=30.0, shear_k_m=0.015, density_kg_m3=1500.0,
             citation=("Bekker-type planetary soil moduli (n=1, k_c=1.4, k_phi=820) as used for Mars "
-                      "in Apostolopoulos 2001 (CMU-RI-TR-01-21) and Wong, Theory of Ground Vehicles; "
-                      "c, phi within the Mars regolith-simulant range of Ding et al. 2011 (J. Terramech.)"),
+                      "in Apostolopoulos 2001 (CMU-RI-TR-01-08) and Wong, Theory of Ground Vehicles; "
+                      "c, phi within the Mars regolith-simulant range of Ding et al. 2011, J. Terramech. 48(1):27-45)"),
         ),
         Soil(
             "mars_drift_sand", n=1.0, k_c=1.5, k_phi=900.0, cohesion_kpa=1.0,
             friction_deg=28.0, shear_k_m=0.025, density_kg_m3=1300.0,
             citation=("Loose aeolian drift. Viking 'drift material' (Moore et al. 1987, USGS PP-1389) "
-                      "reports phi ~18 deg, which in this rigid-wheel model leaves every flown rover "
+                      "reports phi ~18 deg, c 0.7-3.0 kPa, rho ~1200 kg/m3, which in this rigid-wheel model leaves every flown rover "
                       "unable to cross level drift - contradicted by Sojourner/MER/MSL traverses. "
                       "Calibrated to the loose-simulant range (Ding et al. 2011): Curiosity holds "
                       "~13 deg, MER ~6 deg, Sojourner ~3 deg at 60% slip (Opportunity's Purgatory "
@@ -90,18 +90,18 @@ SOILS: dict[str, Soil] = {
             "mars_duricrust", n=1.0, k_c=20.0, k_phi=2500.0, cohesion_kpa=5.5,
             friction_deg=31.0, shear_k_m=0.010, density_kg_m3=1600.0,
             citation=("Crusted/blocky soil: c ~5.5 kPa, phi ~31 deg after Viking 'blocky material' "
-                      "(Moore et al. 1987); stiff moduli representative of dense simulants "
+                      "(Moore et al. 1987, USGS PP-1389: phi ~30 deg, c 1.5-16 kPa, rho 1600); stiff moduli representative of dense simulants "
                       "(Ding et al. 2011; Apostolopoulos 2001)"),
         ),
         Soil(
             "lunar_regolith", n=1.0, k_c=1.4, k_phi=820.0, cohesion_kpa=0.17,
             friction_deg=35.0, shear_k_m=0.018, density_kg_m3=1600.0,
-            citation="Lunar soil, Wong, Theory of Ground Vehicles (Bekker / LRV data)",
+            citation="Lunar soil, Bekker set as reproduced in Wong, Theory of Ground Vehicles (K = 1.78 cm)",
         ),
         Soil(
             "dry_sand", n=1.1, k_c=0.99, k_phi=1528.43, cohesion_kpa=1.04,
             friction_deg=28.0, shear_k_m=0.025, density_kg_m3=1600.0,
-            citation="Dry sand (Land Locomotion Lab), Wong, Theory of Ground Vehicles, Table 2.x",
+            citation="Dry sand (Land Locomotion Lab), Wong, Theory of Ground Vehicles, Ch. 2 terrain-values table",
         ),
         Soil(
             "bedrock", n=1.0, k_c=1.0e5, k_phi=1.0e7, cohesion_kpa=0.0,

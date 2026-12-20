@@ -1,0 +1,12 @@
+{
+  "id": "mars_rocky_v1",
+  "name": "Mars rocky traverse v1",
+  "body": "mars",
+  "distance_m": 2000.0,
+  "sol_length_h": 24.66,
+  "daylight_hours": 12.3,
+  "max_sols": 30.0,
+  "gravity_mps2": 3.71,
+  "terrain_seed": 0,
+  "science_stops": 4
+}

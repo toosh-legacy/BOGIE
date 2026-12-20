@@ -24,7 +24,7 @@ terrain:
   segment_m: 5
   slope_mean_deg: 3
   slope_std_deg: 7
-  slope_max_deg: 28
+  slope_max_deg: 20              # planned-path slope; steeper ground is routed around
   slope_corr_m: 60
   side_slope_std_deg: 5
   side_slope_max_deg: 22

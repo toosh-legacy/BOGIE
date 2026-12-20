@@ -231,6 +231,49 @@ def base_loads_w(p: Params, mission: Mission) -> tuple[np.ndarray, np.ndarray]:
     return day, night
 
 
+@dataclass(frozen=True)
+class EnergyLedger:
+    solar_in_wh: np.ndarray
+    rtg_in_wh: np.ndarray
+    load_wh: np.ndarray
+    wasted_wh: np.ndarray
+
+
+def energy_step(
+    p: Params, mission: Mission, soc_wh: np.ndarray, t0_h: np.ndarray, t1_h: np.ndarray, extra_load_w: np.ndarray
+) -> tuple[np.ndarray, EnergyLedger]:
+    """Advance battery state of charge over [t0, t1] for every design.
+
+    Sources: array (closed-form integral of the sun profile) + RTG.
+    Loads: day/night base loads (split by how much of the interval is night) +
+    `extra_load_w` (driving, arm, camera) over the whole interval.
+    Rechargeable batteries absorb any surplus up to capacity; the rest is
+    wasted (shunted). Primary batteries cannot charge: sources serve loads
+    directly and only the deficit comes out of the battery.
+
+    The balance is taken over the interval as a whole, so intervals must be
+    short relative to a sol for the SoC floor to be meaningful; the simulator
+    splits intervals at sunrise/sunset. Exactly conserves energy:
+    soc1 - soc0 = solar + rtg - load - wasted.
+    """
+    dt = np.asarray(t1_h, float) - np.asarray(t0_h, float)
+    solar = solar_cumulative_wh(p, mission, t1_h) - solar_cumulative_wh(p, mission, t0_h)
+    night_h = night_cumulative_h(mission, t1_h) - night_cumulative_h(mission, t0_h)
+    day_w, night_w = base_loads_w(p, mission)
+    load = day_w * (dt - night_h) + night_w * night_h + np.asarray(extra_load_w, float) * dt
+    rtg = p.rtg_w * dt
+    net = solar + rtg - load
+    recharge = p.rechargeable > 0.5
+    raw = soc_wh + net
+    soc_r = np.minimum(raw, p.batt_wh)
+    wasted_r = raw - soc_r
+    soc_p = soc_wh + np.minimum(net, 0.0)
+    wasted_p = np.maximum(net, 0.0)
+    soc = np.where(recharge, soc_r, soc_p)
+    wasted = np.where(recharge, wasted_r, wasted_p)
+    return soc, EnergyLedger(solar, rtg, load, wasted)
+
+
 # ----------------------------------------------------------------------------- stability (F3.4)
 
 

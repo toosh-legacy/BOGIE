@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.env
+.env.*
+*.sqlite
+*.db
+runs/*
+!runs/README.md
+!runs/summaries/
+.claude/settings.local.json

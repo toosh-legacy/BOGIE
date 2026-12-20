@@ -18,10 +18,13 @@ After every step: SoC < 0 -> ENERGY_DEATH; first night with negative thermal
 margin -> COLD_SOAK (an addition to the spec's enum; the spec's heater-vs-cold-
 soak model needs a failure to point at); clock past max_sols -> TIMEOUT.
 
-Scoring (scalar, in [0, 1]):
-    success: 0.5 + 0.5 * (0.4 * time_score + 0.3 * energy_score + 0.3 * stability_score)
+Scoring (scalar, in [0, 1]; SCORE_VERSION v2-mass):
+    success: 0.5 + 0.5 * (0.25 time + 0.15 energy + 0.15 stability + 0.45 mass)
+             mass_score = 1 - mass / mission mass cap (launch mass is cost)
     failure: 0.45 * progress
 so any finisher outranks any failure, and among failures, farther is better.
+v1 (no mass term) saturated at ~0.99 for every RTG-class finisher; see
+docs/learning/phase-4.md for why that hid the surrogate-exploitation effect.
 
 Physics limits: see physics.py's module docstring (no terramechanics, no dust
 storms, rigid body, no wheel wear, lumped thermal node).
@@ -148,12 +151,16 @@ def segment_hazards(p: Params, terrain: Terrain, mission: Mission) -> Hazards:
     return Hazards(seg_t, drive.power_w, fatal, tip)
 
 
-def _score(mode_code: np.ndarray, progress, time_h, min_soc, stab, mission: Mission) -> np.ndarray:
+SCORE_VERSION = "v2-mass"
+
+
+def _score(mode_code: np.ndarray, progress, time_h, min_soc, stab, mass, mission: Mission) -> np.ndarray:
     max_h = mission.max_sols * mission.sol_length_h
     time_s = np.clip(1 - time_h / max_h, 0, 1)
     energy_s = np.clip(min_soc / 0.6, 0, 1)
     stab_s = np.clip(stab / 30.0, 0, 1)
-    ok = 0.5 + 0.5 * (0.4 * time_s + 0.3 * energy_s + 0.3 * stab_s)
+    mass_s = np.clip(1 - mass / mission.mass_cap_kg, 0, 1)
+    ok = 0.5 + 0.5 * (0.25 * time_s + 0.15 * energy_s + 0.15 * stab_s + 0.45 * mass_s)
     return np.where(mode_code == _CODE[FailureMode.SUCCESS], ok, 0.45 * progress)
 
 
@@ -261,7 +268,7 @@ def simulate_batch(
 
     progress = seg / S
     trav_margin = np.array([hz.tip_margin[i, : max(seg[i], 1)].min() for i in range(N)])
-    score = _score(status, progress, t - START_H, min_soc, trav_margin, mission)
+    score = _score(status, progress, t - START_H, min_soc, trav_margin, p.mass, mission)
     T, X, Sc, M = (np.stack(a, axis=1) for a in (traces_t, traces_x, traces_s, traces_m))
     therm = thermal_margin_w(p, mission)
 

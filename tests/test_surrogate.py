@@ -48,14 +48,22 @@ def test_beats_mean_baseline(setup):
 
 
 def test_disagreement_higher_out_of_distribution(setup):
-    cat, _, data = setup
-    chassis_block = data.X[:, :len(cat.by_slot["chassis"])]
-    used = chassis_block.argmax(1)
-    half = len(cat.by_slot["chassis"]) // 2
-    ind, ood = np.nonzero(used < half)[0], np.nonzero(used >= half)[0]
-    ens = Ensemble.fit(split(data, ind[: int(0.8 * len(ind))]), CFG)
-    id_std = ens.predict(data.X[ind[int(0.8 * len(ind)):]]).score_std.mean()
-    ood_std = ens.predict(data.X[ood]).score_std.mean()
+    """Training data holds only compatible designs; designs that break the
+    compatibility rules are a region the surrogate has never seen."""
+    from rover_sim.compat import is_compatible, resolve
+    from rover_sim.dataset import encode_inputs
+    from rover_sim.design import DesignEncoder, random_design
+
+    cat, mars, data = setup
+    rng = np.random.default_rng(7)
+    ood = []
+    while len(ood) < 300:
+        d = random_design(cat, rng)
+        if not is_compatible(resolve(cat, d.parts), mars, d.array_tilt_deg):
+            ood.append(d)
+    ens = Ensemble.fit(split(data, np.arange(1200)), CFG)
+    id_std = ens.predict(data.X[1200:]).score_std.mean()
+    ood_std = ens.predict(encode_inputs(ood, DesignEncoder(cat), mars)).score_std.mean()
     assert ood_std > id_std, (ood_std, id_std)
 
 

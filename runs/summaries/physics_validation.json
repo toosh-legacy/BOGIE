@@ -1,0 +1,180 @@
+{
+  "gravity_mps2": 3.71,
+  "timestep_s": 0.002,
+  "rovers": [
+    {
+      "rover": "perseverance",
+      "suspension": "rocker_bogie",
+      "wheel_d_m": 0.525,
+      "grip": 0.6,
+      "analytic": {
+        "step_m": 0.525,
+        "tip_deg": 48.31796872443496,
+        "ramp_deg": 28.18487896300859,
+        "ramp_coulomb_deg": 30.96375653207352,
+        "pitch_deg": 51.93530828300736
+      },
+      "mujoco": {
+        "step_m": 0.205078125,
+        "step_mu1_m": 0.328125,
+        "tip_deg": 46.6,
+        "ramp_deg": 25.3125
+      },
+      "rel_err": {
+        "step_m": -0.609375,
+        "tip_deg": -0.03555548318334342,
+        "ramp_deg": -0.10191205599209634
+      }
+    },
+    {
+      "rover": "curiosity",
+      "suspension": "rocker_bogie",
+      "wheel_d_m": 0.5,
+      "grip": 0.58,
+      "analytic": {
+        "step_m": 0.5,
+        "tip_deg": 48.483161957216474,
+        "ramp_deg": 27.373527581602584,
+        "ramp_coulomb_deg": 30.11373315098243,
+        "pitch_deg": 52.46467447112441
+      },
+      "mujoco": {
+        "step_m": 0.1953125,
+        "step_mu1_m": 0.283203125,
+        "tip_deg": 46.6,
+        "ramp_deg": 25.3125
+      },
+      "rel_err": {
+        "step_m": -0.609375,
+        "tip_deg": -0.0388415664572012,
+        "ramp_deg": -0.07529272854799232
+      }
+    },
+    {
+      "rover": "mer",
+      "suspension": "rocker_bogie",
+      "wheel_d_m": 0.26,
+      "grip": 0.55,
+      "analytic": {
+        "step_m": 0.26,
+        "tip_deg": 46.25198875851617,
+        "ramp_deg": 26.012450071598753,
+        "ramp_coulomb_deg": 28.810793742973065,
+        "pitch_deg": 49.46469615769137
+      },
+      "mujoco": {
+        "step_m": 0.086328125,
+        "step_mu1_m": 0.13203125000000002,
+        "tip_deg": 44.5,
+        "ramp_deg": 22.5
+      },
+      "rel_err": {
+        "step_m": -0.66796875,
+        "tip_deg": -0.037879209209000425,
+        "ramp_deg": -0.1350295747586561
+      }
+    },
+    {
+      "rover": "sojourner",
+      "suspension": "rocker_bogie",
+      "wheel_d_m": 0.13,
+      "grip": 0.55,
+      "analytic": {
+        "step_m": 0.13,
+        "tip_deg": 43.528276221946186,
+        "ramp_deg": 26.77232047014666,
+        "ramp_coulomb_deg": 28.810793742973065,
+        "pitch_deg": 52.00338408959424
+      },
+      "mujoco": {
+        "step_m": 0.045703125,
+        "step_mu1_m": 0.06601562500000001,
+        "tip_deg": 42.599999999999994,
+        "ramp_deg": 24.84375
+      },
+      "rel_err": {
+        "step_m": -0.6484375,
+        "tip_deg": -0.021325820880500918,
+        "ramp_deg": -0.07203598478873637
+      }
+    },
+    {
+      "rover": "lunokhod1",
+      "suspension": "independent",
+      "wheel_d_m": 0.51,
+      "grip": 0.62,
+      "analytic": {
+        "step_m": 0.2805,
+        "tip_deg": 47.60714498064447,
+        "ramp_deg": 28.920753627207326,
+        "ramp_coulomb_deg": 31.79891282429442,
+        "pitch_deg": 48.86490470524455
+      },
+      "mujoco": {
+        "step_m": 0.2490234375,
+        "step_mu1_m": 0.2689453125,
+        "tip_deg": 48.00000000000001,
+        "ramp_deg": 29.53125
+      },
+      "rel_err": {
+        "step_m": -0.11221590909090917,
+        "tip_deg": 0.008252018042990372,
+        "ramp_deg": 0.02110928299663489
+      }
+    },
+    {
+      "rover": "yutu2",
+      "suspension": "rocker_bogie",
+      "wheel_d_m": 0.3,
+      "grip": 0.58,
+      "analytic": {
+        "step_m": 0.25,
+        "tip_deg": 41.65884107019293,
+        "ramp_deg": 27.706658870608468,
+        "ramp_coulomb_deg": 30.11373315098243,
+        "pitch_deg": 40.45669835192033
+      },
+      "mujoco": {
+        "step_m": 0.111328125,
+        "step_mu1_m": 0.158203125,
+        "tip_deg": 40.8,
+        "ramp_deg": 24.84375
+      },
+      "rel_err": {
+        "step_m": -0.5546875,
+        "tip_deg": -0.02061605767538826,
+        "ramp_deg": -0.10332927127656931
+      }
+    },
+    {
+      "rover": "pragyan",
+      "suspension": "rocker_bogie",
+      "wheel_d_m": 0.18,
+      "grip": 0.55,
+      "analytic": {
+        "step_m": 0.12,
+        "tip_deg": 52.056309939566304,
+        "ramp_deg": 26.695756766128415,
+        "ramp_coulomb_deg": 28.810793742973065,
+        "pitch_deg": 53.271559002122416
+      },
+      "mujoco": {
+        "step_m": 0.066796875,
+        "step_mu1_m": 0.09492187499999999,
+        "tip_deg": 50.099999999999994,
+        "ramp_deg": 24.84375
+      },
+      "rel_err": {
+        "step_m": -0.44335937499999994,
+        "tip_deg": -0.037580649528125364,
+        "ramp_deg": -0.06937457448212302
+      }
+    }
+  ],
+  "notes": [
+    "Step: MuJoCo uses Coulomb friction at the wheel grip (no grousers, rigid ground) and a full-width step; a rocker-bogie then climbs ~0.6-0.9 wheel radius, far below the analytic '~1 wheel diameter'. With mu=1.0 (grouser-like interlock) it climbs more (step_mu1_m). The analytic rocker-bogie rock limit is optimistic for low-friction contact.",
+    "Tip: analytic CoM-over-track-line geometry agrees with the rigid-body sweep within a few degrees; MuJoCo is slightly lower (suspension/body compliance, dynamic sweep at 5 deg/s, and 'uphill wheels < 2% load' trigger).",
+    "Ramp: MuJoCo has no rolling resistance; its limit sits a little below atan(mu) because of soft-contact creep and drive-torque reaction unloading wheels. Report only.",
+    "Simplifications: rocker/bogie links do not collide; slopes via rotated gravity; no sinkage."
+  ]
+}

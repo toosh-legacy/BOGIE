@@ -1,0 +1,724 @@
+# BOGIE parts catalog v1 - seeded from flown rovers.
+#
+# Rules:
+#   * SI units everywhere (kg, m, W, Wh, N*m at the wheel).
+#   * `source` names the public reference the published figures come from.
+#   * Any figure that is not published is an engineering estimate: the part is
+#     marked `estimated: true` and `notes` says what was estimated and how.
+#     Nothing is invented silently.
+#   * Sub-system masses for most rovers are NOT published at this granularity.
+#     They are estimated so that the parts sum to the published rover mass;
+#     the chassis entry carries the residual (structure + avionics + science
+#     payload not modelled as a separate slot) and says so.
+#
+# Source key (general public references, consulted for headline specs):
+#   JPL-M2020  NASA/JPL Mars 2020 Perseverance mission site, "Rover" spec pages
+#   JPL-MSL    NASA/JPL Mars Science Laboratory Curiosity mission site, "Rover" spec pages
+#   JPL-MER    NASA/JPL Mars Exploration Rover mission site, rover fact sheet
+#   JPL-MPF    NASA/JPL Mars Pathfinder mission site, Sojourner rover fact sheet
+#   NSSDCA-L1  NASA NSSDCA Master Catalog entry, Lunokhod 1
+#   CNSA-CE4   CNSA / Chang'e-4 mission publications, Yutu-2 rover
+#   ISRO-CH3   ISRO Chandrayaan-3 mission page, Pragyan rover
+#   DOE-MMRTG  NASA/DOE MMRTG fact sheet
+
+chassis:
+  - id: chassis_perseverance
+    name: Perseverance body (WEB + payload)
+    source_rover: Perseverance
+    mass_kg: 642
+    length_m: 2.2
+    width_m: 1.6
+    height_m: 0.9
+    avionics_power_w: 100
+    source: "JPL-M2020 (rover 3.0 m L x 2.7 m W x 2.2 m H, 1025 kg)"
+    estimated: true
+    notes: "Mass is the residual of published 1025 kg minus the other estimated slots; includes structure, avionics and science payload. Body box dims and idle avionics load estimated from the overall vehicle envelope."
+  - id: chassis_curiosity
+    name: Curiosity body (WEB + payload)
+    source_rover: Curiosity
+    mass_kg: 542
+    length_m: 2.0
+    width_m: 1.5
+    height_m: 0.9
+    avionics_power_w: 100
+    source: "JPL-MSL (rover ~3 m L x 2.8 m W x 2.1 m H, 899 kg)"
+    estimated: true
+    notes: "Mass is the residual of published 899 kg minus the other estimated slots. Body box and idle avionics load estimated from overall envelope."
+  - id: chassis_mer
+    name: MER body (WEB + payload)
+    source_rover: Spirit/Opportunity
+    mass_kg: 110.6
+    length_m: 1.1
+    width_m: 0.75
+    height_m: 0.5
+    avionics_power_w: 30
+    source: "JPL-MER (rover 1.6 m L x 2.3 m W x 1.5 m H, 185 kg)"
+    estimated: true
+    notes: "Mass is the residual of published 185 kg minus the other estimated slots. Body box sized inside the published envelope; idle load estimated."
+  - id: chassis_sojourner
+    name: Sojourner body (WEB)
+    source_rover: Sojourner
+    mass_kg: 6.1
+    length_m: 0.48
+    width_m: 0.36
+    height_m: 0.18
+    avionics_power_w: 2
+    source: "JPL-MPF (rover 0.65 m L x 0.48 m W x 0.30 m H, 11.5 kg)"
+    estimated: true
+    notes: "Mass is the residual of published 11.5 kg minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
+  - id: chassis_lunokhod1
+    name: Lunokhod-1 pressurised tub
+    source_rover: Lunokhod-1
+    mass_kg: 456
+    length_m: 2.1
+    width_m: 1.6
+    height_m: 0.8
+    avionics_power_w: 60
+    source: "NSSDCA-L1 (756 kg, ~2.3 m long body, 8 wheels)"
+    estimated: true
+    notes: "Mass is the residual of published 756 kg minus the other estimated slots. Tub dims estimated from published length and wheel track."
+  - id: chassis_yutu2
+    name: Yutu-2 body
+    source_rover: Yutu-2
+    mass_kg: 79.2
+    length_m: 1.0
+    width_m: 0.8
+    height_m: 0.6
+    avionics_power_w: 15
+    source: "CNSA-CE4 (Yutu-2 rover, 135 kg, 6 wheels)"
+    estimated: true
+    notes: "Mass is the residual of published 135 kg minus the other estimated slots. Body dims and idle load estimated."
+  - id: chassis_pragyan
+    name: Pragyan body
+    source_rover: Pragyan
+    mass_kg: 15.3
+    length_m: 0.7
+    width_m: 0.55
+    height_m: 0.3
+    avionics_power_w: 5
+    source: "ISRO-CH3 (Pragyan 26 kg, 0.917 x 0.75 x 0.397 m, 50 W)"
+    estimated: true
+    notes: "Mass is the residual of published 26 kg minus the other estimated slots. Body box inside published envelope; idle load estimated."
+
+suspension:
+  - id: susp_perseverance
+    name: Perseverance rocker-bogie
+    source_rover: Perseverance
+    mass_kg: 60
+    kind: rocker_bogie
+    wheel_count: 6
+    wheelbase_m: 2.7
+    track_width_m: 2.3
+    ground_clearance_m: 0.6
+    rated_mass_kg: 1130
+    source: "JPL-M2020 (6-wheel rocker-bogie, inherited from Curiosity)"
+    estimated: true
+    notes: "Linkage mass, wheelbase and track estimated from the 3.0 x 2.7 m envelope; clearance taken from Curiosity's published ~60 cm; rated mass = rover mass + 10%."
+  - id: susp_curiosity
+    name: Curiosity rocker-bogie
+    source_rover: Curiosity
+    mass_kg: 55
+    kind: rocker_bogie
+    wheel_count: 6
+    wheelbase_m: 2.7
+    track_width_m: 2.3
+    ground_clearance_m: 0.6
+    rated_mass_kg: 990
+    source: "JPL-MSL (6-wheel rocker-bogie, ~60 cm ground clearance)"
+    estimated: true
+    notes: "Linkage mass, wheelbase and track estimated from envelope; rated mass = rover mass + 10%."
+  - id: susp_mer
+    name: MER rocker-bogie
+    source_rover: Spirit/Opportunity
+    mass_kg: 12
+    kind: rocker_bogie
+    wheel_count: 6
+    wheelbase_m: 1.4
+    track_width_m: 1.2
+    ground_clearance_m: 0.30
+    rated_mass_kg: 205
+    source: "JPL-MER (6-wheel rocker-bogie)"
+    estimated: true
+    notes: "Linkage mass, wheelbase, track and ~30 cm clearance estimated from the 1.6 m vehicle length; rated mass = rover mass + 10%."
+  - id: susp_sojourner
+    name: Sojourner rocker-bogie
+    source_rover: Sojourner
+    mass_kg: 1.0
+    kind: rocker_bogie
+    wheel_count: 6
+    wheelbase_m: 0.55
+    track_width_m: 0.40
+    ground_clearance_m: 0.15
+    rated_mass_kg: 13
+    source: "JPL-MPF (first flown rocker-bogie)"
+    estimated: true
+    notes: "Linkage mass, wheelbase, track and clearance estimated from the 0.65 x 0.48 m envelope; rated mass = rover mass + 10%."
+  - id: susp_lunokhod1
+    name: Lunokhod-1 independent 8-wheel suspension
+    source_rover: Lunokhod-1
+    mass_kg: 40
+    kind: independent
+    wheel_count: 8
+    wheelbase_m: 1.7
+    track_width_m: 1.6
+    ground_clearance_m: 0.38
+    rated_mass_kg: 830
+    source: "NSSDCA-L1 (8 independently suspended, individually driven wheels)"
+    estimated: true
+    notes: "Torsion-bar suspension mass, wheelbase, track and clearance estimated; rated mass = rover mass + 10%."
+  - id: susp_yutu2
+    name: Yutu-2 rocker-bogie
+    source_rover: Yutu-2
+    mass_kg: 10
+    kind: rocker_bogie
+    wheel_count: 6
+    wheelbase_m: 1.0
+    track_width_m: 1.0
+    ground_clearance_m: 0.25
+    rated_mass_kg: 150
+    source: "CNSA-CE4 (6-wheel rocker-bogie, ~20 cm obstacle capability)"
+    estimated: true
+    notes: "Mass and geometry estimated; rated mass = rover mass + 10%."
+  - id: susp_pragyan
+    name: Pragyan rocker-bogie
+    source_rover: Pragyan
+    mass_kg: 2.5
+    kind: rocker_bogie
+    wheel_count: 6
+    wheelbase_m: 0.7
+    track_width_m: 0.65
+    ground_clearance_m: 0.12
+    rated_mass_kg: 29
+    source: "ISRO-CH3 (6-wheel rocker-bogie)"
+    estimated: true
+    notes: "Mass and geometry estimated from published 0.917 x 0.75 m envelope; rated mass = rover mass + 10%."
+
+wheel:
+  - id: wheel_perseverance
+    name: Perseverance aluminium wheel
+    source_rover: Perseverance
+    mass_kg: 7.0
+    diameter_m: 0.525
+    width_m: 0.40
+    grip: 0.60
+    source: "JPL-M2020 (52.5 cm diameter aluminium wheels with titanium spokes)"
+    estimated: true
+    notes: "Diameter published; width taken from Curiosity's 40 cm; per-wheel mass and traction coefficient estimated."
+  - id: wheel_curiosity
+    name: Curiosity aluminium wheel
+    source_rover: Curiosity
+    mass_kg: 6.5
+    diameter_m: 0.50
+    width_m: 0.40
+    grip: 0.58
+    source: "JPL-MSL (50 cm diameter, 40 cm wide aluminium wheels)"
+    estimated: true
+    notes: "Diameter and width published; per-wheel mass and traction coefficient estimated (thinner skin than Perseverance)."
+  - id: wheel_mer
+    name: MER wheel
+    source_rover: Spirit/Opportunity
+    mass_kg: 0.9
+    diameter_m: 0.26
+    width_m: 0.16
+    grip: 0.55
+    source: "JPL-MER (26 cm diameter wheels)"
+    estimated: true
+    notes: "Diameter published; width, mass and traction coefficient estimated."
+  - id: wheel_sojourner
+    name: Sojourner cleated wheel
+    source_rover: Sojourner
+    mass_kg: 0.2
+    diameter_m: 0.13
+    width_m: 0.08
+    grip: 0.55
+    source: "JPL-MPF (13 cm diameter stainless cleated wheels)"
+    estimated: true
+    notes: "Diameter published; width, mass and traction coefficient estimated."
+  - id: wheel_lunokhod1
+    name: Lunokhod-1 wire-mesh wheel
+    source_rover: Lunokhod-1
+    mass_kg: 6.0
+    diameter_m: 0.51
+    width_m: 0.20
+    grip: 0.62
+    source: "NSSDCA-L1 (eight 51 cm wheels)"
+    estimated: true
+    notes: "Diameter published; width, mass and traction coefficient (wire mesh with grousers) estimated."
+  - id: wheel_yutu2
+    name: Yutu-2 wheel
+    source_rover: Yutu-2
+    mass_kg: 1.2
+    diameter_m: 0.30
+    width_m: 0.15
+    grip: 0.58
+    source: "CNSA-CE4 (6 wheels)"
+    estimated: true
+    notes: "All dimensions estimated from vehicle scale; grip estimated."
+  - id: wheel_pragyan
+    name: Pragyan wheel
+    source_rover: Pragyan
+    mass_kg: 0.35
+    diameter_m: 0.18
+    width_m: 0.10
+    grip: 0.55
+    source: "ISRO-CH3 (6 wheels)"
+    estimated: true
+    notes: "All dimensions estimated from the 0.4 m tall vehicle envelope; grip estimated."
+
+motor:
+  - id: motor_perseverance
+    name: Perseverance drive actuator
+    source_rover: Perseverance
+    mass_kg: 3.0
+    stall_torque_nm: 250
+    power_w: 40
+    max_speed_mps: 0.042
+    source: "JPL-M2020 (top speed 152 m/h = 0.042 m/s)"
+    estimated: true
+    notes: "Speed published; wheel torque after gearing, per-motor draw and mass estimated (torque sized for >30 deg slopes at Mars gravity)."
+  - id: motor_curiosity
+    name: Curiosity drive actuator
+    source_rover: Curiosity
+    mass_kg: 3.0
+    stall_torque_nm: 230
+    power_w: 40
+    max_speed_mps: 0.040
+    source: "JPL-MSL (top speed ~4 cm/s)"
+    estimated: true
+    notes: "Speed published; torque, draw and mass estimated."
+  - id: motor_mer
+    name: MER drive actuator
+    source_rover: Spirit/Opportunity
+    mass_kg: 0.5
+    stall_torque_nm: 20
+    power_w: 10
+    max_speed_mps: 0.050
+    source: "JPL-MER (top speed 5 cm/s on flat hard ground)"
+    estimated: true
+    notes: "Speed published; torque, draw and mass estimated."
+  - id: motor_sojourner
+    name: Sojourner drive motor
+    source_rover: Sojourner
+    mass_kg: 0.1
+    stall_torque_nm: 1.0
+    power_w: 1.5
+    max_speed_mps: 0.010
+    source: "JPL-MPF (speed ~1 cm/s)"
+    estimated: true
+    notes: "Speed published; torque, draw and mass estimated."
+  - id: motor_lunokhod1
+    name: Lunokhod-1 hub motor
+    source_rover: Lunokhod-1
+    mass_kg: 4.0
+    stall_torque_nm: 120
+    power_w: 80
+    max_speed_mps: 0.28
+    source: "NSSDCA-L1 (two speeds, ~1 and ~2 km/h)"
+    estimated: true
+    notes: "Low gear ~1 km/h used as rated speed; torque, draw and mass estimated."
+  - id: motor_yutu2
+    name: Yutu-2 drive motor
+    source_rover: Yutu-2
+    mass_kg: 0.6
+    stall_torque_nm: 15
+    power_w: 15
+    max_speed_mps: 0.055
+    source: "CNSA-CE4 (~200 m/h top speed)"
+    estimated: true
+    notes: "Speed published; torque, draw and mass estimated."
+  - id: motor_pragyan
+    name: Pragyan drive motor
+    source_rover: Pragyan
+    mass_kg: 0.2
+    stall_torque_nm: 3.0
+    power_w: 5
+    max_speed_mps: 0.010
+    source: "ISRO-CH3 (~1 cm/s)"
+    estimated: true
+    notes: "Speed published; torque, draw and mass estimated."
+
+battery:
+  - id: batt_perseverance
+    name: Perseverance Li-ion pair (2 x 43 Ah)
+    source_rover: Perseverance
+    mass_kg: 53
+    capacity_wh: 2400
+    rechargeable: true
+    source: "JPL-M2020 (two 43 Ah lithium-ion batteries charged by the MMRTG)"
+    estimated: true
+    notes: "Capacity = 2 x 43 Ah x ~28 V bus; mass estimated."
+  - id: batt_curiosity
+    name: Curiosity Li-ion pair (2 x 42 Ah)
+    source_rover: Curiosity
+    mass_kg: 53
+    capacity_wh: 2350
+    rechargeable: true
+    source: "JPL-MSL (two 42 Ah lithium-ion batteries)"
+    estimated: true
+    notes: "Capacity = 2 x 42 Ah x ~28 V; mass estimated."
+  - id: batt_mer
+    name: MER Li-ion pair (2 x 8 Ah)
+    source_rover: Spirit/Opportunity
+    mass_kg: 14
+    capacity_wh: 450
+    rechargeable: true
+    source: "JPL-MER (two rechargeable lithium-ion batteries)"
+    estimated: true
+    notes: "Capacity estimated as 2 x 8 Ah x ~28 V; mass estimated."
+  - id: batt_sojourner
+    name: Sojourner LiSOCl2 primary pack
+    source_rover: Sojourner
+    mass_kg: 1.2
+    capacity_wh: 150
+    rechargeable: false
+    source: "JPL-MPF (non-rechargeable lithium-thionyl chloride batteries, ~150 Wh)"
+    estimated: true
+    notes: "Capacity is the commonly quoted ~150 Wh; mass estimated. Primary cells: cannot be recharged by the array."
+  - id: batt_lunokhod1
+    name: Lunokhod-1 chemical battery
+    source_rover: Lunokhod-1
+    mass_kg: 80
+    capacity_wh: 2000
+    rechargeable: true
+    source: "NSSDCA-L1 (solar array recharged chemical batteries)"
+    estimated: true
+    notes: "Chemistry, capacity and mass estimated; published sources give no figure."
+  - id: batt_yutu2
+    name: Yutu-2 Li-ion
+    source_rover: Yutu-2
+    mass_kg: 8
+    capacity_wh: 400
+    rechargeable: true
+    source: "CNSA-CE4"
+    estimated: true
+    notes: "Capacity and mass estimated from vehicle scale."
+  - id: batt_pragyan
+    name: Pragyan Li-ion
+    source_rover: Pragyan
+    mass_kg: 1.0
+    capacity_wh: 100
+    rechargeable: true
+    source: "ISRO-CH3"
+    estimated: true
+    notes: "Capacity and mass estimated from 50 W array scale."
+
+power:
+  - id: power_mmrtg
+    name: MMRTG (Curiosity/Perseverance)
+    source_rover: Perseverance
+    mass_kg: 45
+    kind: rtg
+    rtg_power_w: 110
+    source: "DOE-MMRTG (~110 W electric at beginning of life, ~45 kg)"
+    estimated: false
+    notes: "Same unit design on Curiosity and Perseverance."
+  - id: power_mer_array
+    name: MER triple-junction array
+    source_rover: Spirit/Opportunity
+    mass_kg: 15
+    kind: solar
+    area_m2: 1.3
+    efficiency: 0.185
+    source: "JPL-MER (~1.3 m2 of triple-junction GaAs cells, ~140 W peak at Mars)"
+    estimated: true
+    notes: "Efficiency is a system figure (cells x packing x temperature) back-solved so 1.3 m2 gives ~140 W at mean Mars irradiance; mass estimated."
+  - id: power_sojourner_array
+    name: Sojourner GaAs array
+    source_rover: Sojourner
+    mass_kg: 0.5
+    kind: solar
+    area_m2: 0.22
+    efficiency: 0.123
+    source: "JPL-MPF (0.22 m2 array, ~16 W peak)"
+    estimated: true
+    notes: "System efficiency back-solved from 16 W peak at Mars; mass estimated."
+  - id: power_lunokhod1_lid
+    name: Lunokhod-1 lid array
+    source_rover: Lunokhod-1
+    mass_kg: 30
+    kind: solar
+    area_m2: 2.5
+    efficiency: 0.08
+    source: "NSSDCA-L1 (solar array inside hinged lid)"
+    estimated: true
+    notes: "Area, 1970s silicon system efficiency and mass estimated."
+  - id: power_yutu2_array
+    name: Yutu-2 twin arrays
+    source_rover: Yutu-2
+    mass_kg: 8
+    kind: solar
+    area_m2: 1.0
+    efficiency: 0.20
+    source: "CNSA-CE4 (two deployable solar wings)"
+    estimated: true
+    notes: "Area, efficiency and mass estimated."
+  - id: power_pragyan_array
+    name: Pragyan side array
+    source_rover: Pragyan
+    mass_kg: 2
+    kind: solar
+    area_m2: 0.25
+    efficiency: 0.147
+    source: "ISRO-CH3 (50 W solar power)"
+    estimated: true
+    notes: "Area estimated; efficiency back-solved for 50 W at lunar irradiance; mass estimated."
+
+mast:
+  - id: mast_perseverance
+    name: Perseverance RSM + Mastcam-Z
+    source_rover: Perseverance
+    mass_kg: 40
+    height_m: 2.2
+    camera_power_w: 20
+    source: "JPL-M2020 (remote sensing mast, camera head ~2.2 m above ground)"
+    estimated: true
+    notes: "Height from published vehicle height; mast+head mass and camera draw estimated."
+  - id: mast_curiosity
+    name: Curiosity RSM + Mastcam
+    source_rover: Curiosity
+    mass_kg: 35
+    height_m: 2.1
+    camera_power_w: 18
+    source: "JPL-MSL (remote sensing mast, ~2.1 m)"
+    estimated: true
+    notes: "Height from published vehicle height; mass and draw estimated."
+  - id: mast_mer
+    name: MER Pancam mast assembly
+    source_rover: Spirit/Opportunity
+    mass_kg: 10
+    height_m: 1.5
+    camera_power_w: 8
+    source: "JPL-MER (Pancam mast ~1.5 m tall)"
+    estimated: true
+    notes: "Height from published 1.5 m vehicle height; mass and draw estimated."
+  - id: mast_sojourner
+    name: Sojourner body cameras
+    source_rover: Sojourner
+    mass_kg: 0.1
+    height_m: 0.25
+    camera_power_w: 0.5
+    source: "JPL-MPF (body-mounted cameras, no mast)"
+    estimated: true
+    notes: "No mast: camera height and mass estimated from 0.30 m vehicle height."
+  - id: mast_lunokhod1
+    name: Lunokhod-1 camera block
+    source_rover: Lunokhod-1
+    mass_kg: 20
+    height_m: 1.3
+    camera_power_w: 15
+    source: "NSSDCA-L1 (TV cameras and panoramic telephotometers)"
+    estimated: true
+    notes: "Camera height, mass and draw estimated."
+  - id: mast_yutu2
+    name: Yutu-2 mast
+    source_rover: Yutu-2
+    mass_kg: 8
+    height_m: 1.5
+    camera_power_w: 6
+    source: "CNSA-CE4 (mast-mounted panoramic camera)"
+    estimated: true
+    notes: "Height, mass and draw estimated."
+  - id: mast_pragyan
+    name: Pragyan nav cameras
+    source_rover: Pragyan
+    mass_kg: 0.5
+    height_m: 0.4
+    camera_power_w: 1.5
+    source: "ISRO-CH3 (front navigation cameras)"
+    estimated: true
+    notes: "Height from 0.397 m vehicle height; mass and draw estimated."
+
+arm:
+  - id: arm_perseverance
+    name: Perseverance robotic arm
+    source_rover: Perseverance
+    mass_kg: 80
+    reach_m: 2.1
+    power_w: 60
+    source: "JPL-M2020 (2.1 m five-joint arm, ~45 kg turret)"
+    estimated: true
+    notes: "Reach published; arm + turret mass estimated from 45 kg turret; draw estimated."
+  - id: arm_curiosity
+    name: Curiosity robotic arm
+    source_rover: Curiosity
+    mass_kg: 67
+    reach_m: 2.2
+    power_w: 50
+    source: "JPL-MSL (~2.2 m arm with ~30 kg turret)"
+    estimated: true
+    notes: "Reach published; mass and draw estimated."
+  - id: arm_mer
+    name: MER instrument deployment device
+    source_rover: Spirit/Opportunity
+    mass_kg: 6
+    reach_m: 0.9
+    power_w: 10
+    source: "JPL-MER (IDD with four-instrument turret)"
+    estimated: true
+    notes: "Reach, mass and draw estimated."
+  - id: arm_sojourner
+    name: Sojourner APXS deployer
+    source_rover: Sojourner
+    mass_kg: 0.3
+    reach_m: 0.15
+    power_w: 0.5
+    source: "JPL-MPF (rear-mounted APXS deployment mechanism)"
+    estimated: true
+    notes: "Reach, mass and draw estimated."
+  - id: arm_lunokhod1
+    name: Lunokhod-1 PrOP penetrometer
+    source_rover: Lunokhod-1
+    mass_kg: 10
+    reach_m: 0.5
+    power_w: 20
+    source: "NSSDCA-L1 (soil penetrometer and RIFMA)"
+    estimated: true
+    notes: "Treated as the arm slot; reach, mass and draw estimated."
+  - id: arm_yutu2
+    name: Yutu-2 instrument arm
+    source_rover: Yutu-2
+    mass_kg: 3
+    reach_m: 0.6
+    power_w: 5
+    source: "CNSA-CE4"
+    estimated: true
+    notes: "Reach, mass and draw estimated."
+  - id: arm_pragyan
+    name: Pragyan APXS mount
+    source_rover: Pragyan
+    mass_kg: 0.5
+    reach_m: 0.2
+    power_w: 1
+    source: "ISRO-CH3 (APXS on a deployment mechanism)"
+    estimated: true
+    notes: "Reach, mass and draw estimated."
+
+heater:
+  - id: heater_perseverance
+    name: Perseverance HRS + survival heaters
+    source_rover: Perseverance
+    mass_kg: 15
+    power_w: 10
+    rhu_thermal_w: 0
+    source: "JPL-M2020 (heat rejection system loops MMRTG waste heat)"
+    estimated: true
+    notes: "Electric heater draw low because RTG waste heat is piped in; the simulator credits RTG waste heat separately. Mass estimated."
+  - id: heater_curiosity
+    name: Curiosity HRS + survival heaters
+    source_rover: Curiosity
+    mass_kg: 15
+    power_w: 10
+    rhu_thermal_w: 0
+    source: "JPL-MSL (heat rejection system loops MMRTG waste heat)"
+    estimated: true
+    notes: "As Perseverance; mass and draw estimated."
+  - id: heater_mer
+    name: MER RHUs + electric heaters
+    source_rover: Spirit/Opportunity
+    mass_kg: 3
+    power_w: 20
+    rhu_thermal_w: 8
+    source: "JPL-MER (eight 1 W radioisotope heater units plus electric heaters)"
+    estimated: true
+    notes: "8 W RHU figure published; electric heater draw and mass estimated."
+  - id: heater_sojourner
+    name: Sojourner RHUs
+    source_rover: Sojourner
+    mass_kg: 0.1
+    power_w: 1
+    rhu_thermal_w: 3
+    source: "JPL-MPF (three 1 W RHUs, aerogel-insulated WEB)"
+    estimated: true
+    notes: "3 W RHU figure published; electric draw and mass estimated."
+  - id: heater_lunokhod1
+    name: Lunokhod-1 Po-210 heat source
+    source_rover: Lunokhod-1
+    mass_kg: 15
+    power_w: 50
+    rhu_thermal_w: 100
+    source: "NSSDCA-L1 (polonium-210 isotope heater for lunar night)"
+    estimated: true
+    notes: "Thermal output, electric draw and mass estimated."
+  - id: heater_yutu2
+    name: Yutu-2 RHU + heaters
+    source_rover: Yutu-2
+    mass_kg: 3
+    power_w: 20
+    rhu_thermal_w: 10
+    source: "CNSA-CE4 (radioisotope heater unit for lunar night)"
+    estimated: true
+    notes: "Thermal output, electric draw and mass estimated."
+  - id: heater_pragyan
+    name: Pragyan electric heaters
+    source_rover: Pragyan
+    mass_kg: 0.3
+    power_w: 5
+    rhu_thermal_w: 0
+    source: "ISRO-CH3 (no radioisotope heating; not designed to survive lunar night)"
+    estimated: true
+    notes: "Electric draw and mass estimated."
+
+comms:
+  - id: comms_perseverance
+    name: Perseverance HGA + UHF
+    source_rover: Perseverance
+    mass_kg: 30
+    power_w: 40
+    data_rate_kbps: 2000
+    source: "JPL-M2020 (X-band HGA/LGA, UHF relay via orbiters at up to 2 Mbit/s)"
+    estimated: true
+    notes: "Relay rate published order-of-magnitude; mass and average draw estimated."
+  - id: comms_curiosity
+    name: Curiosity HGA + UHF
+    source_rover: Curiosity
+    mass_kg: 30
+    power_w: 40
+    data_rate_kbps: 2000
+    source: "JPL-MSL (X-band HGA/LGA, UHF relay)"
+    estimated: true
+    notes: "Mass and average draw estimated."
+  - id: comms_mer
+    name: MER HGA + UHF
+    source_rover: Spirit/Opportunity
+    mass_kg: 6
+    power_w: 15
+    data_rate_kbps: 128
+    source: "JPL-MER (X-band HGA, UHF relay at up to 128 kbit/s)"
+    estimated: true
+    notes: "Mass and average draw estimated."
+  - id: comms_sojourner
+    name: Sojourner UHF modem
+    source_rover: Sojourner
+    mass_kg: 0.4
+    power_w: 1.5
+    data_rate_kbps: 9.6
+    source: "JPL-MPF (UHF modem to lander, 9.6 kbit/s)"
+    estimated: true
+    notes: "Mass and draw estimated."
+  - id: comms_lunokhod1
+    name: Lunokhod-1 helical + cone antennas
+    source_rover: Lunokhod-1
+    mass_kg: 25
+    power_w: 30
+    data_rate_kbps: 1
+    source: "NSSDCA-L1 (direct-to-Earth helical high-gain antenna)"
+    estimated: true
+    notes: "Data rate, mass and draw estimated."
+  - id: comms_yutu2
+    name: Yutu-2 relay link
+    source_rover: Yutu-2
+    mass_kg: 5
+    power_w: 10
+    data_rate_kbps: 256
+    source: "CNSA-CE4 (relay via lander / Queqiao)"
+    estimated: true
+    notes: "Rate, mass and draw estimated."
+  - id: comms_pragyan
+    name: Pragyan lander link
+    source_rover: Pragyan
+    mass_kg: 0.6
+    power_w: 3
+    data_rate_kbps: 32
+    source: "ISRO-CH3 (communicates only via Vikram lander)"
+    estimated: true
+    notes: "Rate, mass and draw estimated."

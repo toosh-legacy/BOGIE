@@ -1,0 +1,126 @@
+"""Mission specification and the shared power/energy helpers.
+
+A mission is configuration, not code: `catalog/missions/<id>.yaml`. The
+canonical v1 mission is a Mars-style rocky traverse; the spec explicitly says
+the final mission may change, so nothing about it is hard-coded here.
+
+Power model used by both the compatibility checker and the simulator (kept in
+one place so the two never disagree):
+
+* Solar, diurnal profile: instantaneous power
+  ``P(t) = I * T * dust * A * eff * max(0, cos(zenith(t))) * tilt_gain``
+  with the sun at local noon overhead-ish; the daily mean of ``max(0, cos)``
+  over daylight hours is ``2/pi``.
+* Solar, constant profile (lunar daytime traverse window): sun at a fixed
+  elevation, ``P = I * T * dust * A * eff * sin(elev) * tilt_gain``.
+* RTG: constant electrical output.
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
+
+from .parts import CATALOG_DIR
+
+MISSION_DIR = CATALOG_DIR / "missions"
+
+
+class TerrainConfig(BaseModel):
+    """Procedural traverse parameters (see terrain.py)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: str = "rocky"
+    distance_m: float = Field(gt=0)
+    segment_m: float = Field(default=5.0, gt=0)
+    slope_mean_deg: float = 0.0
+    slope_std_deg: float = Field(default=5.0, ge=0)
+    slope_max_deg: float = Field(default=25.0, gt=0)
+    slope_corr_m: float = Field(default=50.0, gt=0)
+    side_slope_std_deg: float = Field(default=4.0, ge=0)
+    side_slope_max_deg: float = Field(default=20.0, gt=0)
+    rock_density_per_100m: float = Field(default=5.0, ge=0)
+    rock_size_scale_m: float = Field(default=0.12, gt=0)
+    rock_size_max_m: float = Field(default=0.8, gt=0)
+    rock_field_fraction: float = Field(
+        default=0.3, ge=0, le=1, description="Fraction of segments inside dense rock fields."
+    )
+    rock_field_multiplier: float = Field(default=4.0, ge=1)
+    soil_slip_mean: float = Field(default=0.10, ge=0, lt=1)
+    soil_slip_std: float = Field(default=0.05, ge=0)
+    soil_slip_max: float = Field(default=0.6, ge=0, lt=1)
+    science_stops: int = Field(default=4, ge=0)
+    stop_duration_h: float = Field(default=2.0, ge=0)
+
+
+class Mission(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str
+    name: str
+    body: Literal["mars", "moon", "earth"]
+    gravity_mps2: float = Field(gt=0)
+    solar_irradiance_w_m2: float = Field(gt=0, description="Top-of-atmosphere at the body's distance.")
+    atmos_transmission: float = Field(gt=0, le=1)
+    dust_factor: float = Field(default=1.0, gt=0, le=1, description="Array cleanliness multiplier.")
+    sol_length_h: float = Field(gt=0)
+    daylight_hours: float = Field(gt=0)
+    sun_profile: Literal["diurnal", "constant"] = "diurnal"
+    constant_sun_elevation_deg: float = Field(default=30.0, gt=0, le=90)
+    comm_hours_per_sol: float = Field(default=2.0, ge=0)
+    heater_night_duty: float = Field(default=0.5, ge=0, le=1)
+    sleep_avionics_fraction: float = Field(default=0.1, ge=0, le=1)
+    battery_dod: float = Field(default=0.8, gt=0, le=1, description="Usable depth of discharge.")
+    ambient_day_c: float = -20.0
+    ambient_night_c: float = -80.0
+    electronics_min_c: float = -40.0
+    mass_cap_kg: float = Field(gt=0)
+    design_slope_deg: float = Field(default=20.0, gt=0, lt=90)
+    max_drive_hours_per_sol: float = Field(default=6.0, gt=0)
+    max_sols: float = Field(default=30.0, gt=0)
+    terrain: TerrainConfig
+
+    @property
+    def night_hours(self) -> float:
+        return max(self.sol_length_h - self.daylight_hours, 0.0)
+
+
+def load_mission(mission_id: str, root: Path | None = None) -> Mission:
+    path = (root or MISSION_DIR) / f"{mission_id}.yaml"
+    return Mission.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def tilt_gain(tilt_deg: float, mission: Mission) -> float:
+    """Multiplier from tilting the array toward the sun.
+
+    Diurnal profile: tilting toward the equator-facing sun helps a little at
+    mid-latitudes (modest gain, peak at ~25 deg), loses when overdone.
+    Constant profile: the sun sits at a fixed elevation, so tilting the panel
+    toward it trades cosine loss directly.
+    Returned relative to a flat panel.
+    """
+    t = math.radians(tilt_deg)
+    if mission.sun_profile == "constant":
+        elev = math.radians(mission.constant_sun_elevation_deg)
+        flat = math.sin(elev)
+        return max(math.cos(math.pi / 2 - elev - t), 0.0) / flat
+    best = math.radians(25.0)
+    return 1.0 + 0.12 * (1 - ((t - best) / best) ** 2) if tilt_deg <= 50 else 0.85
+
+
+def solar_peak_w(area_m2: float, efficiency: float, mission: Mission, tilt_deg: float = 0.0) -> float:
+    """Array output at peak sun (noon for diurnal, fixed sun for constant)."""
+    base = mission.solar_irradiance_w_m2 * mission.atmos_transmission * mission.dust_factor
+    geom = 1.0 if mission.sun_profile == "diurnal" else math.sin(math.radians(mission.constant_sun_elevation_deg))
+    return base * area_m2 * efficiency * geom * tilt_gain(tilt_deg, mission)
+
+
+def solar_daily_wh(area_m2: float, efficiency: float, mission: Mission, tilt_deg: float = 0.0) -> float:
+    peak = solar_peak_w(area_m2, efficiency, mission, tilt_deg)
+    shape = 2.0 / math.pi if mission.sun_profile == "diurnal" else 1.0
+    return peak * shape * mission.daylight_hours

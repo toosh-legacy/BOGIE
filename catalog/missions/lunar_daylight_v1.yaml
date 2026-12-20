@@ -1,0 +1,42 @@
+# Lunar traverse inside one lunar day: sun at a fixed low elevation, no night.
+# The 24 h "sol" is a planning window, not a lunar day.
+id: lunar_daylight_v1
+name: Lunar daytime traverse v1
+body: moon
+gravity_mps2: 1.62
+solar_irradiance_w_m2: 1361
+atmos_transmission: 1.0
+dust_factor: 0.95
+sol_length_h: 24
+daylight_hours: 24
+sun_profile: constant
+constant_sun_elevation_deg: 30
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.0
+ambient_day_c: 60
+ambient_night_c: 60
+electronics_min_c: -40
+mass_cap_kg: 1000
+design_slope_deg: 20
+max_drive_hours_per_sol: 8
+max_sols: 14
+terrain:
+  kind: lunar_mare
+  distance_m: 1500
+  segment_m: 5
+  slope_mean_deg: 1
+  slope_std_deg: 5
+  slope_max_deg: 22
+  slope_corr_m: 80
+  side_slope_std_deg: 4
+  side_slope_max_deg: 18
+  rock_density_per_100m: 2
+  rock_size_scale_m: 0.10
+  rock_size_max_m: 0.6
+  rock_field_fraction: 0.2
+  rock_field_multiplier: 3
+  soil_slip_mean: 0.15
+  soil_slip_std: 0.06
+  soil_slip_max: 0.6
+  science_stops: 3
+  stop_duration_h: 1.5

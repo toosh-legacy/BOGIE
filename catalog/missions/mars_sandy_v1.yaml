@@ -1,0 +1,41 @@
+# Held-out terrain for self-learning tests: Mars sandy plains with dune-ridge crossings.
+# Fewer big rocks, looser soil, gentler but slippery slopes, longer traverse.
+id: mars_sandy_v1
+name: Mars sandy plains v1
+body: mars
+gravity_mps2: 3.71
+solar_irradiance_w_m2: 590
+atmos_transmission: 0.75
+dust_factor: 0.85
+sol_length_h: 24.66
+daylight_hours: 12.3
+sun_profile: diurnal
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.5
+ambient_day_c: -25
+ambient_night_c: -85
+electronics_min_c: -40
+mass_cap_kg: 1100
+design_slope_deg: 20
+max_drive_hours_per_sol: 6
+max_sols: 30
+terrain:
+  kind: sandy
+  distance_m: 3000
+  segment_m: 5
+  slope_mean_deg: 1
+  slope_std_deg: 6
+  slope_max_deg: 18
+  slope_corr_m: 80
+  side_slope_std_deg: 4
+  side_slope_max_deg: 18
+  rock_density_per_100m: 1.5
+  rock_size_scale_m: 0.10
+  rock_size_max_m: 0.5
+  rock_field_fraction: 0.15
+  rock_field_multiplier: 3
+  soil_slip_mean: 0.22
+  soil_slip_std: 0.08
+  soil_slip_max: 0.6
+  science_stops: 4
+  stop_duration_h: 2

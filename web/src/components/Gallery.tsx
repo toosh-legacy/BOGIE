@@ -4,13 +4,13 @@ import { MODES, MODE_LABEL, fmt, kg, short } from '../format'
 import { TraverseStrip } from './TraverseStrip'
 import { Detail } from './Detail'
 
-type Sort = 'score' | 'mass' | 'progress'
+type Sort = 'stopped' | 'score' | 'mass' | 'progress'
 
 export function GalleryView({ data }: { data: AppData }) {
   const { gallery, terrain, mission } = data
   const [mode, setMode] = useState<Mode | 'ALL'>('ALL')
   const [kind, setKind] = useState<'all' | 'reconstruction' | 'synthetic'>('all')
-  const [sort, setSort] = useState<Sort>('score')
+  const [sort, setSort] = useState<Sort>('stopped')
   const [selected, setSelected] = useState<string | null>(null)
 
   const counts = useMemo(() => {
@@ -23,6 +23,11 @@ export function GalleryView({ data }: { data: AppData }) {
     const r = gallery.entries.filter(
       (e) => (mode === 'ALL' || e.result.mode === mode) && (kind === 'all' || e.kind === kind),
     )
+    if (sort === 'stopped') {
+      // failures first, earliest stop first; then completed designs by score
+      const ok = (e: GalleryEntry) => (e.result.mode === 'SUCCESS' ? 1 : 0)
+      return [...r].sort((a, b) => ok(a) - ok(b) || (ok(a) ? b.result.score - a.result.score : a.result.progress - b.result.progress))
+    }
     const key = (e: GalleryEntry) => (sort === 'mass' ? e.mass_kg : sort === 'progress' ? e.result.progress : e.result.score)
     return [...r].sort((a, b) => key(b) - key(a))
   }, [gallery, mode, kind, sort])
@@ -69,6 +74,7 @@ export function GalleryView({ data }: { data: AppData }) {
           <label className="field">
             <span>Sort</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              <option value="stopped">Failures first</option>
               <option value="score">Score</option>
               <option value="progress">Distance reached</option>
               <option value="mass">Mass</option>

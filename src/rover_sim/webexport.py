@@ -110,35 +110,63 @@ def export_gallery(cat: Catalog, mission_id: str = "mars_rocky_v1", seed: int = 
     }
 
 
-def export_runs(cat: Catalog, runs_dir: Path = RUNS_DIR) -> list[dict]:
-    out = []
-    for f in sorted((runs_dir / "summaries").glob("headline_seed*.json")):
-        head = json.loads(f.read_text(encoding="utf-8"))
-        runs = {}
-        for key in ("run_a", "run_b"):
-            rp = runs_dir / head.get(key, "") / "results.json"
-            if not rp.exists():
-                continue
-            res = json.loads(rp.read_text(encoding="utf-8"))
-            winners = []
-            for w in res["winners"]:
-                d = Design.model_validate(w["design"])
-                winners.append(
-                    {
-                        "hash": w["hash"], "predicted": w["predicted"], "predicted_std": w["predicted_std"],
-                        "predicted_mode": w.get("predicted_mode"), "true": w["true"], "mode": w["mode"],
-                        "progress": w["progress"], "fail_x_m": w["fail_x_m"], "distance_slots": w["distance_slots"],
-                        "side_svg": render_side(d, cat, name=f"{key[-1].upper()} {w['hash'][:8]}"),
-                    }
-                )
-            runs[key] = {
-                "name": head[key], "winners": winners, "sim_budget": res["sim_budget"],
-                "model_version": res["model_version"], "surrogate_report": res["surrogate_report"],
-                "rounds": res.get("rounds", []),
-            }
-        summary = {k: v for k, v in head.items() if not isinstance(v, (dict, list))}
-        out.append({"file": f.name, "summary": summary, **runs})
-    return out
+def _winners(path: Path) -> dict | None:
+    rp = path / "results.json"
+    if not rp.exists():
+        return None
+    res = json.loads(rp.read_text(encoding="utf-8"))
+    keep = ("hash", "predicted", "predicted_std", "true", "mode", "progress", "fail_x_m", "distance_slots")
+    return {
+        "name": path.name, "sim_budget": res["sim_budget"], "model_version": res["model_version"],
+        "surrogate_report": res["surrogate_report"], "rounds": res.get("rounds", []),
+        "winners": [{k: w.get(k) for k in keep} for w in res["winners"]],
+    }
+
+
+def export_runs(runs_dir: Path = RUNS_DIR) -> dict:
+    """Budget sweep (several seeds per budget) plus pooled means, from the
+    recorded run folders. Empty when no sweep has been run."""
+    summ = runs_dir / "summaries"
+    pooled_f, sweep_f = summ / "headline_pooled.json", summ / "sweep.json"
+    if not (pooled_f.exists() and sweep_f.exists()):
+        return {"pooled": {}, "experiments": []}
+    pooled = json.loads(pooled_f.read_text(encoding="utf-8"))
+    exps = []
+    for row in json.loads(sweep_f.read_text(encoding="utf-8")):
+        a, b = _winners(runs_dir / row["run_a"]), _winners(runs_dir / row["run_b"])
+        if a and b:
+            summary = {k: v for k, v in row.items() if not isinstance(v, (dict, list))}
+            exps.append({"budget": row["budget"], "seed": row["seed"], "summary": summary, "run_a": a, "run_b": b})
+    return {"pooled": pooled, "experiments": exps}
+
+
+def export_repairs(cat: Catalog, runs_dir: Path = RUNS_DIR, terrain_seed: int = 0) -> dict:
+    """Before/after repair cases. Both designs are re-simulated on the exported
+    terrain so the traverse strips show recorded behaviour; any disagreement
+    with the stored repair record is flagged per case."""
+    f = runs_dir / "summaries" / "repair.json"
+    if not f.exists():
+        return {"summary": None, "cases": []}
+    head = json.loads(f.read_text(encoding="utf-8"))
+    gdir = runs_dir / head["run"] / "gallery"
+    designs = {e["hash"]: Design.model_validate(e["design"]) for e in json.loads((gdir / "gallery.json").read_text(encoding="utf-8"))["entries"]}
+    m = load_mission("mars_rocky_v1")
+    cases = []
+    for c in json.loads((gdir / "repairs.json").read_text(encoding="utf-8")):
+        side = {}
+        for k in ("before", "after"):
+            h = c[k]["hash"]
+            svg = gdir / "svg" / f"{h}-side.svg"
+            side[k] = svg.read_text(encoding="utf-8") if svg.exists() else render_side(designs[h], cat)
+        sims = simulate_batch([designs[c["before"]["hash"]], designs[c["after"]["hash"]]], m, cat, seed=terrain_seed)
+        sim = {}
+        for k, r in zip(("before", "after"), sims):
+            sim[k] = {"mode": r.mode.value if hasattr(r.mode, "value") else str(r.mode), "progress": r.progress, "fail_x_m": r.fail_x_m, "score": r.score}
+        consistent = all(sim[k]["mode"] == c[k]["mode"] for k in sim)
+        cases.append({**{k: c[k] for k in ("label", "before", "after", "diff", "why", "evidence")}, "sim": sim, "consistent": consistent,
+                      "sims_used": c.get("trace", {}).get("sims_used"), "side_svg": side})
+    summary = {k: head[k] for k in ("random_failed", "repaired_to_success", "rate", "by_mode", "mean_sims_used", "run")}
+    return {"summary": summary, "cases": cases}
 
 
 def export_all(out_dir: Path = WEB_DATA, seed: int = 0) -> Path:
@@ -150,7 +178,8 @@ def export_all(out_dir: Path = WEB_DATA, seed: int = 0) -> Path:
         "mission.json": mission,
         "terrain.json": terrain,
         "gallery.json": export_gallery(cat, seed=seed),
-        "runs.json": export_runs(cat),
+        "runs.json": export_runs(),
+        "repairs.json": export_repairs(cat, terrain_seed=seed),
     }
     for name, obj in files.items():
         (out_dir / name).write_text(dumps(obj), encoding="utf-8")

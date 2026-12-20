@@ -103,13 +103,11 @@ export interface RunWinner {
   hash: string
   predicted: number
   predicted_std: number
-  predicted_mode: string | null
   true: number
   mode: Mode
   progress: number
   fail_x_m: number | null
   distance_slots: number
-  side_svg: string
 }
 
 export interface SurrogateReport {
@@ -142,11 +140,64 @@ export interface RunBlock {
   rounds: RunRound[]
 }
 
-export interface Headline {
-  file: string
-  summary: Record<string, number | string | boolean>
-  run_a?: RunBlock
-  run_b?: RunBlock
+export interface CompareSummary {
+  a_true_mean: number
+  b_true_mean: number
+  a_pred_mean: number
+  b_pred_mean: number
+  a_gap: number
+  b_gap: number
+  a_success_rate: number
+  b_success_rate: number
+  a_best_true: number
+  b_best_true: number
+  b_beats_a: boolean
+  budget_each: number
+}
+
+export interface Experiment {
+  budget: string
+  seed: number
+  summary: CompareSummary
+  run_a: RunBlock
+  run_b: RunBlock
+}
+
+export interface RunsData {
+  pooled: Record<string, CompareSummary & { seeds: number[] }>
+  experiments: Experiment[]
+}
+
+export interface RepairSide {
+  hash: string
+  mode: Mode
+  score: number
+  fail_x_m: number | null
+}
+
+export interface RepairCase {
+  label: string
+  before: RepairSide
+  after: RepairSide
+  diff: { parts: Record<string, [string, string]>; knobs: Record<string, [number, number]> }
+  why: string[]
+  evidence: string[]
+  sim: Record<'before' | 'after', { mode: Mode; progress: number; fail_x_m: number | null; score: number }>
+  consistent: boolean
+  sims_used: number | null
+  side_svg: Record<'before' | 'after', string>
+}
+
+export interface RepairsData {
+  summary: {
+    random_failed: number
+    repaired_to_success: number
+    rate: number
+    by_mode: Record<string, { n: number; fixed: number }>
+    mean_sims_used: number
+    run: string
+  } | null
+  cases: RepairCase[]
 }
 
 export interface AppData {
@@ -154,5 +205,6 @@ export interface AppData {
   terrain: Terrain
   mission: Mission
   catalog: Catalog
-  runs: Headline[]
+  runs: RunsData
+  repairs: RepairsData
 }

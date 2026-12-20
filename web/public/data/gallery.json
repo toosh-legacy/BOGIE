@@ -108,7 +108,7 @@
         "stability_margin_deg": 31.9353,
         "thermal_margin_w": 1796.72,
         "stops_reached": 4,
-        "score": 0.979586,
+        "score": 0.777582,
         "solar_in_wh": 0.0,
         "load_wh": 7106.419
       },
@@ -822,7 +822,7 @@
         "stability_margin_deg": 32.4647,
         "thermal_margin_w": 1806.2,
         "stops_reached": 4,
-        "score": 0.979301,
+        "score": 0.803177,
         "solar_in_wh": 0.0,
         "load_wh": 7018.873
       },
@@ -3323,7 +3323,7 @@
         "stability_margin_deg": 20.4567,
         "thermal_margin_w": 7.44,
         "stops_reached": 4,
-        "score": 0.908194,
+        "score": 0.924648,
         "solar_in_wh": 1536.384,
         "load_wh": 1327.813
       },
@@ -5389,7 +5389,7 @@
         "stability_margin_deg": 37.9173,
         "thermal_margin_w": 8.31,
         "stops_reached": 4,
-        "score": 0.993182,
+        "score": 0.939907,
         "solar_in_wh": 330.302,
         "load_wh": 1066.393
       },
@@ -6103,7 +6103,7 @@
         "stability_margin_deg": 39.1529,
         "thermal_margin_w": 1748.37,
         "stops_reached": 4,
-        "score": 0.984621,
+        "score": 0.92654,
         "solar_in_wh": 0.0,
         "load_wh": 2212.601
       },
@@ -7206,7 +7206,7 @@
         "stability_margin_deg": 32.9215,
         "thermal_margin_w": 1862.88,
         "stops_reached": 4,
-        "score": 0.902412,
+        "score": 0.811016,
         "solar_in_wh": 0.0,
         "load_wh": 2695.194
       },
@@ -7920,7 +7920,7 @@
         "stability_margin_deg": 31.3889,
         "thermal_margin_w": 1951.551,
         "stops_reached": 4,
-        "score": 0.901479,
+        "score": 0.85764,
         "solar_in_wh": 0.0,
         "load_wh": 1559.304
       },
@@ -8634,7 +8634,7 @@
         "stability_margin_deg": 40.571,
         "thermal_margin_w": 1783.425,
         "stops_reached": 4,
-        "score": 0.959814,
+        "score": 0.931099,
         "solar_in_wh": 0.0,
         "load_wh": 1608.018
       },
@@ -9348,7 +9348,7 @@
         "stability_margin_deg": 26.2071,
         "thermal_margin_w": 1743.795,
         "stops_reached": 4,
-        "score": 0.974112,
+        "score": 0.883155,
         "solar_in_wh": 0.0,
         "load_wh": 1735.258
       },
@@ -10062,7 +10062,7 @@
         "stability_margin_deg": 29.4259,
         "thermal_margin_w": 1875.142,
         "stops_reached": 4,
-        "score": 0.982025,
+        "score": 0.880527,
         "solar_in_wh": 0.0,
         "load_wh": 3268.063
       },
@@ -11135,7 +11135,7 @@
         "stability_margin_deg": 35.092,
         "thermal_margin_w": 1694.888,
         "stops_reached": 4,
-        "score": 0.880341,
+        "score": 0.782151,
         "solar_in_wh": 0.0,
         "load_wh": 8003.475
       },
@@ -11849,7 +11849,7 @@
         "stability_margin_deg": 28.1755,
         "thermal_margin_w": 1847.109,
         "stops_reached": 4,
-        "score": 0.938662,
+        "score": 0.871137,
         "solar_in_wh": 0.0,
         "load_wh": 1629.368
       },
@@ -12563,7 +12563,7 @@
         "stability_margin_deg": 39.2726,
         "thermal_margin_w": 22.73,
         "stops_reached": 4,
-        "score": 0.983355,
+        "score": 0.913684,
         "solar_in_wh": 950.5,
         "load_wh": 1991.131
       },
@@ -13277,7 +13277,7 @@
         "stability_margin_deg": 36.5395,
         "thermal_margin_w": 1883.286,
         "stops_reached": 4,
-        "score": 0.945344,
+        "score": 0.91129,
         "solar_in_wh": 0.0,
         "load_wh": 2590.526
       },
@@ -14335,7 +14335,7 @@
         "stability_margin_deg": 26.4019,
         "thermal_margin_w": 1807.179,
         "stops_reached": 4,
-        "score": 0.947235,
+        "score": 0.831267,
         "solar_in_wh": 0.0,
         "load_wh": 6360.801
       },
@@ -15323,7 +15323,7 @@
         "stability_margin_deg": 40.9632,
         "thermal_margin_w": 1747.017,
         "stops_reached": 4,
-        "score": 0.990627,
+        "score": 0.940765,
         "solar_in_wh": 0.0,
         "load_wh": 1573.674
       },

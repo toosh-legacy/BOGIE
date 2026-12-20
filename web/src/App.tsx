@@ -3,13 +3,15 @@ import type { AppData } from './types'
 import { GalleryView } from './components/Gallery'
 import { RunsView } from './components/Runs'
 import { CatalogView } from './components/CatalogView'
+import { RepairsView } from './components/Repairs'
 
-type View = 'gallery' | 'runs' | 'catalog'
+type View = 'gallery' | 'runs' | 'repairs' | 'catalog'
 type Theme = 'auto' | 'light' | 'dark'
 
 const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'gallery', label: 'Gallery', icon: 'M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z' },
   { id: 'runs', label: 'Runs', icon: 'M4 19 L9 12 L13 15 L20 6 M16 6h4v4' },
+  { id: 'repairs', label: 'Repairs', icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z' },
   { id: 'catalog', label: 'Catalog', icon: 'M5 5h14M5 10h14M5 15h14M5 20h9' },
 ]
 
@@ -45,8 +47,9 @@ export default function App() {
       load<AppData['mission']>('mission.json'),
       load<AppData['catalog']>('catalog.json'),
       load<AppData['runs']>('runs.json'),
+      load<AppData['repairs']>('repairs.json'),
     ])
-      .then(([gallery, terrain, mission, catalog, runs]) => setData({ gallery, terrain, mission, catalog, runs }))
+      .then(([gallery, terrain, mission, catalog, runs, repairs]) => setData({ gallery, terrain, mission, catalog, runs, repairs }))
       .catch((e: Error) => setError(e.message))
   }, [])
 
@@ -118,6 +121,7 @@ export default function App() {
         {!data && !error && <p className="loading" aria-live="polite">Loading traverse data…</p>}
         {data && view === 'gallery' && <GalleryView data={data} />}
         {data && view === 'runs' && <RunsView data={data} />}
+        {data && view === 'repairs' && <RepairsView data={data} />}
         {data && view === 'catalog' && <CatalogView data={data} />}
       </main>
     </div>

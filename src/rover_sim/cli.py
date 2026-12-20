@@ -1,0 +1,189 @@
+"""rover-sim command line: catalog | simulate | search | repair | report.
+
+Every command takes --seed (terrain seed for simulation, RNG seed for search).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+
+def _cat(real_only: bool):
+    from .experiment import experiment_catalog
+    from .parts import load_catalog
+
+    return load_catalog() if real_only else experiment_catalog()
+
+
+def _designs(args, cat):
+    from .design import Design, from_rover
+
+    if getattr(args, "design", None):
+        raw = json.loads(Path(args.design).read_text())
+        items = raw if isinstance(raw, list) else [raw]
+        return [(f"design{i}", Design.model_validate(x)) for i, x in enumerate(items)]
+    rovers = args.rover or cat.rovers
+    for r in rovers:
+        if r not in cat.rovers:
+            sys.exit(f"unknown rover '{r}'; choose from: {', '.join(cat.rovers)}")
+    return [(r, from_rover(cat, r)) for r in rovers]
+
+
+def cmd_catalog(args) -> int:
+    cat = _cat(not args.synthetic)
+    print(f"catalog {cat.version}")
+    from .parts import SLOTS
+
+    for s in SLOTS:
+        ids = cat.slot_ids(s)
+        print(f"\n[{s}] {len(ids)} parts")
+        for pid in ids:
+            p = cat.get(pid)
+            flag = " (est.)" if p.estimated else ""
+            print(f"  {pid:28s} {p.mass_kg:8.2f} kg  {p.source_rover}{flag}")
+    print("\nrovers: " + ", ".join(cat.rovers))
+    return 0
+
+
+def cmd_simulate(args) -> int:
+    from .mission import load_mission
+    from .simulator import simulate_batch
+
+    cat = _cat(real_only=False)
+    m = load_mission(args.mission)
+    named = _designs(args, cat)
+    res = simulate_batch([d for _, d in named], m, cat, seed=args.seed)
+    if args.log:
+        from .experience import ExperienceLog
+
+        ExperienceLog(args.log).record([d for _, d in named], res, m, cat, terrain_seed=args.seed, run_id="cli")
+    if args.json:
+        print(json.dumps([{"name": n, **r.summary()} for (n, _), r in zip(named, res)], indent=1))
+        return 0
+    print(f"mission {m.id}  terrain seed {args.seed}")
+    print(f"{'design':16s} {'mode':13s} {'score':>6s} {'progress':>8s} {'sols':>6s} {'min SoC':>7s} {'tip°':>6s}")
+    for (n, _), r in zip(named, res):
+        print(f"{n:16s} {r.mode.value:13s} {r.score:6.3f} {r.progress:8.0%} {r.time_sols:6.2f} {r.energy_margin:7.2f} {r.stability_margin_deg:6.1f}")
+    return 0
+
+
+def cmd_search(args) -> int:
+    from .dataset import sample_valid_designs
+    from .mission import load_mission
+    from .runs import new_run
+    from .search import GAConfig, GeneticSearch
+    from .simulator import simulate_batch
+
+    cat = _cat(real_only=False)
+    m = load_mission(args.mission)
+    cfg = GAConfig(pop=args.pop, generations=args.generations, seed=args.seed)
+    run = new_run("search", {"mission": m.id, **cfg.__dict__, "terrain_seed": args.terrain_seed}, root=Path(args.out) if args.out else None, catalog_version=cat.version)
+
+    def fit(ds):
+        return np.array([r.score for r in simulate_batch(ds, m, cat, seed=args.terrain_seed)])
+
+    init = sample_valid_designs(cat, m, args.pop, np.random.default_rng(args.seed))
+    h = GeneticSearch(cat, m, fit, cfg, initial=init).run()
+    best = h.final[int(np.argmax(h.final_fitness))]
+    r = simulate_batch([best], m, cat, seed=args.terrain_seed)[0]
+    run.write_json("results.json", {"best": best.model_dump(), "result": r.summary(), "best_curve": h.best, "mean_curve": h.mean})
+    print(f"best {best.hash}  {r.mode.value}  score {r.score:.3f}  ({run.path})")
+    for s, pid in best.parts.items():
+        print(f"  {s:11s} {pid}")
+    return 0
+
+
+def cmd_repair(args) -> int:
+    from .fixing import crippled_perseverance, export_repair_gallery, repair_loop
+    from .mission import load_mission
+    from .runs import new_run
+
+    cat = _cat(real_only=False)
+    m = load_mission(args.mission)
+    named = [("crippled Perseverance", crippled_perseverance(cat))] if args.crippled else _designs(args, cat)
+    run = new_run("repair", {"mission": m.id, "budget": args.budget, "seed": args.seed}, root=Path(args.out) if args.out else None, catalog_version=cat.version)
+    cases = []
+    for n, d in named:
+        t = repair_loop(d, cat, m, budget=args.budget, seed=args.seed)
+        cases.append((n, t))
+        print(f"{n}: {t.start_result.mode.value} ({t.start_result.score:.3f}) -> {t.final_result.mode.value} ({t.final_result.score:.3f}) in {t.sims_used} sims")
+        for s in t.steps:
+            mark = "kept" if s.accepted else "rejected"
+            print(f"  {s.slot}: {s.old} -> {s.new}  [{s.after_mode} {s.after_score:.3f}, {mark}]")
+    out = export_repair_gallery(cases, cat, run.path / "gallery")
+    run.write_json("results.json", [t.to_json() for _, t in cases])
+    print(f"gallery: {out / 'index.html'}")
+    return 0
+
+
+def cmd_report(args) -> int:
+    from .experience import DEFAULT_DB, ExperienceLog, credit_report
+
+    db = Path(args.db) if args.db else DEFAULT_DB
+    if not db.exists():
+        sys.exit(f"no experience log at {db}; run `rover-sim simulate --log {db}` first")
+    rows = ExperienceLog(db).query(terrain_kind=None if args.terrain == "all" else args.terrain)
+    print(credit_report(rows, _cat(real_only=False), args.terrain, min_n=args.min_n))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="rover-sim", description="BOGIE rover schematic planning simulator")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def common(sp, mission=True):
+        sp.add_argument("--seed", type=int, default=0)
+        if mission:
+            sp.add_argument("--mission", default="mars_rocky_v1")
+
+    c = sub.add_parser("catalog", help="list parts and flown-rover reconstructions")
+    common(c, mission=False)
+    c.add_argument("--synthetic", action="store_true", help="include synthetic variants")
+    c.set_defaults(fn=cmd_catalog)
+
+    s = sub.add_parser("simulate", help="simulate flown rovers or designs from a JSON file")
+    common(s)
+    s.add_argument("--rover", action="append", help="rover id (repeatable); default all")
+    s.add_argument("--design", help="JSON file with a design or a list of designs")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--log", help="append results to this experience SQLite file")
+    s.set_defaults(fn=cmd_simulate)
+
+    g = sub.add_parser("search", help="genetic search with the simulator as fitness")
+    common(g)
+    g.add_argument("--pop", type=int, default=48)
+    g.add_argument("--generations", type=int, default=20)
+    g.add_argument("--terrain-seed", type=int, default=0)
+    g.add_argument("--out", help="runs root (default runs/)")
+    g.set_defaults(fn=cmd_search)
+
+    r = sub.add_parser("repair", help="diagnose and repair failed designs")
+    common(r)
+    r.add_argument("--crippled", action="store_true", help="demo: Perseverance with Sojourner's battery")
+    r.add_argument("--rover", action="append")
+    r.add_argument("--design")
+    r.add_argument("--budget", type=int, default=8)
+    r.add_argument("--out")
+    r.set_defaults(fn=cmd_repair)
+
+    rp = sub.add_parser("report", help="part credit report from the experience log")
+    common(rp, mission=False)
+    rp.add_argument("--db")
+    rp.add_argument("--terrain", default="all")
+    rp.add_argument("--min-n", type=int, default=1)
+    rp.set_defaults(fn=cmd_report)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

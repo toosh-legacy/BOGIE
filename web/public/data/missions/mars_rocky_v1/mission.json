@@ -1,0 +1,20 @@
+{
+  "id": "mars_rocky_v1",
+  "name": "Mars rocky traverse v1",
+  "body": "mars",
+  "distance_m": 2000.0,
+  "sol_length_h": 24.66,
+  "daylight_hours": 12.3,
+  "max_sols": 30.0,
+  "gravity_mps2": 3.71,
+  "terrain_seed": 0,
+  "science_stops": 4,
+  "drive_model": "empirical",
+  "environment_preset": "benign",
+  "soil": "mars_regolith_nominal",
+  "soft_soil": "mars_drift_sand",
+  "soft_patch_fraction": 0.0,
+  "terrain_kind": "rocky",
+  "mass_cap_kg": 1100.0,
+  "environment": null
+}

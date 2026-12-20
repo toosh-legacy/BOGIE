@@ -8,6 +8,7 @@ export says so (empty list) and the UI shows an empty state.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,9 @@ import numpy as np
 from .compat import resolve, total_mass
 from .dataset import sample_valid_designs
 from .design import Design, from_rover
+from .environment import generate_environment
 from .experiment import experiment_catalog
+from .geometry import layout
 from .mission import load_mission
 from .parts import SLOTS, Catalog
 from .runs import RUNS_DIR, dumps
@@ -61,6 +64,10 @@ def export_terrain(mission_id: str = "mars_rocky_v1", seed: int = 0) -> tuple[di
         "id": m.id, "name": m.name, "body": m.body, "distance_m": m.terrain.distance_m,
         "sol_length_h": m.sol_length_h, "daylight_hours": m.daylight_hours, "max_sols": m.max_sols,
         "gravity_mps2": m.gravity_mps2, "terrain_seed": seed, "science_stops": m.terrain.science_stops,
+        "drive_model": m.drive_model, "environment_preset": m.environment_preset,
+        "soil": m.terrain.soil, "soft_soil": m.terrain.soft_soil, "soft_patch_fraction": m.terrain.soft_patch_fraction,
+        "terrain_kind": m.terrain.kind, "mass_cap_kg": m.mass_cap_kg,
+        "environment": export_environment(m, seed),
     }
     terrain = {
         "seed": seed,
@@ -71,8 +78,37 @@ def export_terrain(mission_id: str = "mars_rocky_v1", seed: int = 0) -> tuple[di
         "rock_field": [bool(v) for v in t.rock_field],
         "rocks": [[_r((int(s) + 0.5) * t.segment_m, 2), _r(z, 3)] for s, z in zip(t.rock_seg, t.rock_size_m)],
         "stops_m": [_r((int(s)) * t.segment_m, 2) for s in t.stop_seg],
+        "soft": [bool(v) for v in (t.soft if t.soft is not None else np.zeros(len(t.slope_deg), bool))],
     }
     return mission, terrain
+
+
+def export_environment(m, seed: int = 0) -> dict | None:
+    """Per-sol weather/ageing the simulator sees for this mission and seed
+    (same call as simulator.simulate_batch). None for the benign preset,
+    which the simulator skips entirely."""
+    cfg = m.env_config()
+    if cfg == type(cfg)():
+        return None
+    env = generate_environment(cfg, int(np.ceil(m.max_sols)) + 2, seed)
+    return {
+        "preset": m.environment_preset,
+        "tau": [_r(v, 3) for v in env.tau],
+        "solar_transmission_factor": [_r(v, 4) for v in env.solar_transmission_factor],
+        "dust_factor": [_r(v, 4) for v in env.dust_factor],
+        "storm": [bool(v) for v in env.storm],
+        "rtg_factor": [_r(v, 4) for v in env.rtg_factor],
+    }
+
+
+def _geometry(d: Design, cat: Catalog) -> dict:
+    g = layout(d, cat)
+    out = asdict(g)
+    out.pop("mass_items", None)
+    out["rtg_dims_m"] = list(g.rtg_dims_m)
+    out["rtg_center"] = list(g.rtg_center)
+    out["deck_z"] = g.deck_z
+    return {k: ([_r(x, 4) for x in v] if isinstance(v, (list, tuple)) else _r(v, 4) if isinstance(v, float) else v) for k, v in out.items()}
 
 
 def _downsample(tr: np.ndarray, n: int = 120) -> list[list[float]]:
@@ -95,10 +131,11 @@ def _entry(d: Design, label: str, kind: str, cat: Catalog, res) -> dict:
         "soc_trace": _downsample(res.soc_trace),
         "side_svg": render_side(d, cat, name=label),
         "top_svg": render_top(d, cat, name=label),
+        "geometry": _geometry(d, cat),
     }
 
 
-def export_gallery(cat: Catalog, mission_id: str = "mars_rocky_v1", seed: int = 0, n_synthetic: int = 20) -> dict:
+def export_gallery(cat: Catalog, mission_id: str = "mars_rocky_v1", seed: int = 0, n_synthetic: int = 15) -> dict:
     m = load_mission(mission_id)
     real = [(from_rover(cat, r), cat.rovers[r].name, "reconstruction") for r in cat.rovers]
     syn = sample_valid_designs(cat, m, n_synthetic, np.random.default_rng(seed + 2026))
@@ -169,17 +206,43 @@ def export_repairs(cat: Catalog, runs_dir: Path = RUNS_DIR, terrain_seed: int = 
     return {"summary": summary, "cases": cases}
 
 
+MISSION_IDS = (
+    "mars_rocky_v1", "mars_jezero_delta_v1", "mars_dust_season_v1", "mars_global_storm_v1",
+    "mars_long_haul_v1", "mars_sandy_v1", "lunar_daylight_v1",
+)
+
+
+def export_missions(cat: Catalog, out_dir: Path, seed: int = 0, mission_ids=MISSION_IDS) -> list[dict]:
+    """Per mission: mission.json (with conditions + per-sol environment),
+    terrain.json and gallery.json under missions/<id>/. Returns the index rows."""
+    index = []
+    for mid in mission_ids:
+        mission, terrain = export_terrain(mid, seed)
+        gallery = export_gallery(cat, mid, seed=seed)
+        d = out_dir / "missions" / mid
+        d.mkdir(parents=True, exist_ok=True)
+        for name, obj in (("mission.json", mission), ("terrain.json", terrain), ("gallery.json", gallery)):
+            (d / name).write_text(dumps(obj), encoding="utf-8")
+        modes: dict[str, int] = {}
+        for e in gallery["entries"]:
+            modes[e["result"]["mode"]] = modes.get(e["result"]["mode"], 0) + 1
+        index.append({k: mission[k] for k in ("id", "name", "body", "distance_m", "drive_model", "environment_preset", "soil")}
+                     | {"designs": len(gallery["entries"]), "modes": modes})
+    return index
+
+
 def export_all(out_dir: Path = WEB_DATA, seed: int = 0) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     cat = experiment_catalog()
     mission, terrain = export_terrain(seed=seed)
+    (out_dir / "gallery.json").unlink(missing_ok=True)  # superseded by missions/<id>/gallery.json
     files = {
         "catalog.json": export_catalog(cat),
-        "mission.json": mission,
+        "mission.json": mission,  # mars_rocky_v1, used by the repairs view
         "terrain.json": terrain,
-        "gallery.json": export_gallery(cat, seed=seed),
         "runs.json": export_runs(),
         "repairs.json": export_repairs(cat, terrain_seed=seed),
+        "missions.json": {"seed": seed, "missions": export_missions(cat, out_dir, seed)},
     }
     for name, obj in files.items():
         (out_dir / name).write_text(dumps(obj), encoding="utf-8")

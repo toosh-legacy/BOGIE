@@ -1,0 +1,116 @@
+{
+  "seed": 0,
+  "missions": [
+    {
+      "id": "mars_rocky_v1",
+      "name": "Mars rocky traverse v1",
+      "body": "mars",
+      "distance_m": 2000.0,
+      "drive_model": "empirical",
+      "environment_preset": "benign",
+      "soil": "mars_regolith_nominal",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 14,
+        "SLOPE_STALL": 3,
+        "ROCK_BLOCK": 2,
+        "ENERGY_DEATH": 1,
+        "COLD_SOAK": 2
+      }
+    },
+    {
+      "id": "mars_jezero_delta_v1",
+      "name": "Jezero-style delta: Bekker-Wong soil, drift-sand patches, nominal Mars weather and wear",
+      "body": "mars",
+      "distance_m": 5000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "mars_nominal",
+      "soil": "mars_regolith_nominal",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 14,
+        "COLD_SOAK": 4,
+        "ENERGY_DEATH": 1,
+        "ROCK_BLOCK": 2,
+        "SLOPE_STALL": 1
+      }
+    },
+    {
+      "id": "mars_dust_season_v1",
+      "name": "Dust-storm season traverse: regional storms, faster array dusting, sandy plains",
+      "body": "mars",
+      "distance_m": 4000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "mars_dust_season",
+      "soil": "mars_regolith_nominal",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 13,
+        "ENERGY_DEATH": 5,
+        "COLD_SOAK": 4
+      }
+    },
+    {
+      "id": "mars_global_storm_v1",
+      "name": "Survive a global dust storm (Opportunity 2018): tau ~8 from sol 1 for ~45 sols, 4 km to cover",
+      "body": "mars",
+      "distance_m": 4000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "mars_global_storm",
+      "soil": "mars_regolith_nominal",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 11,
+        "SLOPE_STALL": 3,
+        "ROCK_BLOCK": 2,
+        "ENERGY_DEATH": 3,
+        "COLD_SOAK": 3
+      }
+    },
+    {
+      "id": "mars_long_haul_v1",
+      "name": "Long haul: 15 km over sharp rock, wheel wear and RTG/battery ageing (Curiosity 2013-17)",
+      "body": "mars",
+      "distance_m": 15000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "aging_rtg",
+      "soil": "mars_duricrust",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 8,
+        "ROCK_BLOCK": 6,
+        "COLD_SOAK": 5,
+        "ENERGY_DEATH": 3
+      }
+    },
+    {
+      "id": "mars_sandy_v1",
+      "name": "Mars sandy plains v1",
+      "body": "mars",
+      "distance_m": 3000.0,
+      "drive_model": "empirical",
+      "environment_preset": "benign",
+      "soil": "mars_regolith_nominal",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 15,
+        "ENERGY_DEATH": 2,
+        "COLD_SOAK": 4,
+        "SLOPE_STALL": 1
+      }
+    },
+    {
+      "id": "lunar_daylight_v1",
+      "name": "Lunar daytime traverse v1",
+      "body": "moon",
+      "distance_m": 1500.0,
+      "drive_model": "empirical",
+      "environment_preset": "benign",
+      "soil": "mars_regolith_nominal",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 22
+      }
+    }
+  ]
+}

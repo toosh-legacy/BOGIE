@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
-import type { AppData, GalleryEntry, Mode } from '../types'
-import { MODES, MODE_LABEL, fmt, kg, short } from '../format'
+import type { GalleryEntry, MissionBundle, Mode } from '../types'
+import { MODES, MODE_LABEL, fmt, kg, short, shortName } from '../format'
 import { TraverseStrip } from './TraverseStrip'
 import { Detail } from './Detail'
+import { Conditions } from './Conditions'
 
 type Sort = 'stopped' | 'score' | 'mass' | 'progress'
 
-export function GalleryView({ data }: { data: AppData }) {
-  const { gallery, terrain, mission } = data
+export function GalleryView({ bundle }: { bundle: MissionBundle }) {
+  const { gallery, terrain, mission } = bundle
   const [mode, setMode] = useState<Mode | 'ALL'>('ALL')
   const [kind, setKind] = useState<'all' | 'reconstruction' | 'synthetic'>('all')
   const [sort, setSort] = useState<Sort>('stopped')
@@ -41,11 +42,12 @@ export function GalleryView({ data }: { data: AppData }) {
           <div>
             <h1 id="gallery-h">Design sheets</h1>
             <p className="lede">
-              {gallery.entries.length} rovers driven over {mission.name.toLowerCase()}, {mission.distance_m.toFixed(0)} m,
-              terrain seed {gallery.terrain_seed}. Each strip is the traverse; the ink stops where the simulator stopped the rover.
+              {gallery.entries.length} rovers driven {mission.distance_m.toFixed(0)} m on {shortName(mission.name)}, terrain seed{' '}
+              {gallery.terrain_seed}. Each strip is the traverse; the ink stops where the simulator stopped the rover.
             </p>
           </div>
         </header>
+        <Conditions mission={mission} terrain={terrain} />
         <div className="filters" role="group" aria-label="Filters">
           <div className="seg" role="radiogroup" aria-label="Outcome">
             <button role="radio" aria-checked={mode === 'ALL'} className={mode === 'ALL' ? 'on' : ''} onClick={() => setMode('ALL')}>
@@ -116,7 +118,7 @@ export function GalleryView({ data }: { data: AppData }) {
           </ol>
         )}
       </section>
-      {sel && <Detail entry={sel} data={data} onClose={() => setSelected(null)} />}
+      {sel && <Detail entry={sel} bundle={bundle} onClose={() => setSelected(null)} />}
     </div>
   )
 }

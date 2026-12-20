@@ -1,0 +1,20 @@
+{
+  "id": "lunar_daylight_v1",
+  "name": "Lunar daytime traverse v1",
+  "body": "moon",
+  "distance_m": 1500.0,
+  "sol_length_h": 24.0,
+  "daylight_hours": 24.0,
+  "max_sols": 14.0,
+  "gravity_mps2": 1.62,
+  "terrain_seed": 0,
+  "science_stops": 3,
+  "drive_model": "empirical",
+  "environment_preset": "benign",
+  "soil": "mars_regolith_nominal",
+  "soft_soil": "mars_drift_sand",
+  "soft_patch_fraction": 0.0,
+  "terrain_kind": "lunar_mare",
+  "mass_cap_kg": 1000.0,
+  "environment": null
+}

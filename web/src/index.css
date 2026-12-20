@@ -330,3 +330,60 @@ tbody th { font-weight: 500; }
   .winners li { grid-template-columns: 18px 62px minmax(40px, 1fr) 64px; gap: 6px; }
   .run .winners + .scale { padding-left: 96px; padding-right: 76px; }
 }
+
+/* soft sand: stipple inside the ground, form before hue */
+.strip-sand-dot { fill: color-mix(in srgb, var(--ochre-ink) 70%, transparent); }
+.sand-key {
+  display: inline-block; width: 18px; height: 8px; vertical-align: -1px; margin-right: 2px; border-top: 1px solid var(--contour);
+  background: radial-gradient(circle, color-mix(in srgb, var(--ochre-ink) 75%, transparent) 0.8px, transparent 1.2px) 0 0 / 4px 4px;
+}
+
+/* mission picker + conditions */
+.prov > dl { margin: 0; display: grid; gap: 8px; }
+.mission-pick select { width: 100%; }
+.conditions {
+  display: grid; grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.4fr); gap: 12px 24px; align-items: start;
+  border-top: 1px solid var(--contour); border-bottom: 1px solid var(--rule); padding: 12px 0 14px; margin-bottom: 4px;
+}
+.conditions h2 { font-size: 12px; font-variant-caps: all-small-caps; letter-spacing: 0.08em; color: var(--ink-2); font-weight: 600; }
+.cond-name { font-size: 13px; margin: 2px 0 8px; max-width: 52ch; }
+.conditions dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.conditions dl div { display: grid; }
+.conditions dt { font-size: 12px; font-variant-caps: all-small-caps; letter-spacing: 0.06em; color: var(--ink-2); }
+.conditions dd { margin: 0; font-size: 13px; }
+.cond-benign { font-size: 13px; align-self: center; max-width: 48ch; }
+.cond-chart { margin: 0; min-width: 0; }
+.cond-chart svg { width: 100%; height: auto; display: block; }
+.cond-storm { fill: var(--night); stroke: none; }
+.cond-sun { fill: none; stroke: var(--ochre-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.cond-rtg { fill: none; stroke: var(--basalt); stroke-width: 1.25; stroke-dasharray: 4 3; }
+.cond-chart figcaption { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--ink-2); }
+.cond-chart figcaption i { display: inline-block; width: 16px; vertical-align: 3px; margin-right: 4px; }
+.k-sun { border-top: 1.5px solid var(--ochre-ink); }
+.k-rtg { border-top: 1.5px dashed var(--basalt); }
+.k-storm { height: 9px; vertical-align: -1px !important; background: var(--night); outline: 1px solid var(--rule); }
+@media (max-width: 1180px) { .conditions { grid-template-columns: minmax(0, 1fr); } }
+
+/* detail view tabs + 3D viewer */
+.view-tabs { margin-bottom: 10px; }
+.v3d { display: grid; gap: 8px; }
+.v3d-tools { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.v3d-note { margin: 0; }
+.v3d-stage {
+  position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--paper);
+  touch-action: none;
+}
+.v3d-stage canvas { display: block; cursor: grab; }
+.v3d-stage canvas:active { cursor: grabbing; }
+.v3d-loading { display: grid; place-items: center; color: var(--ink-2); font-size: 13px; }
+.v3d-drive { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.v3d-drive input[type='range'] { width: 100%; accent-color: var(--ink); }
+.v3d-drive .code { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.v3d-drive .v3d-fail { color: var(--rust); }
+.v3d .fine { margin: 0; }
+@media (max-width: 760px) {
+  /* keep the mission picker on phones; provenance details stay hidden */
+  .prov { display: block; padding: 0; border: 0; order: 5; flex: 1 1 100%; }
+  .prov > dl { display: none; }
+  .mission-pick { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+}

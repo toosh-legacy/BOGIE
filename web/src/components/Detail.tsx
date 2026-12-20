@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react'
-import type { AppData, GalleryEntry } from '../types'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import type { GalleryEntry, MissionBundle } from '../types'
 import { MODE_LABEL, SLOT_LABEL, fmt, kg } from '../format'
 import { TraverseStrip } from './TraverseStrip'
 import { SocChart } from './SocChart'
 
-export function Detail({ entry, data, onClose }: { entry: GalleryEntry; data: AppData; onClose: () => void }) {
+const Rover3D = lazy(() => import('./Rover3D'))
+
+export function Detail({ entry, bundle: data, onClose }: { entry: GalleryEntry; bundle: MissionBundle; onClose: () => void }) {
   const ref = useRef<HTMLElement>(null)
+  const [tab, setTab] = useState<'drawings' | '3d'>('drawings')
   const r = entry.result
   useEffect(() => {
     ref.current?.focus()
@@ -52,9 +55,45 @@ export function Detail({ entry, data, onClose }: { entry: GalleryEntry; data: Ap
         height={96}
         detailed
       />
-      <div className="views">
-        <figure dangerouslySetInnerHTML={{ __html: entry.side_svg }} />
-        <figure dangerouslySetInnerHTML={{ __html: entry.top_svg }} />
+      <div>
+        <div className="tabs view-tabs" role="tablist" aria-label="Design views">
+          {(['drawings', '3d'] as const).map((t) => (
+            <button
+              key={t}
+              role="tab"
+              id={`tab-${t}`}
+              aria-selected={tab === t}
+              aria-controls={`panel-${t}`}
+              className={tab === t ? 'on' : ''}
+              onClick={() => setTab(t)}
+            >
+              {t === 'drawings' ? 'Drawings' : '3D'}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === 'drawings' ? (
+            <div className="views">
+              <figure dangerouslySetInnerHTML={{ __html: entry.side_svg }} />
+              <figure dangerouslySetInnerHTML={{ __html: entry.top_svg }} />
+            </div>
+          ) : entry.geometry ? (
+            <Suspense fallback={<div className="v3d-stage v3d-loading">Loading 3D viewer…</div>}>
+              <Rover3D
+                key={entry.hash}
+                hash={entry.hash}
+                geometry={entry.geometry}
+                terrain={data.terrain}
+                distance={data.mission.distance_m}
+                failX={r.fail_x_m}
+                progress={r.progress}
+                mode={r.mode}
+              />
+            </Suspense>
+          ) : (
+            <p className="empty">No layout exported for this design. Re-run <code>python scripts/export_web.py</code>.</p>
+          )}
+        </div>
       </div>
       <section>
         <h3>Battery over the mission</h3>

@@ -6,6 +6,7 @@ export type Mode =
   | 'TIP_OVER'
   | 'COLD_SOAK'
   | 'TIMEOUT'
+  | 'WHEEL_FAILURE'
 
 export interface ResultSummary {
   design_hash: string
@@ -49,6 +50,40 @@ export interface GalleryEntry {
   soc_trace: [number, number, number][]
   side_svg: string
   top_svg: string
+  geometry: Geometry
+}
+
+/** rover_sim.geometry.RoverGeometry (x forward, y left, z up, metres). */
+export interface Geometry {
+  design_hash: string
+  wheel_count: number
+  wheel_diameter_m: number
+  wheel_width_m: number
+  wheelbase_m: number
+  track_width_m: number
+  clearance_m: number
+  suspension_kind: string
+  body_length_m: number
+  body_width_m: number
+  body_height_m: number
+  wheel_x: number[]
+  mast_x: number
+  mast_height_m: number
+  camera_on_body: boolean
+  power_kind: 'solar' | 'rtg' | string
+  array_length_m: number
+  array_width_m: number
+  array_tilt_deg: number
+  rtg_scale: number
+  arm_reach_m: number
+  shoulder_x: number
+  shoulder_z: number
+  comms_xy: [number, number]
+  total_mass_kg: number
+  com: [number, number, number]
+  rtg_dims_m: [number, number]
+  rtg_center: [number, number]
+  deck_z: number
 }
 
 export interface Gallery {
@@ -67,6 +102,7 @@ export interface Terrain {
   rock_field: boolean[]
   rocks: [number, number][]
   stops_m: number[]
+  soft?: boolean[]
 }
 
 export interface Mission {
@@ -80,6 +116,42 @@ export interface Mission {
   gravity_mps2: number
   terrain_seed: number
   science_stops: number
+  drive_model?: 'empirical' | 'terramechanics'
+  environment_preset?: string
+  soil?: string
+  soft_soil?: string
+  soft_patch_fraction?: number
+  terrain_kind?: string
+  mass_cap_kg?: number
+  environment?: Environment | null
+}
+
+/** Per-sol weather and ageing (rover_sim.environment), null when benign. */
+export interface Environment {
+  preset: string
+  tau: number[]
+  solar_transmission_factor: number[]
+  dust_factor: number[]
+  storm: boolean[]
+  rtg_factor: number[]
+}
+
+export interface MissionIndexRow {
+  id: string
+  name: string
+  body: string
+  distance_m: number
+  drive_model: string
+  environment_preset: string
+  soil: string
+  designs: number
+  modes: Partial<Record<Mode, number>>
+}
+
+export interface MissionBundle {
+  mission: Mission
+  terrain: Terrain
+  gallery: Gallery
 }
 
 export interface CatalogPart {
@@ -201,9 +273,10 @@ export interface RepairsData {
 }
 
 export interface AppData {
-  gallery: Gallery
+  /** mars_rocky_v1 terrain/mission, used by the repairs view */
   terrain: Terrain
   mission: Mission
+  missions: { seed: number; missions: MissionIndexRow[] }
   catalog: Catalog
   runs: RunsData
   repairs: RepairsData

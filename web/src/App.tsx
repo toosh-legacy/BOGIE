@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { AppData } from './types'
+import type { AppData, MissionBundle } from './types'
 import { GalleryView } from './components/Gallery'
+import { shortName } from './format'
 import { RunsView } from './components/Runs'
 import { CatalogView } from './components/CatalogView'
 import { RepairsView } from './components/Repairs'
@@ -29,6 +30,29 @@ const readTheme = (): Theme => {
   }
 }
 
+const readMission = (): string => {
+  try {
+    return localStorage.getItem('bogie-mission') || 'mars_rocky_v1'
+  } catch {
+    return 'mars_rocky_v1'
+  }
+}
+
+const bundles = new Map<string, Promise<MissionBundle>>()
+const loadBundle = (id: string): Promise<MissionBundle> => {
+  let p = bundles.get(id)
+  if (!p) {
+    p = Promise.all([
+      load<MissionBundle['mission']>(`missions/${id}/mission.json`),
+      load<MissionBundle['terrain']>(`missions/${id}/terrain.json`),
+      load<MissionBundle['gallery']>(`missions/${id}/gallery.json`),
+    ]).then(([mission, terrain, gallery]) => ({ mission, terrain, gallery }))
+    p.catch(() => bundles.delete(id))
+    bundles.set(id, p)
+  }
+  return p
+}
+
 const readView = (): View => {
   const h = location.hash.replace('#', '') as View
   return VIEWS.some((v) => v.id === h) ? h : 'gallery'
@@ -39,19 +63,43 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [view, setView] = useState<View>(readView)
   const [theme, setTheme] = useState<Theme>(readTheme)
+  const [missionId, setMissionId] = useState<string>(readMission)
+  const [bundle, setBundle] = useState<MissionBundle | null>(null)
+  const [bundleError, setBundleError] = useState<string | null>(null)
 
   useEffect(() => {
     Promise.all([
-      load<AppData['gallery']>('gallery.json'),
+      load<AppData['missions']>('missions.json'),
       load<AppData['terrain']>('terrain.json'),
       load<AppData['mission']>('mission.json'),
       load<AppData['catalog']>('catalog.json'),
       load<AppData['runs']>('runs.json'),
       load<AppData['repairs']>('repairs.json'),
     ])
-      .then(([gallery, terrain, mission, catalog, runs, repairs]) => setData({ gallery, terrain, mission, catalog, runs, repairs }))
+      .then(([missions, terrain, mission, catalog, runs, repairs]) => setData({ missions, terrain, mission, catalog, runs, repairs }))
       .catch((e: Error) => setError(e.message))
   }, [])
+
+  // Fall back to the first exported mission if the remembered one is gone.
+  const known = data?.missions.missions.some((m) => m.id === missionId)
+  const activeId = data && !known ? data.missions.missions[0]?.id ?? missionId : missionId
+
+  useEffect(() => {
+    if (!data) return
+    let live = true
+    setBundleError(null)
+    loadBundle(activeId)
+      .then((b) => live && setBundle(b))
+      .catch((e: Error) => live && setBundleError(e.message))
+    try {
+      localStorage.setItem('bogie-mission', activeId)
+    } catch {
+      /* storage unavailable */
+    }
+    return () => {
+      live = false
+    }
+  }, [data, activeId])
 
   useEffect(() => {
     const root = document.documentElement
@@ -93,11 +141,20 @@ export default function App() {
           ))}
         </ul>
         {data && (
-          <dl className="prov">
-            <div><dt>Mission</dt><dd>{data.mission.name}</dd></div>
-            <div><dt>Terrain seed</dt><dd>{data.gallery.terrain_seed}</dd></div>
-            <div><dt>Catalog</dt><dd className="code">{data.catalog.version}</dd></div>
-          </dl>
+          <div className="prov">
+            <label className="field mission-pick">
+              <span>Mission</span>
+              <select value={activeId} onChange={(e) => setMissionId(e.target.value)}>
+                {data.missions.missions.map((m) => (
+                  <option key={m.id} value={m.id}>{shortName(m.name)}</option>
+                ))}
+              </select>
+            </label>
+            <dl>
+              <div><dt>Terrain seed</dt><dd>{data.missions.seed}</dd></div>
+              <div><dt>Catalog</dt><dd className="code">{data.catalog.version}</dd></div>
+            </dl>
+          </div>
         )}
         <label className="field theme">
           <span>Theme</span>
@@ -108,7 +165,7 @@ export default function App() {
           </select>
         </label>
         <p className="limits">
-          Simulator limits: no terramechanics, no dust storms, rigid body, no wheel wear. Scores are model outputs, not flight data.
+          Simulator limits: a 2-D traverse profile with lumped physics; weather and wear are statistical models. Scores are model outputs, not flight data.
         </p>
       </nav>
       <main className="main">
@@ -119,7 +176,14 @@ export default function App() {
           </div>
         )}
         {!data && !error && <p className="loading" aria-live="polite">Loading traverse data…</p>}
-        {data && view === 'gallery' && <GalleryView data={data} />}
+        {data && view === 'gallery' && bundleError && (
+          <div className="empty" role="alert">
+            <p><strong>Couldn't load this mission.</strong> {bundleError}</p>
+            <p>Export it with <code>python scripts/export_web.py</code>, then reload.</p>
+          </div>
+        )}
+        {data && view === 'gallery' && !bundleError && !bundle && <p className="loading" aria-live="polite">Loading mission…</p>}
+        {data && view === 'gallery' && !bundleError && bundle && <GalleryView key={bundle.mission.id} bundle={bundle} />}
         {data && view === 'runs' && <RunsView data={data} />}
         {data && view === 'repairs' && <RepairsView data={data} />}
         {data && view === 'catalog' && <CatalogView data={data} />}

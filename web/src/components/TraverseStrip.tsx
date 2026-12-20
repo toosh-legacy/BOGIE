@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import type { Mode, Terrain } from '../types'
 import { MODE_CODE, MODE_LABEL } from '../format'
 
@@ -19,6 +19,7 @@ interface Props {
 export function TraverseStrip({ terrain, distance, progress, failX, mode, height = 64, detailed = false }: Props) {
   const H = height
   const pad = 8
+  const pid = `sand-${useId().replace(/:/g, '')}`
   const geom = useMemo(() => {
     const { x_m, elevation_m } = terrain
     const lo = Math.min(...elevation_m)
@@ -43,7 +44,22 @@ export function TraverseStrip({ terrain, distance, progress, failX, mode, height
       if (last && Math.abs(last[1] - a) < 0.01) last[1] = b
       else fields.push([a, b])
     })
-    return { pts, line, area, X, at, fields, lo, hi }
+    // soft-sand runs: ground polygons under the contour, filled with stipple
+    const sand: string[] = []
+    const soft = terrain.soft ?? []
+    for (let i = 0; i < soft.length; i++) {
+      if (!soft[i]) continue
+      let j = i
+      while (j + 1 < soft.length && soft[j + 1]) j++
+      const seg = pts.slice(i, Math.min(j + 2, pts.length))
+      if (seg.length > 1) {
+        const top = seg.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${(y + 1).toFixed(1)}`).join('')
+        sand.push(`${top}L${seg[seg.length - 1][0].toFixed(1)},${H}L${seg[0][0].toFixed(1)},${H}Z`)
+      }
+      i = j
+    }
+    const softShare = soft.length ? soft.filter(Boolean).length / soft.length : 0
+    return { pts, line, area, X, at, fields, lo, hi, sand, softShare }
   }, [terrain, distance, H])
 
   const endM = failX ?? progress * distance
@@ -65,10 +81,21 @@ export function TraverseStrip({ terrain, distance, progress, failX, mode, height
   return (
     <div className={`strip ${ok ? 'is-ok' : 'is-fail'}`}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ height: H }}>
+        {geom.sand.length > 0 && (
+          <defs>
+            <pattern id={pid} width="16" height="6" patternUnits="userSpaceOnUse">
+              <rect className="strip-sand-dot" x="0" y="0" width="4" height="1.5" />
+              <rect className="strip-sand-dot" x="8" y="3" width="4" height="1.5" />
+            </pattern>
+          </defs>
+        )}
         {geom.fields.map(([a, b], i) => (
           <rect key={i} className="strip-field" x={a} y={H - 5} width={b - a} height={5} />
         ))}
         <path className="strip-ground" d={geom.area} />
+        {geom.sand.map((d, i) => (
+          <path key={i} className="strip-sand" d={d} fill={`url(#${pid})`} />
+        ))}
         <path className="strip-contour" d={geom.line} vectorEffect="non-scaling-stroke" />
         {terrain.stops_m.map((s) => (
           <line
@@ -99,6 +126,7 @@ export function TraverseStrip({ terrain, distance, progress, failX, mode, height
           <span>0 m</span>
           <span>
             relief {(geom.hi - geom.lo).toFixed(0)} m · {terrain.stops_m.length} science stops
+            {geom.softShare > 0 && <> · <i className="sand-key" /> soft sand {Math.round(geom.softShare * 100)}%</>}
           </span>
           <span>{distance.toFixed(0)} m</span>
         </div>

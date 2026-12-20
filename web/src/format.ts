@@ -8,6 +8,7 @@ export const MODE_LABEL: Record<Mode, string> = {
   TIP_OVER: 'Tip-over',
   COLD_SOAK: 'Cold soak',
   TIMEOUT: 'Timeout',
+  WHEEL_FAILURE: 'Wheel failure',
 }
 
 export const MODE_CODE: Record<Mode, string> = {
@@ -18,9 +19,10 @@ export const MODE_CODE: Record<Mode, string> = {
   TIP_OVER: 'TO',
   COLD_SOAK: 'CS',
   TIMEOUT: 'TM',
+  WHEEL_FAILURE: 'WF',
 }
 
-export const MODES: Mode[] = ['SUCCESS', 'SLOPE_STALL', 'ROCK_BLOCK', 'ENERGY_DEATH', 'COLD_SOAK', 'TIP_OVER', 'TIMEOUT']
+export const MODES: Mode[] = ['SUCCESS', 'SLOPE_STALL', 'ROCK_BLOCK', 'ENERGY_DEATH', 'COLD_SOAK', 'TIP_OVER', 'WHEEL_FAILURE', 'TIMEOUT']
 
 export const fmt = (v: number, d = 2) => v.toFixed(d)
 export const kg = (v: number) => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2))
@@ -38,3 +40,12 @@ export const SLOT_LABEL: Record<string, string> = {
   heater: 'Heater',
   comms: 'Comms',
 }
+
+export const SOIL_LABEL: Record<string, string> = {
+  mars_regolith_nominal: 'Nominal regolith',
+  mars_drift_sand: 'Drift sand',
+  mars_duricrust: 'Duricrust',
+  lunar_regolith: 'Lunar regolith',
+}
+export const humanize = (s: string) => SOIL_LABEL[s] ?? s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+export const shortName = (name: string) => name.split(':')[0].replace(/\s*\(.*\)$/, '').replace(/ v\d+$/, '')

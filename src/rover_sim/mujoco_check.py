@@ -221,6 +221,16 @@ def build_mjcf(design: Design, cat: Catalog, gravity: float, terrain: dict | Non
                 f'<geom name="step_edge" type="capsule" fromto="{_f(x0 + rc, -10, h - rc, x0 + rc, 10, h - rc)}" '
                 f'size="{rc:.6g}" friction="{_f(TERRAIN_MU, 0.005, 0.0001)}" {_TERRAIN}/>'
             )
+    if terrain.get("kind") == "rock" and float(terrain["height_m"]) > 0:
+        # one half-buried ellipsoid rock under the left wheel line: what a rover
+        # actually meets (a full-width step is the much harsher worst case)
+        h = float(terrain["height_m"])
+        x0 = step_x(geo) + 1.2 * h
+        y = geo.track_width_m / 2
+        terrain_xml += (
+            f'<geom name="rock" type="ellipsoid" pos="{_f(x0, y, 0)}" size="{_f(1.2 * h, max(1.5 * geo.wheel_width_m, h), h)}" '
+            f'friction="{_f(TERRAIN_MU, 0.005, 0.0001)}" {_TERRAIN}/>'
+        )
     gvec = _gravity_vec(gravity, terrain)
     z0 = 0.002 * r
     return f"""<mujoco model="rover-{geo.design_hash[:8]}">
@@ -340,6 +350,25 @@ def climbs_step(design: Design, cat: Catalog, g: float, h: float, wheel_mu: floa
     zs = [sim.data.xpos[b][2] for b in wheel_bodies]
     xs = [sim.data.xpos[b][0] for b in wheel_bodies]
     return bool(chassis_up_z(sim) > 0.7 and min(xs) > x0 + 0.5 * r and min(zs) > h + 0.5 * r)
+
+
+def climbs_rock(design: Design, cat: Catalog, g: float, h: float, wheel_mu: float | None = None) -> bool:
+    """Drive over a single rock of height h under the left wheels; pass = upright and past it."""
+    sim = _make(design, cat, g, {"kind": "rock", "height_m": h}, wheel_mu)
+    geo = sim.geo
+    r = geo.wheel_radius_m
+    x_rock = step_x(geo) + 2.4 * h
+    wheel_bodies = [sim.model.body(f"{nm}").id for nm in sim.wheel_geoms]
+    _run(sim, SETTLE_S)
+    dist = x_rock + geo.wheelbase_m / 2 + r
+    t_nom = dist / (DRIVE_OMEGA * r)
+
+    def done(s: _Sim) -> bool:
+        return chassis_up_z(s) < 0.5 or bool(min(s.data.xpos[b][0] for b in wheel_bodies) > x_rock + r)
+
+    _run(sim, 3.0 * t_nom + 2.0, DRIVE_OMEGA, done)
+    xs = [sim.data.xpos[b][0] for b in wheel_bodies]
+    return bool(chassis_up_z(sim) > 0.7 and min(xs) > x_rock + r)
 
 
 def max_step_height(design: Design, cat: Catalog, g: float, n_iter: int = 7,

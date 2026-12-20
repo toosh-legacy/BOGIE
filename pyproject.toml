@@ -17,7 +17,8 @@ dependencies = [
 [project.optional-dependencies]
 ml = ["torch>=2.2"]
 bo = ["botorch>=0.10"]
-dev = ["pytest>=8"]
+png = ["resvg-py>=0.1", "pillow>=10"]
+dev = ["pytest>=8", "playwright>=1.40", "resvg-py>=0.1", "pillow>=10"]
 
 [project.scripts]
 rover-sim = "rover_sim.cli:main"

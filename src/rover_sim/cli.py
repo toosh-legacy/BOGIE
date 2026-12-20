@@ -66,9 +66,9 @@ def cmd_simulate(args) -> int:
         print(json.dumps([{"name": n, **r.summary()} for (n, _), r in zip(named, res)], indent=1))
         return 0
     print(f"mission {m.id}  terrain seed {args.seed}")
-    print(f"{'design':16s} {'mode':13s} {'score':>6s} {'progress':>8s} {'sols':>6s} {'min SoC':>7s} {'tip°':>6s}")
+    print(f"{'design':16s} {'mode':13s} {'score':>6s} {'progress':>8s} {'sols':>6s} {'min SoC':>7s} {'tip deg':>7s}")
     for (n, _), r in zip(named, res):
-        print(f"{n:16s} {r.mode.value:13s} {r.score:6.3f} {r.progress:8.0%} {r.time_sols:6.2f} {r.energy_margin:7.2f} {r.stability_margin_deg:6.1f}")
+        print(f"{n:16s} {r.mode.value:13s} {r.score:6.3f} {r.progress:8.0%} {r.time_sols:6.2f} {r.energy_margin:7.2f} {r.stability_margin_deg:7.1f}")
     return 0
 
 

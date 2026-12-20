@@ -42,6 +42,7 @@ class Terrain:
     rock_seg: np.ndarray  # int (R,)
     rock_size_m: np.ndarray  # float (R,)
     stop_seg: np.ndarray  # int (K,)
+    soft: np.ndarray | None = None  # bool (S,): segment lies in a soft-soil patch
 
     @property
     def n_segments(self) -> int:
@@ -107,6 +108,12 @@ def generate_terrain(cfg: TerrainConfig, seed: int = 0) -> Terrain:
     else:
         stops = np.zeros(0, dtype=int)
 
+    soft = np.zeros(n, dtype=bool)
+    if cfg.soft_patch_fraction > 0:  # separate stream so older terrains are unchanged
+        rs = np.random.default_rng([seed, 7_001])
+        z = _ar1(rs, n, 0.0, 1.0, cfg.soft_patch_corr_m / cfg.segment_m, 10.0)
+        soft = z > np.quantile(z, 1 - cfg.soft_patch_fraction)
+        slope = np.where(soft, np.clip(slope, -cfg.soft_slope_max_deg, cfg.soft_slope_max_deg), slope)
     elev = np.concatenate([[0.0], np.cumsum(np.tan(np.radians(slope)) * cfg.segment_m)])
     x = np.arange(1, n + 1) * cfg.segment_m
-    return Terrain(cfg, seed, x, slope, side, slip, elev, field, rock_seg, sizes, np.sort(stops))
+    return Terrain(cfg, seed, x, slope, side, slip, elev, field, rock_seg, sizes, np.sort(stops), soft)

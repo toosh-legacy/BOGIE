@@ -1,0 +1,46 @@
+# Long haul: 15 km over sharp rock, wheel wear and RTG/battery ageing (Curiosity 2013-17)
+id: mars_long_haul_v1
+name: "Long haul: 15 km over sharp rock, wheel wear and RTG/battery ageing (Curiosity 2013-17)"
+body: mars
+gravity_mps2: 3.71
+solar_irradiance_w_m2: 590
+atmos_transmission: 0.75
+dust_factor: 1.0                # array dust is modelled day by day by the environment
+sol_length_h: 24.66
+daylight_hours: 12.3
+sun_profile: diurnal
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.5
+ambient_day_c: -20
+ambient_night_c: -80
+electronics_min_c: -40
+mass_cap_kg: 1100
+design_slope_deg: 20
+max_drive_hours_per_sol: 6
+drive_model: terramechanics
+environment_preset: aging_rtg
+max_sols: 200
+environment:
+  wheel_wear_per_km_rocky: 0.06
+  wheel_failure_threshold: 0.5
+terrain:
+  kind: rocky
+  distance_m: 15000
+  segment_m: 10
+  slope_mean_deg: 2
+  slope_std_deg: 7
+  slope_max_deg: 20
+  slope_corr_m: 80
+  side_slope_std_deg: 5
+  side_slope_max_deg: 22
+  rock_density_per_100m: 3
+  rock_size_scale_m: 0.12
+  rock_size_max_m: 0.75
+  rock_field_fraction: 0.4
+  rock_field_multiplier: 4
+  soil_slip_mean: 0.12
+  science_stops: 10
+  stop_duration_h: 2
+  soil: mars_duricrust
+  soft_soil: mars_drift_sand
+  soft_patch_fraction: 0.08

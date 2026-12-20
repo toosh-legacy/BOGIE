@@ -56,6 +56,11 @@ class TerrainConfig(BaseModel):
     soil_slip_max: float = Field(default=0.6, ge=0, lt=1)
     science_stops: int = Field(default=4, ge=0)
     stop_duration_h: float = Field(default=2.0, ge=0)
+    soil: str = Field(default="mars_regolith_nominal", description="Base soil (terramechanics.SOILS).")
+    soft_soil: str = Field(default="mars_drift_sand", description="Soil inside soft patches.")
+    soft_patch_fraction: float = Field(default=0.0, ge=0, le=1, description="Fraction of segments in soft patches.")
+    soft_patch_corr_m: float = Field(default=60.0, gt=0)
+    soft_slope_max_deg: float = Field(default=8.0, gt=0, description="Planners keep the path through sand gentle.")
 
 
 class Mission(BaseModel):
@@ -83,7 +88,18 @@ class Mission(BaseModel):
     design_slope_deg: float = Field(default=20.0, gt=0, lt=90)
     max_drive_hours_per_sol: float = Field(default=6.0, gt=0)
     max_sols: float = Field(default=30.0, gt=0)
+    drive_model: Literal["empirical", "terramechanics"] = Field(
+        default="empirical", description="empirical: grip x soil-slip traction; terramechanics: Bekker-Wong wheel-soil model."
+    )
+    environment_preset: str = Field(default="benign", description="environment.ENV_PRESETS key.")
+    environment: dict = Field(default_factory=dict, description="Overrides on top of the preset.")
     terrain: TerrainConfig
+
+    def env_config(self):
+        from .environment import ENV_PRESETS
+
+        base = ENV_PRESETS[self.environment_preset]
+        return base.model_copy(update=self.environment) if self.environment else base
 
     @property
     def night_hours(self) -> float:

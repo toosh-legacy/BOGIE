@@ -1,0 +1,46 @@
+# Survive a global dust storm (Opportunity 2018): tau ~8 from sol 1 for ~45 sols, 4 km to cover
+id: mars_global_storm_v1
+name: "Survive a global dust storm (Opportunity 2018): tau ~8 from sol 1 for ~45 sols, 4 km to cover"
+body: mars
+gravity_mps2: 3.71
+solar_irradiance_w_m2: 590
+atmos_transmission: 0.75
+dust_factor: 1.0                # array dust is modelled day by day by the environment
+sol_length_h: 24.66
+daylight_hours: 12.3
+sun_profile: diurnal
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.5
+ambient_day_c: -20
+ambient_night_c: -80
+electronics_min_c: -40
+mass_cap_kg: 1100
+design_slope_deg: 20
+max_drive_hours_per_sol: 6
+drive_model: terramechanics
+environment_preset: mars_global_storm
+environment:
+  forced_storm_start_sol: 1
+  forced_storm_duration_sols: 45
+max_sols: 70
+terrain:
+  kind: rocky
+  distance_m: 4000
+  segment_m: 5
+  slope_mean_deg: 3
+  slope_std_deg: 7
+  slope_max_deg: 20
+  slope_corr_m: 60
+  side_slope_std_deg: 5
+  side_slope_max_deg: 22
+  rock_density_per_100m: 3
+  rock_size_scale_m: 0.12
+  rock_size_max_m: 0.75
+  rock_field_fraction: 0.3
+  rock_field_multiplier: 4
+  soil_slip_mean: 0.12
+  science_stops: 4
+  stop_duration_h: 2
+  soil: mars_regolith_nominal
+  soft_soil: mars_drift_sand
+  soft_patch_fraction: 0.05

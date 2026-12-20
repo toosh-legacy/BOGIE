@@ -56,6 +56,7 @@ DETOUR_PER_ROCK = 3.0  # metres of detour per oversize rock, x rock size
 RESERVE_FRACTION = 0.25  # rechargeable rovers stop driving below this SoC
 WINDOW_START_H = 1.0  # hours after sunrise before driving
 WINDOW_END_BEFORE_SUNSET_H = 1.0
+WHEEL_WEAR_REF_KPA = 11.0  # Curiosity: 899 kg x 3.71 / 6 wheels / (0.4 m x 0.125 m) patch
 START_H = 1.0  # mission clock starts one hour after sunrise of sol 0
 
 
@@ -67,6 +68,7 @@ class FailureMode(str, Enum):
     TIP_OVER = "TIP_OVER"
     COLD_SOAK = "COLD_SOAK"
     TIMEOUT = "TIMEOUT"
+    WHEEL_FAILURE = "WHEEL_FAILURE"
 
 
 MODES = list(FailureMode)
@@ -132,8 +134,8 @@ class Hazards:
 
 def segment_hazards(p: Params, terrain: Terrain, mission: Mission) -> Hazards:
     N, S = p.n, terrain.n_segments
-    drive = drive_segments(p, terrain.slope_deg, terrain.slip, mission)
-    lim = rock_limit_m(p)
+    drive = drive_segments(p, terrain.slope_deg, terrain.slip, mission, terrain.soft)
+    lim = rock_limit_m(p, mission)
     over = terrain.rock_size_m[None, :] > lim[:, None]  # (N,R)
     rows, cols = np.nonzero(over)
     counts = np.zeros((N, S))
@@ -196,6 +198,24 @@ def simulate_batch(
     fail_seg = np.full(N, -1)
     traces_t, traces_x, traces_s, traces_m = [np.full(N, START_H)], [np.zeros(N)], [np.ones(N)], [np.ones(N, bool)]
 
+    # Weather + ageing (benign environment skips all of this, keeping old missions bit-identical)
+    ecfg = mission.env_config()
+    live_env = ecfg != type(ecfg)()
+    if live_env:
+        from dataclasses import replace as _replace
+
+        from .environment import generate_environment
+
+        env = generate_environment(ecfg, int(np.ceil(mission.max_sols)) + 2, seed)
+        sun_f = env.solar_transmission_factor * env.dust_factor
+        span = max(mission.electronics_min_c - mission.ambient_night_c, 1e-6)
+        rocky_cum = np.concatenate([[0], np.cumsum(terrain.rock_field.astype(float))])
+        # wheel wear scales with ground pressure (Curiosity-class ~11 kPa = reference)
+        press_kpa = p.weight_n / p.n_wheels / (p.wheel_w * 0.25 * p.wheel_d) / 1000.0
+        wear_scale = press_kpa / WHEEL_WEAR_REF_KPA
+        p0 = p
+    km_seg = terrain.segment_m / 1000.0
+
     seg_c = np.minimum(seg, S - 1)
     for _ in range(200_000):
         act = status == 0
@@ -206,6 +226,19 @@ def simulate_batch(
         new_day = sol > day_of
         drive_today[new_day] = 0.0
         day_of = np.maximum(day_of, sol)
+        if live_env:
+            si = np.minimum(sol.astype(int), len(sun_f) - 1)
+            night_gap = np.maximum(mission.electronics_min_c - (mission.ambient_night_c + env.ambient_night_delta_c[si]), 0.0)
+            p = _replace(
+                p0,
+                solar_peak_w=p0.solar_peak_w * sun_f[si],
+                rtg_w=p0.rtg_w * env.rtg_factor[si],
+                batt_wh=p0.batt_wh * env.battery_capacity_factor(sol),
+                conductance=p0.conductance * night_gap / span,
+            )
+            soc = np.minimum(soc, p.batt_wh)
+            reserve = np.where(p.rechargeable > 0.5, RESERVE_FRACTION * p.batt_wh, 0.0)
+            cold = thermal_margin_w(p, mission) < 0
 
         seg_c = np.minimum(seg, S - 1)
         in_window = (tau >= w0) & (tau < w1)
@@ -223,7 +256,10 @@ def simulate_batch(
         extra = np.zeros(N)
         dur[do_stop] = mission.terrain.stop_duration_h
         extra[do_stop] = p.arm_w[do_stop] + p.camera_w[do_stop]
-        dur[do_drive] = hz.seg_time_h[rows, seg_c][do_drive]
+        seg_time = hz.seg_time_h[rows, seg_c]
+        if live_env:  # worn motors drive slower
+            seg_time = seg_time / np.maximum(env.motor_factor(seg * km_seg), 0.2)
+        dur[do_drive] = seg_time[do_drive]
         extra[do_drive] = hz.drive_w[rows, seg_c][do_drive] + p.camera_w[do_drive]
 
         wait = act & ~do_stop & ~do_drive & ~die_here
@@ -246,6 +282,12 @@ def simulate_batch(
         timeout = moving & (t1 > t_max) & (status == 0)
 
         seg = np.where(do_drive, seg + 1, seg)
+        if live_env and ecfg.wheel_failure_threshold > 0:
+            km = seg * km_seg
+            rocky = rocky_cum[np.minimum(seg, S)] / np.maximum(seg, 1)
+            worn = do_drive & env.wheel_failed(km * wear_scale, rocky) & (status == 0)
+            status[worn] = _CODE[FailureMode.WHEEL_FAILURE]
+            fail_seg[worn] = seg[worn]
         drive_today += np.where(do_drive, dur, 0.0)
         drive_total += np.where(do_drive, dur, 0.0)
         stop_ptr = np.where(do_stop, stop_ptr + 1, stop_ptr)
@@ -270,7 +312,7 @@ def simulate_batch(
     trav_margin = np.array([hz.tip_margin[i, : max(seg[i], 1)].min() for i in range(N)])
     score = _score(status, progress, t - START_H, min_soc, trav_margin, p.mass, mission)
     T, X, Sc, M = (np.stack(a, axis=1) for a in (traces_t, traces_x, traces_s, traces_m))
-    therm = thermal_margin_w(p, mission)
+    therm = thermal_margin_w(p0 if live_env else p, mission)
 
     out = []
     for i, d in enumerate(designs):

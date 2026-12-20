@@ -9,6 +9,7 @@ from rover_sim.dataset import Dataset, generate_dataset  # noqa: E402
 from rover_sim.experiment import experiment_catalog  # noqa: E402
 from rover_sim.mission import load_mission  # noqa: E402
 from rover_sim.surrogate import Ensemble, SurrogateConfig, evaluate  # noqa: E402
+from rover_sim.simulator import MODES  # noqa: E402
 
 CFG = SurrogateConfig(members=5, epochs=150, hidden=64, seed=0)
 
@@ -32,7 +33,7 @@ def test_member_count_and_shapes(setup):
     assert len(ens.models) >= 5
     pred = ens.predict(data.X[:7])
     assert pred.score_mean.shape == (7,) and pred.score_std.shape == (7,)
-    assert pred.mode_probs.shape == (7, 7)
+    assert pred.mode_probs.shape == (7, len(MODES))
     assert np.allclose(pred.mode_probs.sum(1), 1, atol=1e-5)
     assert pred.margins_mean.shape == (7, 3)
 

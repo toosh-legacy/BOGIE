@@ -118,11 +118,19 @@ def design_params(designs: list[Design], cat: Catalog, mission: Mission) -> Para
 # ----------------------------------------------------------------------------- drive (F3.2)
 
 
-def rock_limit_m(p: Params) -> np.ndarray:
+# MuJoCo cross-check (scripts/validate_physics.py): plain-friction rigid-body rocker-bogies climb
+# ~0.4 D; the 1.0 D rule assumes grouser grip on rock edges. Realistic missions use 0.75 D.
+ROCK_FACTOR_CALIBRATED = {"rocker_bogie": 0.75, "independent": 0.55}
+
+
+def rock_limit_m(p: Params, mission: Mission | None = None) -> np.ndarray:
     """Largest rock the rover can drive over: ~wheel diameter for a rocker-bogie
     (the bogie lever pushes the climbing wheel), ~half that for independent
     suspension; never more than the belly clearance."""
-    return np.minimum(p.rock_factor * p.wheel_d, ROCK_CLEARANCE_FACTOR * p.clearance)
+    factor = p.rock_factor
+    if mission is not None and mission.drive_model == "terramechanics":
+        factor = np.where(p.rock_factor >= 0.99, ROCK_FACTOR_CALIBRATED["rocker_bogie"], ROCK_FACTOR_CALIBRATED["independent"])
+    return np.minimum(factor * p.wheel_d, ROCK_CLEARANCE_FACTOR * p.clearance)
 
 
 def max_climbable_slope_deg(p: Params, soil_slip: float | np.ndarray) -> np.ndarray:
@@ -144,7 +152,15 @@ class DriveTable:
     stall_reason: np.ndarray  # str (N,S): "", "traction", "torque"
 
 
-def drive_segments(p: Params, slope_deg: np.ndarray, soil_slip: np.ndarray, mission: Mission) -> DriveTable:
+GROUSER_REF_GRIP = 0.55  # lowest catalog grip (smooth-ish wheel) = soil model reference; grousers add thrust
+INTERNAL_ROLLING = 0.01  # bearing/drivetrain losses as a fraction of wheel load (terramechanics mode)
+
+
+def drive_segments(
+    p: Params, slope_deg: np.ndarray, soil_slip: np.ndarray, mission: Mission, soft: np.ndarray | None = None
+) -> DriveTable:
+    if mission.drive_model == "terramechanics":
+        return _drive_terramechanics(p, slope_deg, mission, soft)
     th = np.radians(np.asarray(slope_deg, dtype=float))[None, :]
     soil = np.asarray(soil_slip, dtype=float)[None, :]
     W = p.weight_n[:, None]
@@ -163,6 +179,52 @@ def drive_segments(p: Params, slope_deg: np.ndarray, soil_slip: np.ndarray, miss
     reason = np.where(stall_torque, "torque", np.where(stall_traction, "traction", ""))
 
     slip = np.clip(soil + LOAD_SLIP_GAIN * np.minimum(util, 1.0) ** 2 * (1 - soil), 0.0, 0.95)
+    v_cmd = (p.max_speed * p.speed_frac)[:, None]
+    tq_frac = torque_wheel / p.stall_torque[:, None]
+    v_torque = p.max_speed[:, None] * np.clip((1 - tq_frac) / (1 - RATED_LOAD_FRACTION), 0.0, 1.5)
+    p_avail = (p.n_wheels * p.motor_power)[:, None] * DRIVE_EFFICIENCY
+    v_power = np.divide(p_avail, f_drive, out=np.full_like(f_drive, np.inf), where=f_drive > 0)
+    v_wheel = np.minimum(np.minimum(v_cmd, v_torque), v_power)
+    v = np.where(stall, 0.0, v_wheel * (1 - slip))
+    power = f_drive * v_wheel / DRIVE_EFFICIENCY + (p.n_wheels * IDLE_MOTOR_FRACTION * p.motor_power)[:, None]
+    return DriveTable(v, np.where(stall, 0.0, power), slip, stall, reason)
+
+
+def segment_soils(mission: Mission, soft: np.ndarray | None, n_segments: int):
+    from .terramechanics import SOILS, stack_soils
+
+    cfg = mission.terrain
+    soft = np.zeros(n_segments, bool) if soft is None else np.asarray(soft, bool)
+    base, loose = SOILS[cfg.soil], SOILS[cfg.soft_soil]
+    return stack_soils([loose if s else base for s in soft])
+
+
+def _drive_terramechanics(p: Params, slope_deg: np.ndarray, mission: Mission, soft: np.ndarray | None) -> DriveTable:
+    """Bekker-Wong drive: per-wheel load on the slope, slip solved so drawbar pull
+    carries the grade; soil resistance (compaction, bulldozing) replaces rolling resistance."""
+    from .terramechanics import bulldozing_resistance_n, compaction_resistance_n, sinkage_m, slip_for_drawbar
+
+    th = np.radians(np.asarray(slope_deg, dtype=float))[None, :]
+    S = th.shape[1]
+    soil = segment_soils(mission, soft, S)
+    g = mission.gravity_mps2
+    W = p.weight_n[:, None]
+    n = p.n_wheels[:, None]
+    d, w = p.wheel_d[:, None], p.wheel_w[:, None]
+    load = W * np.cos(th) / n
+    grade = W * np.sin(th) / n  # per wheel, signed (negative downhill)
+    grouser = np.clip(p.grip / GROUSER_REF_GRIP, 0.7, 1.3)[:, None]
+    req = np.maximum(grade, 0.0)
+    slip, stalled_t = slip_for_drawbar(req, load, d, w, soil, g, grouser_factor=grouser, rolling_coeff=INTERNAL_ROLLING)
+    z = sinkage_m(load, d, w, soil)
+    resist = compaction_resistance_n(load, d, w, soil) + bulldozing_resistance_n(z, d, w, soil, g) + INTERNAL_ROLLING * load
+    f_wheel = np.maximum(grade + resist, 0.0)  # tractive force each wheel must deliver
+    torque_wheel = f_wheel * (p.wheel_r[:, None] - z)
+    stall_torque = torque_wheel > p.stall_torque[:, None]
+    stall = stalled_t | stall_torque
+    reason = np.where(stall_torque, "torque", np.where(stalled_t, "traction", ""))
+    slip = np.clip(slip, 0.0, 0.95)
+    f_drive = f_wheel * n
     v_cmd = (p.max_speed * p.speed_frac)[:, None]
     tq_frac = torque_wheel / p.stall_torque[:, None]
     v_torque = p.max_speed[:, None] * np.clip((1 - tq_frac) / (1 - RATED_LOAD_FRACTION), 0.0, 1.5)

@@ -1,0 +1,552 @@
+{
+  "catalog_version": "v1@3ea18c12b301",
+  "units": "m",
+  "frame": "x fwd, y left, z up",
+  "rovers": {
+    "perseverance": {
+      "design_hash": "6967f77ca00f548f",
+      "solids": 22,
+      "bbox": {
+        "cad": {
+          "x": [
+            -1.7147,
+            1.7395
+          ],
+          "y": [
+            -1.35,
+            1.35
+          ],
+          "z": [
+            0.0001,
+            2.244
+          ]
+        },
+        "layout": {
+          "x": [
+            -1.694,
+            1.6125
+          ],
+          "y": [
+            -1.35,
+            1.35
+          ],
+          "z": [
+            0.0,
+            2.26
+          ]
+        },
+        "span_rel_err": {
+          "x": 0.0447,
+          "y": 0.0,
+          "z": -0.0071
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.6,
+        "links_ground_m": 0.2455,
+        "min_wheel_gap_m": 0.8252,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 1025.0,
+        "layout_mass_kg": 1025.0,
+        "com_cad": [
+          0.0608,
+          0.0117,
+          1.02
+        ],
+        "com_layout": [
+          0.0424,
+          0.0117,
+          1.024
+        ],
+        "com_delta": [
+          0.0184,
+          -0.0,
+          -0.004
+        ],
+        "com_delta_m": 0.0188
+      },
+      "files": {
+        "step": "runs/cad/perseverance.step",
+        "stl": "runs/cad/perseverance.stl",
+        "glb": "web/public/data/cad/6967f77ca00f548f.glb"
+      }
+    },
+    "curiosity": {
+      "design_hash": "363398439147a287",
+      "solids": 22,
+      "bbox": {
+        "cad": {
+          "x": [
+            -1.6147,
+            1.6699
+          ],
+          "y": [
+            -1.35,
+            1.35
+          ],
+          "z": [
+            0.0001,
+            2.144
+          ]
+        },
+        "layout": {
+          "x": [
+            -1.6,
+            1.6
+          ],
+          "y": [
+            -1.35,
+            1.35
+          ],
+          "z": [
+            0.0,
+            2.16
+          ]
+        },
+        "span_rel_err": {
+          "x": 0.0264,
+          "y": 0.0,
+          "z": -0.0075
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.6,
+        "links_ground_m": 0.2337,
+        "min_wheel_gap_m": 0.8502,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 899.0,
+        "layout_mass_kg": 899.0,
+        "com_cad": [
+          0.0434,
+          0.0125,
+          1.0153
+        ],
+        "com_layout": [
+          0.025,
+          0.0125,
+          1.018
+        ],
+        "com_delta": [
+          0.0185,
+          0.0,
+          -0.0028
+        ],
+        "com_delta_m": 0.0187
+      },
+      "files": {
+        "step": "runs/cad/curiosity.step",
+        "stl": "runs/cad/curiosity.stl",
+        "glb": "web/public/data/cad/363398439147a287.glb"
+      }
+    },
+    "mer": {
+      "design_hash": "a96a75e91b8223a4",
+      "solids": 23,
+      "bbox": {
+        "cad": {
+          "x": [
+            -0.8299,
+            0.8299
+          ],
+          "y": [
+            -0.68,
+            0.68
+          ],
+          "z": [
+            0.0001,
+            1.544
+          ]
+        },
+        "layout": {
+          "x": [
+            -0.83,
+            0.83
+          ],
+          "y": [
+            -0.68,
+            0.68
+          ],
+          "z": [
+            0.0,
+            1.56
+          ]
+        },
+        "span_rel_err": {
+          "x": -0.0001,
+          "y": 0.0,
+          "z": -0.0103
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.3,
+        "links_ground_m": 0.1203,
+        "min_wheel_gap_m": 0.4402,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 185.0,
+        "layout_mass_kg": 185.0,
+        "com_cad": [
+          0.0293,
+          0.0061,
+          0.584
+        ],
+        "com_layout": [
+          0.0284,
+          0.0061,
+          0.5743
+        ],
+        "com_delta": [
+          0.0009,
+          0.0,
+          0.0096
+        ],
+        "com_delta_m": 0.0097
+      },
+      "files": {
+        "step": "runs/cad/mer.step",
+        "stl": "runs/cad/mer.stl",
+        "glb": "web/public/data/cad/a96a75e91b8223a4.glb"
+      }
+    },
+    "sojourner": {
+      "design_hash": "55a107493439f1c8",
+      "solids": 22,
+      "bbox": {
+        "cad": {
+          "x": [
+            -0.3399,
+            0.3399
+          ],
+          "y": [
+            -0.24,
+            0.24
+          ],
+          "z": [
+            0.0001,
+            0.425
+          ]
+        },
+        "layout": {
+          "x": [
+            -0.34,
+            0.34
+          ],
+          "y": [
+            -0.24,
+            0.24
+          ],
+          "z": [
+            0.0,
+            0.43
+          ]
+        },
+        "span_rel_err": {
+          "x": -0.0003,
+          "y": 0.0,
+          "z": -0.0119
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.15,
+        "links_ground_m": 0.055,
+        "min_wheel_gap_m": 0.1452,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 11.5,
+        "layout_mass_kg": 11.5,
+        "com_cad": [
+          0.0035,
+          0.0031,
+          0.2144
+        ],
+        "com_layout": [
+          0.0055,
+          0.0031,
+          0.2105
+        ],
+        "com_delta": [
+          -0.002,
+          -0.0,
+          0.0038
+        ],
+        "com_delta_m": 0.0043
+      },
+      "files": {
+        "step": "runs/cad/sojourner.step",
+        "stl": "runs/cad/sojourner.stl",
+        "glb": "web/public/data/cad/55a107493439f1c8.glb"
+      }
+    },
+    "lunokhod1": {
+      "design_hash": "b97f9f0159ba016c",
+      "solids": 25,
+      "bbox": {
+        "cad": {
+          "x": [
+            -1.1049,
+            1.2023
+          ],
+          "y": [
+            -0.9,
+            0.9
+          ],
+          "z": [
+            0.0001,
+            1.344
+          ]
+        },
+        "layout": {
+          "x": [
+            -1.105,
+            1.105
+          ],
+          "y": [
+            -0.9,
+            0.9
+          ],
+          "z": [
+            0.0,
+            1.36
+          ]
+        },
+        "span_rel_err": {
+          "x": 0.044,
+          "y": 0.0,
+          "z": -0.0118
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.38,
+        "links_ground_m": 0.2422,
+        "min_wheel_gap_m": 0.0569,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [
+          {
+            "a": "chassis",
+            "b": "wheel_L0",
+            "overlap_m3": 0.0033806
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_L1",
+            "overlap_m3": 0.0033895
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_L2",
+            "overlap_m3": 0.0033895
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_L3",
+            "overlap_m3": 0.0033806
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_R0",
+            "overlap_m3": 0.0033806
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_R1",
+            "overlap_m3": 0.0033895
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_R2",
+            "overlap_m3": 0.0033895
+          },
+          {
+            "a": "chassis",
+            "b": "wheel_R3",
+            "overlap_m3": 0.0033806
+          }
+        ],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 756.0,
+        "layout_mass_kg": 756.0,
+        "com_cad": [
+          0.0142,
+          0.0132,
+          0.7476
+        ],
+        "com_layout": [
+          0.0139,
+          0.0132,
+          0.7303
+        ],
+        "com_delta": [
+          0.0004,
+          -0.0,
+          0.0172
+        ],
+        "com_delta_m": 0.0172
+      },
+      "files": {
+        "step": "runs/cad/lunokhod1.step",
+        "stl": "runs/cad/lunokhod1.stl",
+        "glb": "web/public/data/cad/b97f9f0159ba016c.glb"
+      }
+    },
+    "yutu2": {
+      "design_hash": "0fbf452b3764a60d",
+      "solids": 23,
+      "bbox": {
+        "cad": {
+          "x": [
+            -0.6499,
+            0.6827
+          ],
+          "y": [
+            -0.575,
+            0.575
+          ],
+          "z": [
+            0.0001,
+            1.544
+          ]
+        },
+        "layout": {
+          "x": [
+            -0.65,
+            0.65
+          ],
+          "y": [
+            -0.575,
+            0.575
+          ],
+          "z": [
+            0.0,
+            1.56
+          ]
+        },
+        "span_rel_err": {
+          "x": 0.0251,
+          "y": 0.0,
+          "z": -0.0103
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.25,
+        "links_ground_m": 0.1402,
+        "min_wheel_gap_m": 0.2002,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 135.0,
+        "layout_mass_kg": 135.0,
+        "com_cad": [
+          0.02,
+          0.0074,
+          0.573
+        ],
+        "com_layout": [
+          0.0207,
+          0.0074,
+          0.562
+        ],
+        "com_delta": [
+          -0.0008,
+          0.0,
+          0.011
+        ],
+        "com_delta_m": 0.011
+      },
+      "files": {
+        "step": "runs/cad/yutu2.step",
+        "stl": "runs/cad/yutu2.stl",
+        "glb": "web/public/data/cad/0fbf452b3764a60d.glb"
+      }
+    },
+    "pragyan": {
+      "design_hash": "7ac8e6636f77d885",
+      "solids": 22,
+      "bbox": {
+        "cad": {
+          "x": [
+            -0.4399,
+            0.4399
+          ],
+          "y": [
+            -0.375,
+            0.375
+          ],
+          "z": [
+            0.0001,
+            0.515
+          ]
+        },
+        "layout": {
+          "x": [
+            -0.44,
+            0.44
+          ],
+          "y": [
+            -0.375,
+            0.375
+          ],
+          "z": [
+            0.0,
+            0.52
+          ]
+        },
+        "span_rel_err": {
+          "x": -0.0002,
+          "y": 0.0,
+          "z": -0.0098
+        }
+      },
+      "clearance": {
+        "body_ground_m": 0.12,
+        "links_ground_m": 0.081,
+        "min_wheel_gap_m": 0.1702,
+        "wheel_wheel_interference": [],
+        "body_wheel_interference": [],
+        "collides": false
+      },
+      "mass": {
+        "mass_kg": 26.0,
+        "layout_mass_kg": 26.0,
+        "com_cad": [
+          0.0079,
+          0.0032,
+          0.2578
+        ],
+        "com_layout": [
+          0.0104,
+          0.0032,
+          0.2534
+        ],
+        "com_delta": [
+          -0.0025,
+          0.0,
+          0.0044
+        ],
+        "com_delta_m": 0.005
+      },
+      "files": {
+        "step": "runs/cad/pragyan.step",
+        "stl": "runs/cad/pragyan.stl",
+        "glb": "web/public/data/cad/7ac8e6636f77d885.glb"
+      }
+    }
+  }
+}

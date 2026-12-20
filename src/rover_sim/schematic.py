@@ -323,6 +323,7 @@ def render_side(
     svg.line(x_r, hubs[-1][1], x_r, wy + 4, "ext")
     _dim_h(svg, wy, x_r, x_f, f"{geo.wheelbase_m:.2f} m", "dim-wheelbase")
 
+    _scale_bar(svg, s)
     _title_block(svg, geo, "SIDE", title, score)
     return svg.done()
 
@@ -334,3 +335,108 @@ def flatten_vars(svg: str) -> str:
     """Replace ``var(--x, fallback)`` with its fallback, for renderers without CSS variables
     (resvg/PNG export, some image viewers)."""
     return _VAR.sub(lambda m: m.group(1).strip(), svg)
+
+
+def _top_extent(geo: RoverGeometry) -> tuple[float, float, float]:
+    lo, hi = geo.x_extent
+    half_y = max(geo.track_width_m / 2 + geo.wheel_width_m / 2, geo.body_width_m / 2, geo.array_width_m / 2)
+    return lo - 0.05, hi + 0.05, half_y
+
+
+def render_top(
+    design: Design,
+    cat: Catalog,
+    scale: float | None = None,
+    name: str | None = None,
+    score: float | None = None,
+    width: int = W_PX,
+    height: int = H_PX,
+) -> str:
+    """Plan view: footprint, wheels, track width, array outline, mast, CoM marker."""
+    geo = layout(design, cat)
+    lo, hi, half_y = _top_extent(geo)
+    span_x, span_y = hi - lo + 0.5, 2 * half_y + 0.4
+    s = scale or min((width - 2 * MARGIN) / span_x, (height - 2 * MARGIN - 40) / span_y)
+    ox = (width - (hi - lo) * s) / 2 - lo * s - 0.2 * s
+    oy = height / 2 - 6
+
+    def X(x: float) -> float:
+        return ox + x * s
+
+    def Y(y: float) -> float:
+        return oy - y * s
+
+    title = name or "Rover design"
+    svg = _Svg(width, height, s, "top", geo, f"Top view schematic: {title}")
+    svg.head = svg.head.replace(">", f' data-origin-x="{_f(ox)}" data-origin-y="{_f(oy)}">', 1)
+
+    svg.line(X(lo) - 10, oy, X(hi) + 10, oy, "centerline")
+
+    # suspension rails along each side
+    for side in (1, -1):
+        y = side * geo.track_width_m / 2
+        svg.line(X(geo.wheel_x[-1]), Y(y), X(geo.wheel_x[0]), Y(y), "suspension-link")
+        svg.line(X(0), Y(side * geo.body_width_m / 2), X(0), Y(y), "suspension-link")
+
+    # body footprint
+    svg.add(
+        f'<rect class="chassis" x="{_f(X(-geo.body_length_m / 2))}" y="{_f(Y(geo.body_width_m / 2))}" '
+        f'width="{_f(geo.body_length_m * s)}" height="{_f(geo.body_width_m * s)}"/>'
+    )
+
+    # power
+    if geo.power_kind == "solar":
+        al, aw = geo.array_length_m, geo.array_width_m
+        foreshort = math.cos(math.radians(geo.array_tilt_deg))
+        svg.add(
+            f'<rect class="power array-outline" x="{_f(X(-al / 2 * foreshort))}" y="{_f(Y(aw / 2))}" '
+            f'width="{_f(al * foreshort * s)}" height="{_f(aw * s)}" '
+            f'data-length-m="{_m(al)}" data-width-m="{_m(aw)}"/>'
+        )
+    else:
+        d, length = geo.rtg_dims_m
+        rx, _ = geo.rtg_center
+        proj = length * math.cos(math.radians(30))
+        svg.add(
+            f'<rect class="power rtg" x="{_f(X(rx - proj / 2))}" y="{_f(Y(d / 2))}" '
+            f'width="{_f(proj * s)}" height="{_f(d * s)}" rx="3"/>'
+        )
+
+    # comms + mast
+    cx_, cy_ = geo.comms_xy
+    svg.add(f'<circle class="comms" cx="{_f(X(cx_))}" cy="{_f(Y(cy_))}" r="{_f(max(5, 0.12 * s))}"/>')
+    mx = geo.body_length_m / 2 if geo.camera_on_body else geo.mast_x
+    svg.add(f'<circle class="camera-head mast" cx="{_f(X(mx))}" cy="{_f(Y(0))}" r="{_f(max(3.5, 0.06 * s))}"/>')
+
+    # wheels
+    for x in geo.wheel_x:
+        for y in (geo.track_width_m / 2, -geo.track_width_m / 2):
+            svg.add(
+                f'<rect class="wheel-top" x="{_f(X(x - geo.wheel_radius_m))}" '
+                f'y="{_f(Y(y + geo.wheel_width_m / 2))}" width="{_f(geo.wheel_diameter_m * s)}" '
+                f'height="{_f(geo.wheel_width_m * s)}" rx="2" data-diameter-m="{_m(geo.wheel_diameter_m)}"/>'
+            )
+
+    # CoM marker: quartered circle (drafting convention)
+    cx, cy = X(geo.com[0]), Y(geo.com[1])
+    rr = 7.0
+    svg.add(
+        f'<g class="com" data-x-m="{_m(geo.com[0])}" data-y-m="{_m(geo.com[1])}" '
+        f'data-z-m="{_m(geo.com[2])}" data-cx="{_f(cx)}" data-cy="{_f(cy)}">'
+        f'<circle class="com-ring" cx="{_f(cx)}" cy="{_f(cy)}" r="{_f(rr)}"/>'
+        f'<path class="com-q" d="M{_f(cx)},{_f(cy)} L{_f(cx)},{_f(cy - rr)} A{_f(rr)},{_f(rr)} 0 0 1 {_f(cx + rr)},{_f(cy)} Z"/>'
+        f'<path class="com-q" d="M{_f(cx)},{_f(cy)} L{_f(cx)},{_f(cy + rr)} A{_f(rr)},{_f(rr)} 0 0 1 {_f(cx - rr)},{_f(cy)} Z"/>'
+        "</g>"
+    )
+    svg.text(cx, cy + rr + 14, f"CoM  h {geo.com[2]:.2f} m", "dim-text", "middle")
+
+    # track width dimension (right of the vehicle)
+    dx = X(hi) + 22
+    yl, yr = Y(geo.track_width_m / 2), Y(-geo.track_width_m / 2)
+    svg.line(X(geo.wheel_x[0] + geo.wheel_radius_m), yl, dx + 6, yl, "ext")
+    svg.line(X(geo.wheel_x[0] + geo.wheel_radius_m), yr, dx + 6, yr, "ext")
+    _dim_v(svg, dx, yr, yl, f"{geo.track_width_m:.2f} m", "dim-track")
+
+    _scale_bar(svg, s)
+    _title_block(svg, geo, "TOP", title, score)
+    return svg.done()

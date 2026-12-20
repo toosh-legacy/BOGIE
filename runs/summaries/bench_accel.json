@@ -1,0 +1,130 @@
+{
+  "device": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "jax": "cpu",
+    "torch": "2.16.0+cpu",
+    "torch_device": "cpu",
+    "cuda": false
+  },
+  "surrogate": {
+    "n_train": 2000,
+    "n_infer": 100000,
+    "config": {
+      "members": 5,
+      "hidden": 128,
+      "layers": 2,
+      "epochs": 60,
+      "batch": 256,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "dropout": 0.0,
+      "seed": 0,
+      "bootstrap": true,
+      "w_score": 4.0,
+      "w_margins": 1.0,
+      "w_mode": 0.3,
+      "device": null
+    },
+    "cpu": {
+      "fit_s": 17.29907040001126,
+      "predict_s": 0.3951410999870859,
+      "predict_rows_per_s": 253074.15503795535
+    },
+    "note": "no accelerator found; CPU only"
+  },
+  "physics": {
+    "n_designs": 10000,
+    "n_segments": 1000,
+    "jax_backend": "cpu",
+    "mars_rocky_v1": {
+      "drive_model": "empirical",
+      "numpy_s": 1.6191143000032753,
+      "jax_first_call_s": 0.2776812000083737,
+      "jax_s": 0.08282750000944361,
+      "jax_f32_s": 0.05635450000409037,
+      "jax_traverse_totals_s": 0.07486100000096485,
+      "speedup": 19.548028128564443,
+      "design_segments_per_s_jax": 120732848.37596023,
+      "max_rel_err_power": 1.832854764587418e-15
+    },
+    "mars_jezero_delta_v1": {
+      "drive_model": "terramechanics",
+      "numpy_s": 119.41351159999613,
+      "jax_first_call_s": 3.594399699999485,
+      "jax_s": 2.775710200017784,
+      "jax_f32_s": 2.407876599987503,
+      "jax_traverse_totals_s": 2.590894000022672,
+      "speedup": 43.020885825628,
+      "design_segments_per_s_jax": 3602681.576749594,
+      "max_rel_err_power": 5.800658557786752e-15
+    }
+  },
+  "sensitivity": {
+    "mars_rocky_v1": {
+      "x": {
+        "wheel_d": 0.525,
+        "wheel_w": 0.4,
+        "speed_frac": 0.8
+      },
+      "drive_energy_wh": {
+        "value": 1615.4365265230394,
+        "grad": {
+          "wheel_d": -370.94461958957424,
+          "wheel_w": -486.8648132113162,
+          "speed_frac": -882.3177199044864
+        },
+        "elasticity": {
+          "wheel_d": -0.12055312733560938,
+          "wheel_w": -0.12055312733560938,
+          "speed_frac": -0.4369433056232941
+        }
+      },
+      "drive_time_h": {
+        "value": 19.607060442321924,
+        "grad": {
+          "wheel_d": -0.34924647130491215,
+          "wheel_w": -0.45838599358769716,
+          "speed_frac": -24.508825552902394
+        },
+        "elasticity": {
+          "wheel_d": -0.009351447555050508,
+          "wheel_w": -0.009351447555050506,
+          "speed_frac": -0.9999999999999997
+        }
+      }
+    },
+    "mars_jezero_delta_v1": {
+      "x": {
+        "wheel_d": 0.525,
+        "wheel_w": 0.4,
+        "speed_frac": 0.8
+      },
+      "drive_energy_wh": {
+        "value": 4965.390299195512,
+        "grad": {
+          "wheel_d": -4985.454887548089,
+          "wheel_w": -2357.8134710530944,
+          "speed_frac": -2127.883947802345
+        },
+        "elasticity": {
+          "wheel_d": -0.527121466440777,
+          "wheel_w": -0.1899398298204357,
+          "speed_frac": -0.3428345116229196
+        }
+      },
+      "drive_time_h": {
+        "value": 47.28630995116321,
+        "grad": {
+          "wheel_d": -13.848214574071214,
+          "wheel_w": -1.6606648890738303,
+          "speed_frac": -59.10788743895401
+        },
+        "elasticity": {
+          "wheel_d": -0.15375089870400308,
+          "wheel_w": -0.01404774355020679,
+          "speed_frac": -1.0
+        }
+      }
+    }
+  }
+}

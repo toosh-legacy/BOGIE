@@ -20,6 +20,7 @@ bo = ["botorch>=0.10"]
 png = ["resvg-py>=0.1", "pillow>=10"]
 physics = ["mujoco>=3.1"]
 cad = ["build123d>=0.9"]
+jax = ["jax>=0.4.30"]
 dev = ["pytest>=8", "playwright>=1.40", "resvg-py>=0.1", "pillow>=10"]
 
 [project.scripts]

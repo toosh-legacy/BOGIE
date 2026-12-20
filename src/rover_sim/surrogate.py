@@ -32,6 +32,20 @@ from .simulator import MODES
 N_MODES = len(MODES)
 
 
+def _resolve_device(cfg: "SurrogateConfig"):
+    if cfg.device:
+        return torch.device(cfg.device)
+    from .device import torch_device
+
+    return torch_device()
+
+
+def _hash_cfg(cfg: "SurrogateConfig") -> dict:
+    d = asdict(cfg)
+    d.pop("device", None)  # where it ran is not part of the model's identity
+    return d
+
+
 @dataclass(frozen=True)
 class SurrogateConfig:
     members: int = 5
@@ -47,6 +61,7 @@ class SurrogateConfig:
     w_score: float = 4.0
     w_margins: float = 1.0
     w_mode: float = 0.3
+    device: str | None = None  # torch device override ("cpu", "cuda", ...); None = rover_sim.device.torch_device()
 
 
 class MLP(nn.Module):
@@ -91,10 +106,12 @@ class Ensemble:
     # ------------------------------------------------------------------ training
     @classmethod
     def fit(cls, data: Dataset, cfg: SurrogateConfig = SurrogateConfig()) -> "Ensemble":
-        X = torch.tensor(data.X, dtype=torch.float32)
-        ys = torch.tensor(data.score, dtype=torch.float32)
-        ym = torch.tensor(data.margins, dtype=torch.float32)
-        yc = torch.tensor(data.mode, dtype=torch.long)
+        """Train on `cfg.device` or `rover_sim.device.torch_device()`; CPU results are bit-for-bit unchanged."""
+        dev = _resolve_device(cfg)
+        X = torch.tensor(data.X, dtype=torch.float32).to(dev)
+        ys = torch.tensor(data.score, dtype=torch.float32).to(dev)
+        ym = torch.tensor(data.margins, dtype=torch.float32).to(dev)
+        yc = torch.tensor(data.mode, dtype=torch.long).to(dev)
         n = len(X)
         models = []
         for k in range(cfg.members):
@@ -102,13 +119,13 @@ class Ensemble:
             rng = np.random.default_rng(cfg.seed * 1000 + k)
             idx = rng.integers(0, n, n) if cfg.bootstrap else np.arange(n)
             idx_t = torch.tensor(idx)
-            m = MLP(X.shape[1], cfg)
+            m = MLP(X.shape[1], cfg).to(dev)
             opt = torch.optim.Adam(m.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
             m.train()
             for _ in range(cfg.epochs):
                 perm = idx_t[torch.tensor(rng.permutation(n))]
                 for s in range(0, n, cfg.batch):
-                    b = perm[s : s + cfg.batch]
+                    b = perm[s : s + cfg.batch].to(dev)
                     ps, pm, pc = m(X[b])
                     loss = (
                         cfg.w_score * nn.functional.mse_loss(ps, ys[b])
@@ -125,20 +142,21 @@ class Ensemble:
     # ------------------------------------------------------------------ inference
     @torch.no_grad()
     def predict(self, X: np.ndarray) -> Prediction:
-        x = torch.tensor(np.asarray(X), dtype=torch.float32)
+        dev = next(self.models[0].parameters()).device
+        x = torch.tensor(np.asarray(X), dtype=torch.float32).to(dev)
         outs = [m(x) for m in self.models]
-        s = torch.stack([o[0] for o in outs]).numpy().astype(np.float64)
-        mg = torch.stack([o[1] for o in outs]).numpy().mean(0)
-        pr = torch.stack([torch.softmax(o[2], -1) for o in outs]).numpy().mean(0)
+        s = torch.stack([o[0] for o in outs]).cpu().numpy().astype(np.float64)
+        mg = torch.stack([o[1] for o in outs]).cpu().numpy().mean(0)
+        pr = torch.stack([torch.softmax(o[2], -1) for o in outs]).cpu().numpy().mean(0)
         return Prediction(s.mean(0), s.std(0), mg, pr, s)
 
     # ------------------------------------------------------------------ versioning
     @property
     def version(self) -> str:
-        h = hashlib.sha256(json.dumps(asdict(self.cfg), sort_keys=True).encode())
+        h = hashlib.sha256(json.dumps(_hash_cfg(self.cfg), sort_keys=True).encode())
         for m in self.models:
             for t in m.state_dict().values():
-                h.update(t.detach().numpy().tobytes())
+                h.update(t.detach().cpu().numpy().tobytes())
         return h.hexdigest()[:12]
 
     def save(self, path: Path | str) -> Path:
@@ -146,7 +164,7 @@ class Ensemble:
         p.mkdir(parents=True, exist_ok=True)
         torch.save([m.state_dict() for m in self.models], p / "members.pt")
         (p / "model.json").write_text(
-            json.dumps({"config": asdict(self.cfg), "d_in": self.d_in, "n_train": self.n_train, "version": self.version}, indent=2),
+            json.dumps({"config": _hash_cfg(self.cfg), "d_in": self.d_in, "n_train": self.n_train, "version": self.version}, indent=2),
             encoding="utf-8",
         )
         return p
@@ -156,11 +174,13 @@ class Ensemble:
         p = Path(path)
         meta = json.loads((p / "model.json").read_text(encoding="utf-8"))
         cfg = SurrogateConfig(**meta["config"])
-        states = torch.load(p / "members.pt", weights_only=True)
+        states = torch.load(p / "members.pt", weights_only=True, map_location="cpu")
+        dev = _resolve_device(cfg)
         models = []
         for st in states:
             m = MLP(meta["d_in"], cfg)
             m.load_state_dict(st)
+            m.to(dev)
             m.eval()
             models.append(m)
         return cls(models, cfg, meta["d_in"], meta["n_train"])

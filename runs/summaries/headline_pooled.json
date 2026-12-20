@@ -1,0 +1,40 @@
+{
+  "small": {
+    "a_true_mean": 0.9049730753004365,
+    "b_true_mean": 0.9603688073084294,
+    "a_pred_mean": 0.9978556163609028,
+    "b_pred_mean": 0.9733331225812435,
+    "a_gap": 0.09288254106046634,
+    "b_gap": 0.012964315272814053,
+    "a_success_rate": 1.0,
+    "b_success_rate": 1.0,
+    "a_best_true": 0.9537264810665791,
+    "b_best_true": 0.9705987869649774,
+    "b_beats_a": true,
+    "budget_each": 166,
+    "seeds": [
+      0,
+      1,
+      2
+    ]
+  },
+  "default": {
+    "a_true_mean": 0.9516691136739803,
+    "b_true_mean": 0.936143894295121,
+    "a_pred_mean": 0.9999497689306734,
+    "b_pred_mean": 0.9981527991592886,
+    "a_gap": 0.04828065525669312,
+    "b_gap": 0.06200890486416755,
+    "a_success_rate": 1.0,
+    "b_success_rate": 0.9791666666666666,
+    "a_best_true": 0.964015392133104,
+    "b_best_true": 0.971316975458622,
+    "b_beats_a": false,
+    "budget_each": 566,
+    "seeds": [
+      0,
+      1,
+      2
+    ]
+  }
+}

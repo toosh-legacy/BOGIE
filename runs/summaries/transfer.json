@@ -1,0 +1,22 @@
+{
+  "threshold": 0.9,
+  "cold_init_mean": 0.5347884169674808,
+  "cold_final_best": 0.9768902493447073,
+  "cold_gens_to_thresh": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "warm_init_mean": 0.6691238711860049,
+  "warm_final_best": 0.9762370259669954,
+  "warm_gens_to_thresh": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "run": "20261220-132626-transfer-5be4b1d3"
+}

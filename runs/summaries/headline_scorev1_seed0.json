@@ -1,0 +1,95 @@
+{
+  "a_true_mean": 0.9923532075024342,
+  "b_true_mean": 0.9932495901272994,
+  "a_pred_mean": 0.9999999284744263,
+  "b_pred_mean": 0.9999962776899338,
+  "a_gap": 0.007646720971992149,
+  "b_gap": 0.0067466875626344125,
+  "a_success_rate": 1.0,
+  "b_success_rate": 1.0,
+  "a_best_true": 0.9924652001479777,
+  "b_best_true": 0.9933229020139193,
+  "b_beats_a": true,
+  "budget_each": 566,
+  "run_a": "20261220-131931-runA-589094be",
+  "run_b": "20261220-131941-runB-8dfc4957",
+  "seed": 0,
+  "a_surrogate": {
+    "n": 300,
+    "mae": 0.21587953181111189,
+    "rmse": 0.30088129738276825,
+    "baseline_mae": 0.39051442105407347,
+    "coverage_2sigma": 0.7066666666666667,
+    "mean_std": 0.17525520090041244,
+    "mode_accuracy": 0.69,
+    "mode_majority_rate": 0.41333333333333333,
+    "predict_seconds": 0.0017820000066421926
+  },
+  "b_surrogate": {
+    "n": 300,
+    "mae": 0.23268738497465602,
+    "rmse": 0.3197284844978902,
+    "baseline_mae": 0.41655180521176904,
+    "coverage_2sigma": 0.7466666666666667,
+    "mean_std": 0.19453629629272945,
+    "mode_accuracy": 0.6833333333333333,
+    "mode_majority_rate": 0.41333333333333333,
+    "predict_seconds": 0.0018128999508917332
+  },
+  "b_rounds": [
+    {
+      "round": 0,
+      "validated": 25,
+      "mae_on_validated": 0.015629300599826465,
+      "mean_gap_on_validated": 0.015629300599826465,
+      "validated_true_mean": 0.9842672624533045,
+      "validated_success_rate": 1.0,
+      "best_true_so_far": 0.9932707282757173
+    },
+    {
+      "round": 1,
+      "validated": 25,
+      "mae_on_validated": 0.007728565679842259,
+      "mean_gap_on_validated": 0.007728565679842259,
+      "validated_true_mean": 0.9922653374802529,
+      "validated_success_rate": 1.0,
+      "best_true_so_far": 0.9933214863553503
+    },
+    {
+      "round": 2,
+      "validated": 25,
+      "mae_on_validated": 0.012310264049427392,
+      "mean_gap_on_validated": 0.012310264049427392,
+      "validated_true_mean": 0.9876823897973133,
+      "validated_success_rate": 1.0,
+      "best_true_so_far": 0.9933229025121808
+    },
+    {
+      "round": 3,
+      "validated": 25,
+      "mae_on_validated": 0.008882013768061312,
+      "mean_gap_on_validated": 0.008882013768061312,
+      "validated_true_mean": 0.9911114144622243,
+      "validated_success_rate": 1.0,
+      "best_true_so_far": 0.9933229025121808
+    },
+    {
+      "round": 4,
+      "validated": 25,
+      "mae_on_validated": 0.009314858015252017,
+      "mean_gap_on_validated": 0.009314858015252017,
+      "validated_true_mean": 0.9906823801439277,
+      "validated_success_rate": 1.0,
+      "best_true_so_far": 0.9933229025121808
+    },
+    {
+      "round": 5,
+      "validated": 25,
+      "mae_on_validated": 0.01219929745748622,
+      "mean_gap_on_validated": 0.01219929745748622,
+      "validated_true_mean": 0.9877931103412808,
+      "validated_success_rate": 1.0,
+      "best_true_so_far": 0.9933229025121808
+    }
+  ]
+}

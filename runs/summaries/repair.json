@@ -1,0 +1,88 @@
+{
+  "crippled_demo": {
+    "start": "1a5d0afa6e4f7ead",
+    "final": "d04efb75a931f564",
+    "sims_used": 2,
+    "start_mode": "ENERGY_DEATH",
+    "final_mode": "SUCCESS",
+    "start_score": 0.045000000000000005,
+    "final_score": 0.7638632447494194,
+    "steps": [
+      {
+        "diagnosis": {
+          "mode": "ENERGY_DEATH",
+          "subsystems": [
+            "power",
+            "battery",
+            "heater"
+          ],
+          "evidence": [
+            "failed with ENERGY_DEATH at 200 m (10% of route)",
+            "daily energy in 2713 Wh vs standby need 1495 Wh; battery 150 Wh",
+            "generation covers standby: storage cannot bridge night + driving"
+          ],
+          "fail_x_m": 200.0
+        },
+        "tried": "02fdf5accd66b352",
+        "slot": "battery",
+        "old": "batt_sojourner",
+        "new": "battery_syn0_013",
+        "why": "ENERGY_DEATH: raise battery (150 -> 463)",
+        "before_mode": "ENERGY_DEATH",
+        "before_score": 0.045000000000000005,
+        "after_mode": "ENERGY_DEATH",
+        "after_score": 0.36225,
+        "accepted": true
+      },
+      {
+        "diagnosis": {
+          "mode": "ENERGY_DEATH",
+          "subsystems": [
+            "power",
+            "battery",
+            "heater"
+          ],
+          "evidence": [
+            "failed with ENERGY_DEATH at 1610 m (80% of route)",
+            "daily energy in 2713 Wh vs standby need 1495 Wh; battery 463 Wh",
+            "generation covers standby: storage cannot bridge night + driving"
+          ],
+          "fail_x_m": 1610.0
+        },
+        "tried": "d04efb75a931f564",
+        "slot": "battery",
+        "old": "battery_syn0_013",
+        "new": "battery_syn0_003",
+        "why": "ENERGY_DEATH: raise battery (463 -> 1.6e+03)",
+        "before_mode": "ENERGY_DEATH",
+        "before_score": 0.36225,
+        "after_mode": "SUCCESS",
+        "after_score": 0.7638632447494194,
+        "accepted": true
+      }
+    ]
+  },
+  "random_failed": 114,
+  "repaired_to_success": 101,
+  "rate": 0.8859649122807017,
+  "by_mode": {
+    "SLOPE_STALL": {
+      "n": 33,
+      "fixed": 23
+    },
+    "COLD_SOAK": {
+      "n": 42,
+      "fixed": 39
+    },
+    "ROCK_BLOCK": {
+      "n": 25,
+      "fixed": 25
+    },
+    "ENERGY_DEATH": {
+      "n": 14,
+      "fixed": 14
+    }
+  },
+  "mean_sims_used": 2.719298245614035,
+  "run": "20261220-132831-repair-fc7d8dc4"
+}

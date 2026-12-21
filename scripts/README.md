@@ -33,7 +33,8 @@ the repository root with the project venv (`pip install -e .` first). Tracked re
 | `bench/bench_accel.py` | JAX vs NumPy physics, surrogate on the available device, JAX gradients vs finite differences | `summaries/bench_accel.json` | `ml`, `jax` |
 | `bench/bench_gpu.py` | Surrogate training on CPU vs the local GPU (CUDA, ROCm, MPS, DirectML) | `summaries/bench_gpu.json` | `ml` + GPU backend |
 | **web/** | | | |
-| `web/export_studio.py` | Design Studio replays: per mission x scenario, the iteration sequence (`search.iterate`) and a recorded MuJoCo drive of every step over the route's hardest 40 m window; plus the past-missions summary | `web/public/data/studio/` | `ml`, `physics`, `cad` (drives skipped with `--no-drives`) |
+| `web/seed_runs.py` | Mission runs (random start, surrogate vs critic, up to 10 iterations, MuJoCo drive per design) for 4 missions x 2 seeds into `runs/studio.sqlite`, then the static read-only snapshot for the web app; `--export-only` re-exports | `runs/studio.sqlite`, `web/public/data/runs_snapshot/` (~3.6 MB) | `ml`, `physics`, `cad` (drives skipped with `--no-drives`) |
+| `web/export_studio.py` | Design Studio replays (older loop, `search.iterate`): per mission x scenario, the iteration sequence (`search.iterate`) and a recorded MuJoCo drive of every step over the route's hardest 40 m window; plus the past-missions summary used by the mission picker | `web/public/data/studio/` | `ml`, `physics`, `cad` (drives skipped with `--no-drives`) |
 | `web/export_web.py` | Exports catalog, missions, terrains, galleries, runs and repairs for the viewer; with `cad`/`physics` extras, generated designs also get CAD checks, compact GLBs and up to 3 MuJoCo drives per mission | `web/public/data/` (GLBs in `cad/`) | `ml` (`cad`, `physics` optional) |
 
 `summaries/` means `runs/summaries/`. Each script's docstring gives its usage and, for long runs, a

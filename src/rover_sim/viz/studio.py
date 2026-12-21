@@ -137,7 +137,106 @@ def stream_scenario(
         yield "step", js
 
 
+# ----------------------------------------------------------------------------- mission runs
+RUN_WINDOW_M = 20.0  # MuJoCo window for run animations (shorter than the Studio's: ~2-13 s each)
+RUN_FRAME_DT_S = 0.25
+
+
+def run_header(
+    mission: Mission,
+    terrain: Terrain,
+    start_m: float,
+    models: StudioModels,
+    seed: int,
+    max_iter: int,
+    n_seeds: int,
+    window_m: float = RUN_WINDOW_M,
+    critic: str = "rule",
+) -> dict:
+    """Everything about a mission run except its iterations."""
+    from rover_sim.sim.terrain_classes import suspects
+
+    return {
+        "mission": {
+            "id": mission.id,
+            "name": mission.name,
+            "body": mission.body_ref or "",
+            "gravity": mission.gravity_mps2,
+        },
+        "seed": seed,
+        "seeds": [seed + k for k in range(n_seeds)],
+        "max_iter": max_iter,
+        "route": route_payload(terrain, start_m, window_m),
+        "suspects": suspects(mission, seed, terrain),
+        "surrogate": models.ensemble is not None,
+        "critic": critic,
+        "model_notes": models.notes,
+    }
+
+
+def stream_run(
+    mission: Mission,
+    cat: Catalog,
+    models: StudioModels,
+    seed: int = 0,
+    max_iter: int = 10,
+    n_seeds: int = 3,
+    drives: bool = True,
+    window_m: float = RUN_WINDOW_M,
+    frame_dt: float = RUN_FRAME_DT_S,
+    llm=None,
+    predict=None,
+) -> Iterator[tuple[str, dict]]:
+    """A mission run (`search.run_loop.run_iterations`) as events for the web app:
+
+    ("header", {...}); ("iteration", rec) per round as soon as it is simulated (entries carry
+    `geometry` and `cad_glb`); ("summary", final) once the decisions are made; then, when
+    `drives`, ("drive", {idx, role, drive}) per simulated design, the kept path first;
+    finally ("done", final). Decisions take a few seconds; drives 2-13 s each."""
+    from rover_sim.search.run_loop import run_iterations
+
+    terrain = generate_terrain(mission.terrain, seed)
+    try:
+        from rover_sim.fidelity.mujoco_rover import hardest_start
+
+        start_m = hardest_start(terrain, window_m)
+    except ImportError:  # pragma: no cover - MuJoCo missing
+        start_m, drives = 0.0, False
+    critic = getattr(llm, "name", "rule") if llm is not None else "rule"
+    yield "header", run_header(mission, terrain, start_m, models, seed, max_iter, n_seeds, window_m, critic)
+    designs, pending, final = {}, [], {}
+    for rec in run_iterations(mission, cat, seed, max_iter, n_seeds, predict=predict, models=models, llm=llm):
+        if rec.get("done"):
+            final = rec
+            break
+        objs = rec.pop("_designs")
+        for e in rec["entries"]:
+            d = objs[e["role"]]
+            designs[(rec["idx"], e["role"])] = d
+            e["geometry"] = geometry_payload(d, cat)
+            e["cad_glb"] = (CAD_WEB_DIR / f"{d.hash}.glb").exists()
+            pending.append((rec["idx"], not (e["kept"] or e["won"]), e["role"]))
+        yield "iteration", rec
+    yield "summary", final
+    if drives:
+        from rover_sim.fidelity.trajectory import record_drive
+
+        for idx, _, role in sorted(pending):
+            try:
+                tr = record_drive(designs[(idx, role)], cat, mission, terrain, start_m, window_m, seed, frame_dt)
+                dr = tr.to_json()
+            except Exception as e:  # noqa: BLE001 - one failed drive must not end the run
+                dr = None
+                yield "drive_error", {"idx": idx, "role": role, "error": f"{type(e).__name__}: {e}"}
+            if dr is not None:
+                yield "drive", {"idx": idx, "role": role, "drive": dr}
+    yield "done", final
+
+
 __all__ = [
+    "run_header",
+    "stream_run",
+    "RUN_WINDOW_M",
     "geometry_payload",
     "route_payload",
     "drive_payload",

@@ -82,6 +82,7 @@ class Terrain:
     bump_slope_deg: np.ndarray | None = None  # (S,) extra climb on bump flanks (not net elevation)
     bump_len_m: np.ndarray | None = None  # (S,) horizontal length of one bump flank
     route_id: str | None = None
+    crater: np.ndarray | None = None  # bool (S,): segment on a crossed or skirted crater rim (Phase 10)
 
     @property
     def n_segments(self) -> int:
@@ -224,6 +225,7 @@ def _phase10(t: Terrain, cfg: TerrainConfig, seed: int) -> Terrain:
     bump = np.zeros(n)
     bump_slope = np.zeros(n)
     bump_len = np.ones(n)
+    crater = np.zeros(n, bool)
     changed = False
     if cfg.route:
         r = load_route(cfg.route)
@@ -253,8 +255,10 @@ def _phase10(t: Terrain, cfg: TerrainConfig, seed: int) -> Terrain:
             if rc.random() < 0.5:  # cross the rim: up the outer flank, down the inner wall
                 slope[i0 : i0 + k] += ang
                 slope[i0 + k : i0 + 2 * k] -= 2 * ang  # inner wall ~2x steeper
+                crater[i0 : i0 + 2 * k] = True
             else:  # skirt along the upper rim with the crater on one side
                 side[i0 : i0 + 2 * k] += np.sign(rc.random() - 0.5) * 2 * ang
+                crater[i0 : i0 + 2 * k] = True
         slope = np.clip(slope, -cfg.slope_max_deg, cfg.slope_max_deg)
         side = np.clip(side, -cfg.side_slope_max_deg, cfg.side_slope_max_deg)
         changed = True
@@ -286,6 +290,7 @@ def _phase10(t: Terrain, cfg: TerrainConfig, seed: int) -> Terrain:
         bump_slope_deg=bump_slope,
         bump_len_m=bump_len,
         route_id=cfg.route,
+        crater=crater,
     )
 
 

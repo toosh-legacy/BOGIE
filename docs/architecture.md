@@ -2,7 +2,8 @@
 
 BOGIE is one Python package, `rover_sim` (in `src/`), plus YAML data in `catalog/`, run output
 in `runs/`, and a web viewer in `web/` that reads exported JSON. The viewer is static; the one
-optional server, `rover-sim serve` (`server.py`, loopback only), streams live Design Studio runs.
+optional server, `rover-sim serve` (`server.py`, loopback only), runs and streams mission runs and
+saves them to SQLite (`runs/studio.sqlite`).
 
 ## The loop and its data flow
 
@@ -68,9 +69,12 @@ Three rules hold everywhere:
 | `data` | Training-corpus builder (sampling strategies, sharded, resumable); experience log; real-world data importers (PDS DTMs, traverses); versioned run folders | `build_corpus`, `corpus_catalog`, `ExperienceLog`, `dtm_to_terrain`, `new_run` | core |
 | `viz` | Matplotlib figures; schematic galleries; web-app JSON export | `export_gallery`, `export_all` | core (`png` extra for PNG sheets) |
 | `search.iterate` | Design Studio loop: diagnose, collect single changes from the repair / surrogate / generative proposers, verify by simulation, keep the best | `iter_steps`, `iterate_design`, `load_models`, `start_design` | core (`ml` for the learned proposers) |
+| `search.run_loop` | Mission runs: a seeded random design, then up to 10 rounds of surrogate vs critic single-change proposals, each simulated on 3 terrain seeds; keep the better if it improves; stop when converged | `run_iterations`, `surrogate_pick`, `critic_pick` | core (`ml` for the surrogate) |
+| `sim.terrain_classes` | Terrain "suspects" per route segment (soft sand, ripples, rock field, steep slope, cross-slope, crater rim, shadow, ice) and the classes at a failure point | `suspects`, `classes_at` | core |
+| `data.run_store` | SQLite store of mission runs (runs, iterations, part usage, mission suspects) with mission / suspect / part / mode / winner filters; static snapshot export | `RunStore`, `export_snapshot` | core |
 | `fidelity.trajectory` | Records a MuJoCo route drive frame by frame (chassis pose, linkage and wheel angles) plus the terrain patch, for animated replay | `record_drive` | `physics`, `cad` |
-| `viz.studio` | Design Studio JSON: route profile, steps with geometry and schematics, recorded drives | `stream_scenario` | core |
-| `server` | `rover-sim serve`: stdlib HTTP + Server-Sent Events for the Studio's live mode, 127.0.0.1 only | `make_server`, `serve` | core |
+| `viz.studio` | Web JSON for runs: route profile, entries with geometry, recorded drives; mission-run events (`stream_run`) and the older Studio sequences (`stream_scenario`) | `stream_run`, `stream_scenario` | core |
+| `server` | `rover-sim serve`: stdlib HTTP + Server-Sent Events; starts runs (`POST /api/runs`), streams them, serves the filtered run log; 127.0.0.1 only | `make_server`, `serve`, `execute_run` | core |
 | `cli` | The `rover-sim` command | `main` | core |
 | `paths` | Repository locations (`CATALOG_DIR`, `RUNS_DIR`, ...) | | core |
 | `_legacy` | Import aliases for the old flat module paths (`rover_sim.parts` → `rover_sim.catalog.parts`) so old pickles and scripts keep working | `install` | core |
@@ -112,7 +116,7 @@ few MuJoCo drives for the generated designs in the web gallery).
 | `catalog/external/manifest.yaml` | Real-world datasets: URLs, sizes, checksums, licences |
 | `runs/` | Run folders, corpus shards, trained models (gitignored); `runs/summaries/` holds the tracked result files |
 | `scripts/` | Experiments, evaluations, benchmarks and exports; see [`scripts/README.md`](../scripts/README.md) |
-| `web/` | Vite + React + three.js viewer of `web/public/data/`. Landing view: the Design Studio for the current mission (`components/Studio*.tsx`); then Past missions; Gallery, Results, Repairs, Runs and Catalog under "More". See [`learning/design_studio.md`](learning/design_studio.md) |
+| `web/` | Vite + React + three.js app with three hash-routed views: Home (`components/Home.tsx`; subsections Results, Parts catalog), Mission (`MissionView.tsx`, `RunPlayer.tsx`, `StudioDrive3D.tsx`; subsections Design gallery, Repair cases) and Logs (`Logs.tsx`; subsection Experiment runs). Data access in `src/runs.ts`: the server when running, else `public/data/runs_snapshot/`. See [`learning/mission_runs.md`](learning/mission_runs.md) |
 
 ## Extension points
 

@@ -20,7 +20,7 @@ order; each one assumes the ones before it. The module paths are listed in
 | 11 | [Calibrated uncertainty](calibration.md) | Split, normalized and Mondrian conformal intervals; temperature scaling | `ml/calibration.py` |
 | 12 | [Generative design](generative.md) | Conditional VAE over designs, surrogate guidance, latent search, few-shot adaptation | `ml/generative.py` |
 | 13 | [From CAD to physics](cad_physics.md) | OpenCascade B-rep to articulated MuJoCo model, route drives, the multi-fidelity loop | `geometry/cad.py`, `fidelity/` |
-| 14 | [Design Studio](design_studio.md) | One verified change per step from three proposers, recorded MuJoCo replays, live streaming | `search/iterate.py`, `fidelity/trajectory.py`, `server.py` |
+| 14 | [Mission runs](mission_runs.md) | Random start, surrogate vs critic part swaps, SQLite run log, recorded MuJoCo replays, live streaming | `search/run_loop.py`, `data/run_store.py`, `fidelity/trajectory.py`, `server.py` |
 
 There is no phase-8 guide: phase 8 was packaging and the README story (see `docs/design/`).
 

@@ -19,6 +19,8 @@ interface Props {
   speed: number
   onSpeed: (s: number) => void
   onEnd?: () => void
+  /** no HUD or controls (the Home page's looping example) */
+  compact?: boolean
 }
 
 type Pal = Record<'paper' | 'sheet' | 'ink' | 'ink2' | 'contour' | 'rule' | 'body' | 'cell' | 'rtg' | 'rust' | 'sage' | 'ochre' | 'basalt', THREE.Color>
@@ -357,7 +359,7 @@ const quatToRollPitch = (q: THREE.Quaternion) => {
   return { roll: (Math.atan2(R21, R22) * 180) / Math.PI, pitch: (Math.asin(Math.max(-1, Math.min(1, -R20))) * 180) / Math.PI }
 }
 
-export default function StudioDrive3D({ drive, geometry, route, step, autoplay, speed, onSpeed, onEnd }: Props) {
+export default function StudioDrive3D({ drive, geometry, route, step, autoplay, speed, onSpeed, onEnd, compact }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const timeRef = useRef(0)
   const playRef = useRef(false)
@@ -585,22 +587,22 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
   const res = drive.result
   const words: Record<string, string> = { pass: 'Finished the window', stall: 'Stalled', tip: 'Tipped over', high_centre: 'High-centred' }
   return (
-    <div className="sd3">
+    <div className={compact ? 'sd3 sd3-compact' : 'sd3'}>
       <div className="sd3-view" ref={host}>
-        <dl className="sd3-hud" aria-live="off">
+        {!compact && <dl className="sd3-hud" aria-live="off">
           <div><dt>Distance</dt><dd>{hud.x.toFixed(1)}<small> / {res.section_m} m</small></dd></div>
           <div><dt>Speed</dt><dd>{(hud.v * 100).toFixed(0)}<small> cm/s</small></dd></div>
           <div><dt>Roll · pitch</dt><dd>{hud.roll.toFixed(0)}° · {hud.pitch.toFixed(0)}°</dd></div>
           <div><dt>Battery</dt><dd>{hud.soc === null ? '–' : `${Math.round(hud.soc * 100)}%`}<small> fast sim</small></dd></div>
           <div><dt>Drive energy</dt><dd>{hud.e.toFixed(1)}<small> Wh</small></dd></div>
-        </dl>
+        </dl>}
         {ended && (
           <p className={`sd3-outcome ${res.outcome === 'pass' ? 'ok' : 'bad'}`} role="status">
             {words[res.outcome] ?? res.outcome} at {res.distance_m.toFixed(1)} m
           </p>
         )}
       </div>
-      <div className="sd3-controls">
+      {!compact && <div className="sd3-controls">
         <button type="button" className="btn sd3-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             {playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" /> : <path d="M4 2.5v11l9-5.5z" fill="currentColor" />}
@@ -626,7 +628,7 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
         <label className="check">
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
         </label>
-      </div>
+      </div>}
     </div>
   )
 }

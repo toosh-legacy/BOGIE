@@ -1,0 +1,288 @@
+/* Mission runs: types and data access.
+ *
+ * Live: `rover-sim serve` (POST /api/runs, SSE stream, filtered GET /api/runs), results saved to
+ * SQLite on the server. Offline: the read-only snapshot in data/runs_snapshot/ written by
+ * scripts/web/seed_runs.py, filtered here with the same rules as rover_sim.data.run_store. */
+import type { DesignJSON, Geometry, Mode, StudioChange, StudioDrive, StudioPrediction, StudioRoute } from './types'
+
+export type Role = 'start' | 'surrogate' | 'critic'
+export interface Suspect { cls: string; label: string; share: number }
+export interface MissionInfo { id: string; name: string; body: string; distance_m: number | null; suspects: Suspect[] }
+
+export interface RunSim {
+  score: number
+  mode: Mode
+  robust_success: boolean
+  n_success: number
+  distance_m: number
+  progress: number
+  energy_margin: number
+  stability_margin_deg: number
+  fail_x_m: number | null
+  fail_seg: number | null
+  fail_seed: number | null
+  fail_terrain: string[]
+  per_seed: { seed: number; mode: Mode; score: number; distance_m: number }[]
+}
+
+export interface RunEntry {
+  role: Role
+  source: string
+  hash: string
+  design: DesignJSON
+  part_names: Record<string, string>
+  change: StudioChange | null
+  label: string
+  why: string
+  pred: StudioPrediction | null
+  sim: RunSim
+  mass_kg: number
+  trace: [number, number, number][]
+  won: boolean
+  kept: boolean
+  geometry: Geometry
+  cad_glb?: boolean
+  has_drive?: boolean
+}
+
+export interface RunIteration { idx: number; entries: RunEntry[]; winner: Role | 'tie' | null; kept: Role | null; current_score?: number }
+
+export interface RunHeader {
+  run_id?: string
+  mission: { id: string; name: string; body: string; gravity: number }
+  seed: number
+  seeds: number[]
+  max_iter: number
+  route: StudioRoute
+  suspects: Suspect[]
+  surrogate: boolean
+  critic: string
+  model_notes: string[]
+}
+
+export interface RunFinal { stop_reason: string | null; stop_label?: string; n_iterations: number; best_score: number | null; best_design_hash: string | null; best_mode: Mode | null }
+
+export interface RunRow {
+  id: string
+  mission: string
+  seed: number
+  max_iter: number
+  n_seeds: number
+  created_at: string
+  finished_at: string | null
+  status: 'running' | 'done' | 'error'
+  n_iterations: number
+  stop_reason: string | null
+  start_score: number | null
+  best_score: number | null
+  best_design_hash: string | null
+  best_mode: Mode | null
+  catalog_version: string
+  score_version: string
+  error: string | null
+}
+
+export interface RunDetail extends RunRow { header: RunHeader | null; iterations: RunIteration[] }
+
+export interface IterRow {
+  run_id: string
+  idx: number
+  role: Role
+  won: boolean
+  kept: boolean
+  source: string
+  design_hash: string
+  change_slot: string | null
+  change_old: string | null
+  change_new: string | null
+  change_label: string | null
+  pred_mean: number | null
+  pred_lo: number | null
+  pred_hi: number | null
+  p_success: number | null
+  sim_mode: Mode
+  score: number
+  distance_m: number
+  robust_success: boolean
+  energy_margin: number
+  stability_margin_deg: number
+  fail_seg: number | null
+  fail_x_m: number | null
+  fail_terrain: string[]
+  design: DesignJSON
+  has_drive: boolean
+  mission: string
+  seed: number
+}
+
+export interface WinStats { rounds: number; surrogate: number; critic: number; tie: number; kept: number }
+export interface RunList { runs: RunRow[]; iterations: IterRow[]; stats: WinStats }
+export interface Filters { mission?: string; suspect?: string; part?: string; used?: 'true' | 'false'; mode?: string; proposer_won?: string }
+
+interface Snapshot { generated: string; missions: MissionInfo[]; runs: RunRow[]; iterations: IterRow[] }
+
+export const STOP_TEXT: Record<string, string> = {
+  converged: 'Converged: finishes on every seed and neither proposer improved it',
+  max_iterations: 'Stopped at the iteration limit',
+  no_proposals: 'No untried change left',
+}
+export const ROLE_LABEL: Record<Role, string> = { start: 'Random start', surrogate: 'Surrogate', critic: 'Critic' }
+
+export const API = (() => {
+  try {
+    return localStorage.getItem('bogie-api') || 'http://127.0.0.1:8765'
+  } catch {
+    return 'http://127.0.0.1:8765'
+  }
+})()
+const SNAP = './data/runs_snapshot'
+
+const cache = new Map<string, Promise<unknown>>()
+export function getJSON<T>(url: string, keep = true): Promise<T> {
+  let p = keep ? cache.get(url) : undefined
+  if (!p) {
+    p = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`)
+      return r.json()
+    })
+    p.catch(() => cache.delete(url))
+    if (keep) cache.set(url, p)
+  }
+  return p as Promise<T>
+}
+
+let probe: Promise<boolean> | null = null
+/** Is `rover-sim serve` running? 0.9 s timeout so the page never waits on it. */
+export function serverUp(force = false): Promise<boolean> {
+  if (probe && !force) return probe
+  probe = (async () => {
+    const ac = new AbortController()
+    const t = setTimeout(() => ac.abort(), 900)
+    try {
+      const r = await fetch(`${API}/api/health`, { signal: ac.signal })
+      return r.ok
+    } catch {
+      return false
+    } finally {
+      clearTimeout(t)
+    }
+  })()
+  return probe
+}
+
+const snapshot = () => getJSON<Snapshot>(`${SNAP}/index.json`)
+
+export async function getMissions(live: boolean): Promise<MissionInfo[]> {
+  if (live) {
+    try {
+      return (await getJSON<{ missions: MissionInfo[] }>(`${API}/api/missions`)).missions
+    } catch {
+      /* fall through to the snapshot */
+    }
+  }
+  return (await snapshot()).missions
+}
+
+/** Same rules as RunStore._where. */
+export function matches(r: IterRow, f: Filters, tieRounds?: Set<string>): boolean {
+  if (f.mission && r.mission !== f.mission) return false
+  if (f.suspect && !r.fail_terrain.includes(f.suspect)) return false
+  if (f.mode && r.sim_mode !== f.mode) return false
+  if (f.proposer_won) {
+    if (f.proposer_won === 'tie') {
+      if (r.idx === 0 || !tieRounds?.has(`${r.run_id}:${r.idx}`)) return false
+    } else if (r.role !== f.proposer_won || !r.won) return false
+  }
+  if (f.part) {
+    const used = Object.values(r.design.parts).includes(f.part)
+    if (used !== (f.used !== 'false')) return false
+  }
+  return true
+}
+
+export function winStats(rows: IterRow[]): WinStats {
+  const its = rows.filter((r) => r.idx > 0)
+  const rounds = new Set(its.map((r) => `${r.run_id}:${r.idx}`)).size
+  const surrogate = its.filter((r) => r.won && r.role === 'surrogate').length
+  const critic = its.filter((r) => r.won && r.role === 'critic').length
+  return { rounds, surrogate, critic, tie: rounds - surrogate - critic, kept: its.filter((r) => r.kept).length }
+}
+
+export async function listRuns(f: Filters, live: boolean): Promise<RunList> {
+  if (live) {
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])
+    try {
+      return await getJSON<RunList>(`${API}/api/runs?${q}`, false)
+    } catch {
+      /* fall through */
+    }
+  }
+  const s = await snapshot()
+  const won = new Set(s.iterations.filter((r) => r.won).map((r) => `${r.run_id}:${r.idx}`))
+  const ties = new Set(s.iterations.filter((r) => r.idx > 0 && !won.has(`${r.run_id}:${r.idx}`)).map((r) => `${r.run_id}:${r.idx}`))
+  const iterations = s.iterations.filter((r) => matches(r, f, ties))
+  const iterFilter = f.suspect || f.part || f.mode || f.proposer_won
+  const ids = new Set(iterations.map((r) => r.run_id))
+  const runs = s.runs.filter((r) => (!f.mission || r.mission === f.mission) && (!iterFilter || ids.has(r.id)))
+  return { runs, iterations, stats: winStats(iterations) }
+}
+
+export async function getRun(id: string, live: boolean): Promise<RunDetail> {
+  if (live) {
+    try {
+      return await getJSON<RunDetail>(`${API}/api/runs/${encodeURIComponent(id)}`, false)
+    } catch {
+      /* not on the server: try the snapshot */
+    }
+  }
+  return getJSON<RunDetail>(`${SNAP}/runs/${encodeURIComponent(id)}.json`)
+}
+
+export async function getDrive(id: string, idx: number, role: Role, live: boolean): Promise<StudioDrive> {
+  if (live) {
+    try {
+      return await getJSON<StudioDrive>(`${API}/api/runs/${encodeURIComponent(id)}/drive/${idx}/${role}`)
+    } catch {
+      /* fall through */
+    }
+  }
+  return getJSON<StudioDrive>(`${SNAP}/drives/${encodeURIComponent(id)}/${idx}-${role}.json`)
+}
+
+/** Start a run on the server; resolves to its id. text/plain avoids a CORS preflight. */
+export async function startRun(mission: string, seed?: number): Promise<string> {
+  const r = await fetch(`${API}/api/runs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ mission, seed, max_iter: 10 }),
+  })
+  const j = await r.json()
+  if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`)
+  return j.id as string
+}
+
+export interface StreamHandlers {
+  header: (h: RunHeader) => void
+  iteration: (it: RunIteration) => void
+  summary: (f: RunFinal) => void
+  drive: (d: { idx: number; role: Role; drive: StudioDrive }) => void
+  done: (f: RunFinal) => void
+  error: (msg: string) => void
+}
+
+/** Follow a run's SSE stream; returns a function that closes it. */
+export function streamRun(id: string, h: StreamHandlers): () => void {
+  const es = new EventSource(`${API}/api/runs/${encodeURIComponent(id)}/stream`)
+  const on = <T,>(name: string, f: (x: T) => void) => es.addEventListener(name, (e) => f(JSON.parse((e as MessageEvent).data)))
+  on('header', h.header)
+  on('iteration', h.iteration)
+  on('summary', h.summary)
+  on('drive', h.drive)
+  on<RunFinal>('done', (f) => { h.done(f); es.close() })
+  es.addEventListener('error', (e) => {
+    const data = (e as MessageEvent).data
+    h.error(data ? JSON.parse(data).error : 'Lost the connection to rover-sim serve.')
+    es.close()
+  })
+  return () => es.close()
+}

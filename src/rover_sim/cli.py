@@ -263,10 +263,10 @@ def _generate_pipeline(args, gen, m, r, seeds, filt) -> int:
 
 
 def cmd_serve(args) -> int:
-    """``rover-sim serve``: stream live design iterations to the web Design Studio (see ``rover_sim.server``)."""
+    """``rover-sim serve``: run and stream mission runs for the web app (see ``rover_sim.server``)."""
     from rover_sim.server import serve
 
-    serve(args.host, args.port)
+    serve(args.host, args.port, args.db)
     return 0
 
 
@@ -335,9 +335,10 @@ def build_parser() -> argparse.ArgumentParser:
     gn.add_argument("--json", action="store_true")
     gn.set_defaults(fn=cmd_generate)
 
-    sv = sub.add_parser("serve", help="local server for the web Design Studio's live mode (127.0.0.1 only)")
+    sv = sub.add_parser("serve", help="local server for the web app's live mission runs (127.0.0.1 only)")
     sv.add_argument("--host", default="127.0.0.1", help="loopback address to bind (non-loopback is refused)")
     sv.add_argument("--port", type=int, default=8765)
+    sv.add_argument("--db", default=None, help="run database (default runs/studio.sqlite)")
     sv.set_defaults(fn=cmd_serve)
     return p
 

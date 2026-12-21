@@ -64,28 +64,30 @@ rover-sim generate --mission mars_jezero_real_v1 --guided --cad --mujoco --out r
 rover-sim simulate --log runs/experience.sqlite && rover-sim report
 ```
 
-Web viewer:
+### Web app
+
+Three views: **Home** (what BOGIE does, headline results, the parts catalog) → **Mission** (pick a
+mission and run a simulation) → **Logs** (every saved run, filterable).
+
+A run starts from a seeded random design. Each iteration, two proposers suggest one part swap
+each: the **surrogate** (a trained network ranking every single change by its 90% conformal lower
+bound) and the **critic** (diagnoses where and why the rover fails and swaps a suspect part). Both
+rovers are simulated on three terrain seeds; the better one is kept if it improves the score. Up
+to 10 iterations, or until neither proposer improves a rover that finishes every seed. Every
+simulated design is driven in MuJoCo over the route's hardest 20 m and animated in 3D. Runs are
+saved to SQLite (`runs/studio.sqlite`). Logs filter by mission, by the terrain the rover failed on
+(soft sand, rock field, steep slope, cross-slope, crater rim, shadow, ice...) and by part used or
+not used, and show the surrogate-vs-critic win rate. The mission's design gallery and the repair
+cases sit under the Mission view; the A/B experiment runs under Logs.
 
 ```bash
-python scripts/web/export_web.py && python scripts/web/export_studio.py
+python scripts/web/export_web.py && python scripts/web/seed_runs.py   # static data + a few saved runs
+rover-sim serve                     # 127.0.0.1:8765 only: enables "Run simulation" and saves runs
 cd web && npm install && npm run dev
 ```
 
-### Design Studio
-
-The viewer opens on the **Design Studio** for the current mission: a starting design drives the
-route, fails, and the loop changes one part at a time (proposed by the rule-based repair, the
-surrogate or the CVAE, always verified by the simulator) until it finishes, then improves it. Each
-step shows the change, why it was chosen, the surrogate's prediction with its 90% interval, the
-simulated result, and an animated MuJoCo replay of the CAD-built rover on the route's hardest
-40 m window, with the rockers and bogies articulating. Auto-play steps through the whole sequence.
-Replays are precomputed for four missions. To run any mission live:
-
-```bash
-rover-sim serve        # 127.0.0.1:8765 only; the Studio's "Live" button appears when it is running
-```
-
-See [`docs/learning/design_studio.md`](docs/learning/design_studio.md).
+Without the server the site is read-only: it plays the runs in `web/public/data/runs_snapshot/`.
+See [`docs/learning/mission_runs.md`](docs/learning/mission_runs.md).
 
 ## Missions
 

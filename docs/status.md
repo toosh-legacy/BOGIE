@@ -16,12 +16,12 @@ or from the corpus card `runs/corpus/c2/card.json`.
 | Search and loop | GA with repair, BoTorch knob tuning, active-learning closed loop, experience log, warm start, verified repair, optional LLM critic |
 | Fidelity tiers | MuJoCo checks of the closed-form limits; OpenCascade CAD rovers built into articulated MuJoCo models that drive real route sections; a multi-fidelity loop; a generate → CAD → MuJoCo pipeline with CAD feasibility checks and STEP/GLB export for generated designs |
 | Data | Corpus c2: 659,988 simulations, 14 missions × 3 terrain seeds, 7 sampling strategies (`runs/corpus/c2`, gitignored, rebuildable); real-terrain importers |
-| Viewer | Vite + React + three.js: 14 missions, route strips, a 3D drive-along with rocks, CAD models, a MuJoCo drive and a results page |
+| Web app | Vite + React + three.js, three views: Home (overview, results, parts catalog), Mission (run a simulation: random start, then surrogate vs critic part swaps on 3 terrain seeds, up to 10 iterations, every design's MuJoCo drive animated; design gallery and repair cases as subsections) and Logs (saved runs filtered by mission, terrain "suspect" and part used / not used, with the surrogate-vs-critic win rate; A/B experiment runs as a subsection). Runs are stored in SQLite (`runs/studio.sqlite`) by `rover-sim serve`; a 3.6 MB static snapshot of 8 seeded runs makes the site work without the server (`docs/learning/mission_runs.md`) |
 | Code | `src/rover_sim/` split into 8 subpackages (`docs/architecture.md`); ruff lint and format clean; docstrings on every public module, class and function |
 
 ## Tests
 
-465 tests pass and 1 is skipped, across 44 test files (`pytest`, about 2 minutes on CPU).
+475 tests pass and 1 is skipped, across 45 test files (`pytest`, about 2 minutes on CPU).
 
 ## Headline results
 

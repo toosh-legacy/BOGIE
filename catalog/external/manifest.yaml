@@ -1,0 +1,112 @@
+# Real-world datasets the simulator can import (rover_sim.external_data).
+# Sizes were taken from HTTP HEAD (Content-Length) on 2026-12-20; nothing here is downloaded
+# automatically. `python scripts/fetch_external.py` lists them; downloading needs `--yes`.
+# sha256: null = not published by the archive; fetch records the digest it computed in
+# runs/external/<id>/fetch.json so later fetches can be pinned.
+# Terms: NASA/PDS data are public (no copyright in the US; NASA media guidelines ask for credit,
+# e.g. "NASA/JPL-Caltech/UArizona" for HiRISE, "NASA/JPL-Caltech" for MMGIS rover layers).
+
+datasets:
+  - id: hirise_dtm_jezero_002387_003798
+    site: Jezero crater (Mars 2020 landing region), 18.4 N 77.5 E
+    description: >-
+      HiRISE stereo DTM DTEEC_002387_1985_003798_1985_A01, ~1 m/pixel, 6934 x 11538 px,
+      32-bit PC_REAL elevations (m, areoid), attached PDS3 label. Label verified from the
+      first 30 kB (EQUIRECTANGULAR, MAP_SCALE 1.0096 m/px, valid range -2600.5 .. -2298.8 m).
+    url: https://hirise-pds.lpl.arizona.edu/PDS/DTM/PSP/ORB_002300_002399/PSP_002387_1985_PSP_003798_1985/DTEEC_002387_1985_003798_1985_A01.IMG
+    expected_size_bytes: 320045704
+    license: NASA/PDS public data; credit NASA/JPL-Caltech/UArizona
+    sha256: null
+    parser: pds3_dtm
+
+  - id: hirise_dtm_gale_009149_009294
+    site: Gale crater (MSL Curiosity landing ellipse), 4.6 S 137.4 E
+    description: >-
+      HiRISE stereo DTM DTEEC_009149_1750_009294_1750_U01 (~1 m/pixel, attached PDS3 label).
+    url: https://hirise-pds.lpl.arizona.edu/PDS/DTM/PSP/ORB_009100_009199/PSP_009149_1750_PSP_009294_1750/DTEEC_009149_1750_009294_1750_U01.IMG
+    expected_size_bytes: 390551132
+    license: NASA/PDS public data; credit NASA/JPL-Caltech/UArizona
+    sha256: null
+    parser: pds3_dtm
+
+  - id: hirise_dtm_gale_001488_001752
+    site: Gale crater (lower Mount Sharp), 5 S 137.8 E
+    description: >-
+      HiRISE stereo DTM DTEEC_001488_1750_001752_1750_U02 (~1 m/pixel, attached PDS3 label).
+    url: https://hirise-pds.lpl.arizona.edu/PDS/DTM/PSP/ORB_001400_001499/PSP_001488_1750_PSP_001752_1750/DTEEC_001488_1750_001752_1750_U02.IMG
+    expected_size_bytes: 360402944
+    license: NASA/PDS public data; credit NASA/JPL-Caltech/UArizona
+    sha256: null
+    parser: pds3_dtm
+
+  - id: mola_megdr_4ppd_topo
+    site: Global Mars, 4 pixels/degree (~14.8 km/pixel)
+    description: >-
+      MGS MOLA MEGDR global topography megt90n000cb (1440 x 720, 16-bit MSB_INTEGER, m relative
+      to the areoid) with detached PDS3 label. Small enough to fetch for parser validation;
+      too coarse for traverse slopes, useful for regional context and site selection.
+    url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg004/megt90n000cb.img
+    label_url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg004/megt90n000cb.lbl
+    expected_size_bytes: 2073600
+    license: NASA/PDS public data; credit NASA/GSFC MOLA Science Team
+    sha256: null
+    parser: pds3_dtm
+
+  - id: mola_megdr_128ppd_jezero_tile
+    site: MOLA 128 px/deg tile 44N..0N, 0..90E (contains Jezero)
+    description: MGS MOLA MEGDR tile megt44n000hb, ~463 m/pixel, 16-bit MSB_INTEGER, detached label.
+    url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg128/megt44n000hb.img
+    label_url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg128/megt44n000hb.lbl
+    expected_size_bytes: 129761280
+    license: NASA/PDS public data; credit NASA/GSFC MOLA Science Team
+    sha256: null
+    parser: pds3_dtm
+
+  - id: mola_megdr_128ppd_gale_tile
+    site: MOLA 128 px/deg tile 0..44S, 90..180E (contains Gale)
+    description: MGS MOLA MEGDR tile megt00n090hb, ~463 m/pixel, 16-bit MSB_INTEGER, detached label.
+    url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg128/megt00n090hb.img
+    label_url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg128/megt00n090hb.lbl
+    expected_size_bytes: 129761280
+    license: NASA/PDS public data; credit NASA/GSFC MOLA Science Team
+    sha256: null
+    parser: pds3_dtm
+
+  - id: m2020_traverse
+    site: Perseverance (Mars 2020) drive path, Jezero
+    description: >-
+      MMGIS GeoJSON of Perseverance's traverse (line features per drive with sol). Pair with the
+      Jezero HiRISE DTM to drive the simulator along the real path. Updated by JPL as the mission
+      proceeds, so no fixed checksum.
+    url: https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_traverse.json
+    expected_size_bytes: 1726404
+    license: NASA/JPL-Caltech public release
+    sha256: null
+    parser: geojson_traverse
+
+  - id: m2020_waypoints
+    site: Perseverance end-of-drive waypoints, Jezero
+    description: MMGIS GeoJSON point per end-of-drive location (sol, coordinates, elevation).
+    url: https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json
+    expected_size_bytes: 606614
+    license: NASA/JPL-Caltech public release
+    sha256: null
+    parser: geojson_traverse
+
+  - id: msl_traverse
+    site: Curiosity (MSL) drive path, Gale
+    description: MMGIS GeoJSON of Curiosity's traverse (line features per drive with sol).
+    url: https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_traverse.json
+    expected_size_bytes: 1362825
+    license: NASA/JPL-Caltech public release
+    sha256: null
+    parser: geojson_traverse
+
+  - id: msl_waypoints
+    site: Curiosity end-of-drive waypoints, Gale
+    description: MMGIS GeoJSON point per end-of-drive location.
+    url: https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json
+    expected_size_bytes: 669944
+    license: NASA/JPL-Caltech public release
+    sha256: null
+    parser: geojson_traverse

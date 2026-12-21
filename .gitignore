@@ -15,3 +15,8 @@ runs/*
 .claude/settings.local.json
 .impeccable/review/
 .impeccable/mocks/
+
+# local AI/design tooling (not part of the project)
+.claude/
+.impeccable/
+skills-lock.json

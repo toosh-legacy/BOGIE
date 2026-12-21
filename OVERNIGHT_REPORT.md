@@ -1,51 +1,35 @@
-# Overnight report — 2026-12-20
+# Status report — 2026-12-20
 
-## What was built
+The original build report (phases 1–8) is in git history. This page records where the project stands now.
 
-Phases 1–8 of `rover-simulator-build-spec.md`. Each phase is committed as `feat(phase-N)` work, and closed with a `chore: phase N complete` commit and a learning guide in `docs/learning/`.
+## Built
 
-| Phase | Result |
+| Area | State |
 |---|---|
-| 1–2 Catalog, compatibility, schematics | 7 flown rovers rebuilt from cited parts, with synthetic variants. 8 compatibility rules. SVG side and top drawings, and a gallery. |
-| 3 Simulator | Vectorised traverse: drive, energy, thermal, tip-over. 1000 designs simulate in about 0.4 s. |
-| 4 Surrogate + search | MLP ensemble, GA with repair, budget-matched Run A vs Run B, BoTorch over the knobs. |
-| 5 Self-learning | Append-only SQLite log, credit stats, warm start on a held-out sandy terrain, active learning. |
-| 6 Self-fixing | Diagnosis, single-swap repairs, verified repair loop, repair gallery. |
-| 7 LLM (optional) | Null / Ollama / API proposers. Suggestions are validated and then simulated. The pipeline is identical with the LLM off. |
-| 8 Packaging | `rover-sim` CLI, `scripts/demo.py`, README story, Vite + React viewer (`web/`). |
+| Catalog | 69 parts, 7 flown rovers rebuilt to published masses; every number sourced in `docs/data_provenance.md` (verified / corrected / estimated) |
+| Simulator | Vectorized NumPy; Bekker–Wong terramechanics; weather, dust, ageing; 12 failure modes; 11 missions on 5 bodies |
+| Accelerated physics | JAX port (jit/vmap/grad), 19–43× faster than NumPy on CPU, 1e-15 parity |
+| Surrogates | PyTorch MLP ensemble; graph network over the parts-assembly graph; device-agnostic (CUDA/ROCm/MPS/DirectML/CPU) |
+| Search and loop | GA with repair, BoTorch knobs, active-learning closed loop, experience log, warm start, verified repair |
+| Fidelity tiers | MuJoCo rigid-body re-check of winners; OpenCascade CAD fit checks and STEP/STL/GLB export |
+| Data | 660k-simulation smart-sampled corpus (`runs/corpus/c1`, gitignored, rebuildable); real-terrain importers |
+| Viewer | Vite + React + three.js: 11 missions, conditions, route strips, 3D drive-along, CAD models |
 
-## Test results
+## Tests
 
-- **218 tests pass** (`pytest`, 52 s on CPU).
-- Fresh-clone check: `git clone` → new venv → `pip install -e ".[ml,dev]"` → pytest → `scripts/demo.py`. All of it passes, and the demo finishes in 23 s.
-- The web app runs `npm run build` cleanly. Playwright screenshots at desktop and mobile size, in light and dark, show no console errors and no overflow. `impeccable detect` reports nothing.
+351 tests across 36 files pass on CPU (`pytest`).
 
-## Headline numbers (honest)
+## Headline results
 
-- **A vs B at 166 simulations (3 seeds pooled):** naive winners were predicted at 0.998 and scored 0.905 in the simulator. Closed-loop winners were predicted at 0.973 and scored 0.960.
-- **A vs B at 566 simulations:** neither run has a consistent edge. Logged in `BLOCKERS.md`.
-- **Score v1 gave a null headline.** Under v1 every finisher scored about 0.99. Score v2 adds launch mass to the score; the v1 result is kept in `runs/summaries/*scorev1*`.
-- **Warm start on held-out terrain:** initial population mean rose from 0.53 to 0.67 on every seed. Final best is unchanged.
-- **Repair:** crippled Perseverance was fixed in 2 simulations. 101 of 114 random failed designs were repaired, averaging 2.7 simulations each.
+- **200 matched A/B runs:** the closed loop was better calibrated in 168. In 6 runs, naive winners mostly failed in simulation (worst: 0/16) and the closed loop's winners all finished.
+- **Graph network:** score error on unseen parts 0.073 vs MLP 0.184.
+- **Corpus:** full data cuts MLP error 0.114 → 0.072 and raises boundary AUC 0.63 → 0.80.
+- **Repair:** 101 of 114 failed designs repaired, averaging 2.7 simulations each.
 
-## Plots and artifacts
+## Waiting on a decision
 
-- `docs/img/`: collapse plots at both budgets, the transfer curve, the repair sheets, and the flown-rover sheet.
-- `runs/summaries/`: sweep, pooled headline, transfer and repair JSON.
-- Full run folders are under `runs/` and gitignored. Regenerate them with the `scripts/*.py` files.
+- **License:** none chosen yet.
+- **Real terrain downloads:** about 1.33 GB of HiRISE/MOLA data, listed in `catalog/external/manifest.yaml`. Nothing large is downloaded without approval.
+- **GPU run:** the Colab notebook is untested, because the dev machine has no NVIDIA GPU.
 
-## Needs your eyes / approval-gated (§13, not done)
-
-- **Push.** Nothing has been pushed. `origin` points at `github.com/toosh-legacy/BOGIE`; confirm that it is the repo and its visibility before I push.
-- **README review.** The README was written by Claude. Review it before anyone outside sees it. LLM explanation text is labelled "unreviewed" by design.
-- **Mission story choice.** The naive-collapse effect only appears when simulations are scarce. Making it sharper would mean changing the mission: a harder traverse, a tighter mass cap, or no compatibility filter during search. That changes the story, so it is your call.
-- **Contacting Nostia, publishing the gallery, paid APIs:** none done.
-
-## Known limits / open items
-
-- The simulator stops short of real physics: no terramechanics, rigid bodies, single-node thermal model, path slope capped at 20°. See the README's "Where the physics stops".
-- Surrogate predictions saturate near 1.0, so Run A's winners are effectively tied in the model's eyes.
-- SLOPE_STALL is the weakest repair case (23 of 33 fixed), because one swap can't change grip and diameter together.
-- Schematic labels are small at card size in the web viewer. The fix belongs in `schematic.py`.
-- Not done: the F8.3 three.js viewer (stretch), the LLM proposing new synthetic parts, and an impeccable finish-review and documenter pass (DESIGN.md).
-- Impeccable v4.13.16 is available (`npx impeccable update`). It has not been applied.
+Open problems and negative results are in `BLOCKERS.md`.

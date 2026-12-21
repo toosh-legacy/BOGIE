@@ -39,3 +39,12 @@
   better calibrated on 9/9 mission-seeds and has higher true score on 6/9; at 566 sims 4/9. Naive winners still never
   fail outright on any mission - the compatibility filter plus surrogate's failure-mode head keep search inside
   the finishing region. The collapse is in score, not survival.
+
+## 2026-12-20 — Generalization and data: what did not work as hoped
+
+- **Smart sampling is not free.** At equal size (5k designs), uncertainty/boundary/failure-targeted sampling improved boundary accuracy slightly but raised error on typical designs (MAE 0.114 → 0.136). For the graph network it made no difference. Volume (660k simulations) was the bigger lever.
+- **Tip-over never happens.** Zero tip-over outcomes in 660k simulations: the slope caps keep every route inside static tip margins. No model can learn this mode; a mission with steep cross-slopes is needed.
+- **Uncertainty is under-calibrated.** 2σ coverage is 0.71–0.81 for both the MLP and graph ensembles (target 0.95).
+- **Two new missions are easier than intended.** Lunar south pole and Europa: 45–49% of random valid designs succeed, because compatibility rules already remove the solar designs and the RTG designs that remain are heavy, warm and shielded.
+- **Estimated thermal and radiation numbers.** Convection multipliers, the hot-case factor and RTG heat coupling are engineering estimates; flown rovers sit within ~7 °C of the Atacama overheat limit, so small changes flip outcomes. Europa's dose rate is order-of-magnitude.
+- **GPU path unverified.** All accelerated code runs on CPU here; CUDA results are untested.

@@ -1,0 +1,163 @@
+# What can stop a rover: a hazard map for any exploration mission
+
+BOGIE started as a Mars traverse. A design loop worth generalizing needs to know *everything* that can end or degrade an exploratory rover mission on any body. This page lists those factors, says which ones BOGIE simulates today and how, and explains how the simulations fit together.
+
+Status key: **Modelled** = in the simulator and tested · **Partial** = a simplified version exists · **Not yet** = known gap.
+
+## How the simulation works
+
+A *design* is 10 part slots plus 2 settings: array tilt and drive speed. A *mission* is a YAML file with the body, terrain, soil, environment preset, time limit and mass cap. The pipeline:
+
+1. **Compatibility rules** (`compat.py`) reject designs that cannot be built: over the mass cap, motors too weak, battery can't cover a night, wheels too small for the clearance.
+2. **Terrain** (`terrain.py`) generates a seeded route of 5–10 m segments. Each segment has a slope, a side slope, a soil type (firm or soft patch), and rocks with a size distribution. Science stops are placed along the route.
+3. **Per-segment physics** (`physics.py`, `terramechanics.py`):
+   - Wheel–soil forces give slip, speed, drive power, or a stall.
+   - Rocks bigger than the wheels can climb force a detour or a block.
+   - Static tip margins check whether the rover rolls over.
+4. **Time stepping** (`simulator.py`) drives each rover on its own clock: drive in daylight, stop for science, sleep through the night.
+   - Every step balances energy exactly: solar + RTG − loads → battery.
+   - Every night checks heat: if heaters + RHUs + RTG waste heat can't keep electronics warm, the rover cold-soaks.
+5. **Environment** (`environment.py`) changes conditions day by day:
+   - Atmospheric dust (optical depth) and storms cut sunlight.
+   - Dust settles on panels; occasional cleaning events restore them.
+   - Seasons and storms shift temperatures.
+   - The RTG decays, the battery fades, and wheels and motors wear with distance.
+6. **Outcome:** either success or the *first* failure — energy death, slope stall, rock block, tip-over, cold soak, wheel failure, or timeout — with where it happened, the margins and a score.
+
+Around that core:
+- A **surrogate** (MLP or graph network) learns to predict outcomes in microseconds.
+- A **search** (GA, BoTorch) proposes designs; the simulator verifies them.
+- **MuJoCo** re-checks winners with full rigid-body physics.
+- **OpenCascade CAD** checks the parts physically fit.
+- **JAX** gives the same physics with gradients and accelerator speed.
+
+## The hazard map
+
+### 1. Ground and mobility
+
+| Factor | What it does | Status in BOGIE |
+|---|---|---|
+| Soil bearing / sinkage | Soft ground swallows wheels and raises resistance | **Modelled**: Bekker pressure–sinkage, 6 soils |
+| Soil shear strength | Limits traction, so slopes become impassable | **Modelled**: Mohr–Coulomb + Janosi slip |
+| Loose drift / sand ripples | Embedding (Spirit at Troy, Opportunity at Purgatory) | **Partial**: soft patches; no ripple geometry |
+| Slope (pitch) | Traction and torque limits | **Modelled** |
+| Side slope (roll) | Tip-over, sideways slip | **Partial**: tip modelled; lateral slip not |
+| Rocks / obstacles | Block, detour, high-centring | **Modelled**: size distribution, rock limit, MuJoCo check |
+| Sharp rocks | Wheel puncture and tear (Curiosity 2013–17) | **Modelled**: pressure-scaled wear → WHEEL_FAILURE |
+| Bedrock / duricrust | Hard ground; little sinkage, high traction | **Modelled** (soils) |
+| Ice / regolith-ice mix | Low friction, very high strength | **Not yet** |
+| Crevasses, voids, lava tubes | Sudden loss of vehicle | **Not yet** |
+| Repeated passes (multipass) | Soil compaction changes traction | **Not yet** |
+| Slip–sinkage coupling | Spinning wheels dig in | **Not yet** (roadmap) |
+
+### 2. Energy
+
+| Factor | What it does | Status |
+|---|---|---|
+| Day length / night length | Sets how long the battery must last | **Modelled** (per body) |
+| Solar irradiance with distance from the Sun | Mars gets 43% of Earth's sunlight, Jupiter ~4% | **Modelled** (mission parameter) |
+| Atmospheric optical depth | Dust and haze cut array output | **Modelled**: seasonal tau and storms |
+| Global dust storms | Weeks of near-darkness (Opportunity 2018) | **Modelled**: preset |
+| Dust settling on arrays | Slow power loss, random cleaning | **Modelled** |
+| Sun elevation / latitude / season | Low sun at poles, polar night | **Partial**: fixed latitude; seasons via tau only |
+| Terrain shadowing (craters, PSRs) | No sun at all in shadowed regions | **Not yet** |
+| RTG decay | Pu-238 half-life + thermocouple loss | **Modelled** |
+| Battery fade / cold capacity loss | Capacity drops with cycles and cold | **Partial**: cycle fade only |
+| Power for science, comms, heaters | Competes with driving | **Modelled** |
+
+### 3. Thermal
+
+| Factor | What it does | Status |
+|---|---|---|
+| Night cold | Electronics and batteries freeze | **Modelled**: cold-soak check |
+| Day/night swing | Thermal cycling fatigue of solder and joints | **Not yet** |
+| Storm thermal effects | Warmer nights, cooler days | **Modelled** |
+| Lunar night (~14 Earth days, ~-170 °C) | Most solar rovers can't survive without RHUs | **Partial**: lunar mission, simplified |
+| Extreme heat (Venus ~460 °C, Mercury day) | Electronics overheat | **Not yet**: no overheat failure mode |
+| Thick atmosphere (Titan, Venus) | Convective heat loss | **Not yet**: conduction-only model |
+
+### 4. Atmosphere and weather
+
+| Factor | What it does | Status |
+|---|---|---|
+| Wind | Loads on arrays and masts, sand transport | **Not yet** |
+| Dust devils | Clean arrays (helpful), small loads | **Partial**: cleaning events only |
+| Precipitation (Titan methane rain) | Wet ground, visibility | **Not yet** |
+| Pressure / density | Drag, convection, aerial scouts | **Not yet** |
+
+### 5. Gravity and dynamics
+
+| Factor | What it does | Status |
+|---|---|---|
+| Surface gravity | Traction ∝ weight; low g means low traction, easier tipping in rough motion | **Modelled** (parameter; Moon, Mars, Earth) |
+| Microgravity (asteroids, comets) | Wheels barely grip; hopping locomotion needed | **Not yet** |
+| Dynamic tipping, bouncing | Speed over bumps | **Partial**: MuJoCo tier only |
+
+### 6. Radiation and space environment
+
+| Factor | What it does | Status |
+|---|---|---|
+| Total ionizing dose | Electronics degrade over the mission | **Not yet** |
+| Single-event upsets | Resets, safe-mode days lost | **Not yet** |
+| Jupiter system radiation (Europa) | Mission-limiting dose in days or weeks | **Not yet** |
+| UV / atomic oxygen | Material degradation | **Not yet** |
+
+### 7. Wear and ageing
+
+| Factor | Status |
+|---|---|
+| Wheel wear (scaled by ground pressure) | **Modelled** |
+| Motor and actuator degradation (Spirit's wheel, Opportunity's steering) | **Partial**: slower driving, no hard motor failure |
+| Bearing and gear wear, dust ingress | **Not yet** |
+| Array degradation (UV, micrometeorites) | **Not yet** |
+| Battery fade | **Modelled** |
+| RTG decay | **Modelled** |
+
+### 8. Operations and autonomy
+
+| Factor | Status |
+|---|---|
+| Comm windows and relay availability (Earth-planet geometry, conjunction) | **Partial**: fixed comm hours per sol; no solar conjunction blackout |
+| Drive time per sol (planning cycles) | **Modelled** (max drive hours) |
+| Autonomy / hazard avoidance | **Partial**: pre-planned path with slope caps |
+| Localization error, getting lost | **Not yet** |
+| Science stops and instrument time | **Modelled** |
+| Faults and safe-mode recovery | **Not yet** |
+
+### 9. Mission and system constraints
+
+| Factor | Status |
+|---|---|
+| Launch / landing mass cap | **Modelled** |
+| Stowed volume (fairing, lander deck) | **Not yet**: the CAD bounding box makes it possible |
+| Parts physically fitting together | **Modelled**: CAD interference checks |
+| Planetary protection (sterilization limits on materials) | **Not yet** |
+| Cost and heritage of parts | **Not yet** |
+
+## Generalizing beyond Mars
+
+The simulator is already body-agnostic in its physics. Gravity, irradiance, day length, atmosphere, soils and the environment all come from the mission YAML. What remains Mars-shaped:
+
+1. `Mission.body` accepts only `mars | moon | earth`. Make it free-form with a `bodies/` catalog: gravity, day length, solar distance, atmosphere (none / thin / thick), surface temperatures, radiation dose rate.
+2. **Failure modes** need additions for the uncovered hazards: `OVERHEAT`, `RADIATION_DOSE`, `COMMS_LOSS` (conjunction or relay gaps), `LOST` (localization), `MOTOR_FAILURE` (hard actuator loss).
+3. **Environment presets per body:**
+   - Lunar polar: low sun, permanently shadowed regions, crater shadow maps.
+   - Europa / Enceladus: ice, radiation, no solar.
+   - Titan: thick atmosphere, methane weather, no solar.
+   - Earth analogs (Atacama, Antarctica): for validating against field-test data.
+   - Asteroids: microgravity, hopping.
+4. **Locomotion types beyond wheels:** legs, tracks, hoppers, rotorcraft scouts. Each needs its own mobility model, so the part slot becomes "locomotion" with sub-kinds.
+5. **Validation data:** Earth field tests (JPL Mars Yard, NASA desert RATS), published single-wheel soil-bin tests, and flown-rover telemetry (PDS) would turn calibration into validation.
+
+## Reading a simulation result
+
+- **Mode + position** ("COLD_SOAK at 320 m"): the first thing that went wrong, and where. Fix that before anything else; later problems are hidden behind it.
+- **Margins:**
+  - Energy margin: the lowest battery state of charge seen.
+  - Stability margin: the smallest tip margin in degrees.
+  - Thermal margin: spare heater watts on the coldest night.
+  - A design that succeeds with thin margins is fragile on other seeds.
+- **Score:** finishers score 0.5–1.0, made up of 25% time, 15% energy, 15% stability and 45% mass. Failures score up to 0.45, scaled by distance covered.
+- **Seeds:** one seed is one random terrain and weather draw. Trust a design only across several seeds.
+- **Surrogate prediction vs simulated score:** the gap between them is the model's optimism. Large gaps on search winners mean the search is exploiting model error — the headline experiment.
+- **MuJoCo check:** a fast-simulator success that fails in MuJoCo means the cheap physics was too generous for that design.

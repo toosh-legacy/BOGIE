@@ -249,6 +249,44 @@ def generated_designs(cat: Catalog, m, status: dict, n: int = 12, seed: int = 0)
     return list(generate(gen, m, n, cat, seed=seed, verify_seeds=(seed,)).designs)
 
 
+GENERATED_DRIVES = 3  # MuJoCo drives per mission in the web export (CAD-feasible fast-sim successes, ~5-10 s each)
+
+
+def generated_fidelity(
+    entries: list[dict], designs: list[Design], cat: Catalog, m, seed: int, cad_dir: Path, max_drives: int
+) -> dict:
+    """CAD checks, a compact GLB and (for a few) a MuJoCo drive for each generated gallery entry.
+
+    Adds ``cad`` and ``mujoco`` keys to the entries in place; skipped silently when build123d is
+    missing, and the drives when MuJoCo is. Returns counts and the GLB bytes written.
+    """
+    from rover_sim.fidelity import design_pipeline as DP
+
+    stats = {"cad_checked": 0, "cad_feasible": 0, "drives": 0, "drive_pass": 0, "glb_bytes": 0}
+    if not DP.cad_available():
+        return stats
+    can_drive = DP.mujoco_available() and max_drives > 0
+    terrain = generate_terrain(m.terrain, seed) if can_drive else None
+    for e, d in zip(entries, designs):
+        if e["kind"] != "generated":
+            continue
+        verdict, solid = DP.cad_check(d, cat)
+        e["cad"] = DP._cad_summary(verdict)
+        stats["cad_checked"] += 1
+        stats["cad_feasible"] += verdict["passed"]
+        glb = DP.export_glb(solid, cad_dir / f"{d.hash}.glb", web=True)
+        stats["glb_bytes"] += glb.stat().st_size
+        if can_drive and stats["drives"] < max_drives and verdict["passed"] and e["result"]["mode"] == "SUCCESS":
+            drv = DP.drive_check(d, cat, m, terrain, seed=seed)
+            e["mujoco"] = {
+                k: drv[k]
+                for k in ("outcome", "passed", "distance_m", "section_m", "start_m", "max_roll_deg", "max_pitch_deg")
+            }
+            stats["drives"] += 1
+            stats["drive_pass"] += drv["passed"]
+    return stats
+
+
 def export_gallery(
     cat: Catalog,
     mission_id: str = "mars_rocky_v1",
@@ -256,8 +294,13 @@ def export_gallery(
     n_synthetic: int = 15,
     gen_status: dict | None = None,
     n_generated: int = 12,
+    cad_dir: Path | None = None,
+    max_drives: int = GENERATED_DRIVES,
 ) -> dict:
-    """Gallery JSON for one mission: reconstructions, synthetic and generated designs, simulated."""
+    """Gallery JSON for one mission: reconstructions, synthetic and generated designs, simulated.
+
+    With ``cad_dir``, generated designs also get CAD checks, a GLB in ``cad_dir`` and up to
+    ``max_drives`` MuJoCo drives (``generated_fidelity``)."""
     m = load_mission(mission_id)
     real = [(from_rover(cat, r), cat.rovers[r].name, "reconstruction") for r in cat.rovers]
     syn = sample_valid_designs(cat, m, n_synthetic, np.random.default_rng(seed + 2026))
@@ -266,11 +309,16 @@ def export_gallery(
         gen = generated_designs(cat, m, gen_status, n_generated, seed)
         items += [(d, f"Generated {i + 1:02d}", "generated") for i, d in enumerate(gen)]
     results = simulate_batch([d for d, _, _ in items], m, cat, seed=seed)
+    entries = [_entry(d, lab, k, cat, r) for (d, lab, k), r in zip(items, results)]
+    fidelity = None
+    if cad_dir is not None:
+        fidelity = generated_fidelity(entries, [d for d, _, _ in items], cat, m, seed, cad_dir, max_drives)
     return {
         "catalog_version": cat.version,
         "mission": m.id,
         "terrain_seed": seed,
-        "entries": [_entry(d, lab, k, cat, r) for (d, lab, k), r in zip(items, results)],
+        "entries": entries,
+        "fidelity": fidelity,
     }
 
 
@@ -392,7 +440,7 @@ def export_missions(
     index = []
     for mid in ids if ids is not None else mission_ids():
         mission, terrain = export_terrain(mid, seed)
-        gallery = export_gallery(cat, mid, seed=seed, gen_status=gen_status)
+        gallery = export_gallery(cat, mid, seed=seed, gen_status=gen_status, cad_dir=out_dir / "cad")
         d = out_dir / "missions" / mid
         d.mkdir(parents=True, exist_ok=True)
         for name, obj in (("mission.json", mission), ("terrain.json", terrain), ("gallery.json", gallery)):
@@ -407,6 +455,7 @@ def export_missions(
                 "modes": modes,
                 "real_route": mission["route"] is not None,
                 "generated": sum(e["kind"] == "generated" for e in gallery["entries"]),
+                "fidelity": gallery["fidelity"],
             }
         )
     return index

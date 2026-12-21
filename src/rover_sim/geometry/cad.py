@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from build123d import (
+    Axis,
     Box,
     Color,
     Compound,
@@ -39,6 +40,15 @@ from rover_sim.catalog.parts import Catalog
 from rover_sim.geometry.layout import RoverGeometry, layout
 
 TOL_VOL = 1e-9  # m^3; anything below is numerical noise, not interference
+
+# Feasibility thresholds (`feasibility`). All seven flown-rover reconstructions pass them.
+GROUND_MARGIN_M = 0.005  # a non-wheel solid this close to flat ground touches it at rest
+WHEEL_GAP_MIN_M = 0.005  # adjacent tyres closer than this rub
+ARTICULATION_DEG = 5.0  # minimum rocker/bogie swing without a wheel collision (see `articulation_check`)
+ARTICULATION_STEPS = (5.0, 10.0, 20.0)  # swings tried to report the free travel
+COM_TOL_FRAC = 0.05  # CAD vs layout CoM disagreement, as a fraction of the wheelbase
+MASS_TOL_FRAC = 0.02  # CAD vs layout total mass disagreement
+ENVELOPE_WARN_FRAC = 0.10  # CAD vs layout bounding-box span; a warning, not a failure
 
 _COLORS = {
     "chassis": (0.80, 0.78, 0.72),
@@ -464,6 +474,138 @@ def run_checks(cad: RoverCAD) -> dict:
     }
 
 
+def _motion_pair_allowed(a: Part, b: Part) -> bool:
+    """Overlaps the schematic solids have by construction where two moving bodies meet.
+
+    Links of one side meet at their pivots, and a link may pass through a small chassis at its
+    pivot (Sojourner and Pragyan do in this schematic). Every other overlap between parts on
+    different articulated bodies would bind or collide when the suspension moves.
+    """
+    links = a.group.startswith("suspension") and b.group.startswith("suspension")
+    if links:
+        return a.group == b.group
+    pair = {a.group.split("_")[0], b.group.split("_")[0]}
+    return pair == {"chassis", "suspension"} and "chassis" in (a.name, b.name)
+
+
+def motion_interference(cad: RoverCAD) -> list[dict]:
+    """Overlaps that involve a wheel, or two articulated bodies, beyond the allowed joint overlaps.
+
+    Overlaps between payload solids rigidly mounted on the same body (mast through a solar array,
+    arm stowed against the chassis) are drawing simplifications and are ignored.
+    """
+    by_name = {p.name: p for p in cad.parts}
+    hits = interference([(p.name, p.solid) for p in cad.parts])
+    out = []
+    for h in hits:
+        a, b = by_name[h["a"]], by_name[h["b"]]
+        wheel = "wheel" in (a.group, b.group)
+        if wheel or (a.body != b.body and not _motion_pair_allowed(a, b)):
+            out.append(h)
+    return out
+
+
+def _articulation_hits(cad: RoverCAD, deg: float) -> list[dict]:
+    """Wheel collisions with every rocker (with its bogie) and every bogie swung by +/- ``deg``."""
+    pv = suspension_pivots(cad.geo)
+    chassis_solids = [(p.name, p.solid) for p in cad.parts if p.body == "chassis"]
+    hits: list[dict] = []
+    for tag in ("L", "R"):
+        wheels = [p for p in cad.parts if p.name.startswith(f"wheel_{tag}")]
+        moves = [("rocker", pv["rocker"], wheels)]
+        if pv["bogie"] is not None:
+            moves.append(("bogie", pv["bogie"], [w for w in wheels if int(w.name[7:]) in set(pv["bogie_wheels"])]))
+        for joint, (px, pz), moving in moves:
+            fixed = [(w.name, w.solid) for w in wheels if w not in moving]
+            axis = Axis((px, 0.0, pz), (0.0, 1.0, 0.0))
+            for sign in (1.0, -1.0):
+                rotated = [(f"{w.name}@{joint}{sign * deg:+.0f}", w.solid.rotate(axis, sign * deg)) for w in moving]
+                for h in interference(rotated + chassis_solids + fixed):
+                    if sum("@" in n for n in (h["a"], h["b"])) == 1:  # a moved wheel against something that stayed
+                        hits.append(h)
+    return hits
+
+
+def articulation_check(cad: RoverCAD, min_deg: float = ARTICULATION_DEG) -> dict:
+    """Swing the rockers and bogies and look for wheels hitting the chassis or a neighbour.
+
+    A rotated wheel must not overlap any solid on the chassis body, or a wheel on the same side
+    that did not move with it. The fast simulator and MuJoCo (rover parts do not self-collide
+    there) both miss this. ``free_deg`` is the largest swing in ARTICULATION_STEPS with no hit;
+    the design fails if it collides at ``min_deg``. The bar is low because the CAD is schematic:
+    the Sojourner reconstruction's body overhangs its wheels by 2 cm and collides at 10 degrees.
+    Independent suspensions are skipped.
+    """
+    if suspension_pivots(cad.geo)["rocker"] is None:
+        return {"applicable": False, "min_deg": min_deg, "free_deg": None, "hits": []}
+    free, hits = 0.0, []
+    for deg in sorted({min_deg, *ARTICULATION_STEPS}):
+        hits = _articulation_hits(cad, deg)
+        if hits:
+            break
+        free = deg
+    fail = free < min_deg
+    return {"applicable": True, "min_deg": min_deg, "free_deg": free, "hits": hits if fail else []}
+
+
+def feasibility(cad: RoverCAD, articulation_deg: float = ARTICULATION_DEG) -> dict:
+    """Geometric go/no-go for a design the fast simulator cannot judge.
+
+    Failures (any one rejects the design):
+      ``wheel_collision``   a wheel overlaps another solid, or two tyres are closer than WHEEL_GAP_MIN_M
+      ``motion_collision``  parts on different articulated bodies overlap outside their joints
+      ``ground_contact``    a non-wheel solid reaches within GROUND_MARGIN_M of flat ground at rest
+      ``articulation``      a wheel hits the chassis or a neighbour when the suspension swings
+      ``mass_mismatch``     CAD CoM or total mass disagrees with ``geometry.layout`` (the fast
+                            simulator's stability model would be using the wrong numbers)
+    Warnings: ``envelope`` (CAD bounding box differs from the layout's analytic extents).
+    """
+    clear = clearance_check(cad)
+    mass = mass_properties(cad)
+    bbox = bbox_check(cad)
+    motion = motion_interference(cad)
+    artic = articulation_check(cad, articulation_deg)
+    low = [
+        {"part": p.name, "min_z_m": round(z, 4)}
+        for p in cad.parts
+        if p.group != "wheel" and (z := p.solid.bounding_box().min.Z) < GROUND_MARGIN_M
+    ]
+    wheel_hits = [h for h in motion if h["a"].startswith("wheel") or h["b"].startswith("wheel")]
+    other_hits = [h for h in motion if h not in wheel_hits]
+    gap = clear["min_wheel_gap_m"]
+    failures: dict[str, str] = {}
+    if wheel_hits or (gap is not None and gap < WHEEL_GAP_MIN_M):
+        what = ", ".join(sorted({f"{h['a']}/{h['b']}" for h in wheel_hits})[:3]) or f"tyre gap {gap:.3f} m"
+        failures["wheel_collision"] = what
+    if other_hits:
+        failures["motion_collision"] = ", ".join(sorted({f"{h['a']}/{h['b']}" for h in other_hits})[:3])
+    if low:
+        failures["ground_contact"] = ", ".join(f"{q['part']} at z={q['min_z_m']:.3f} m" for q in low[:3])
+    if artic["hits"]:
+        failures["articulation"] = "free swing < {:.0f} deg: {}".format(
+            articulation_deg, ", ".join(sorted({f"{h['a']}/{h['b']}" for h in artic["hits"]})[:3])
+        )
+    wb = max(cad.geo.wheelbase_m, 1e-6)
+    mass_err = abs(mass["mass_kg"] - mass["layout_mass_kg"]) / max(mass["layout_mass_kg"], 1e-9)
+    if mass["com_delta_m"] > COM_TOL_FRAC * wb or mass_err > MASS_TOL_FRAC:
+        failures["mass_mismatch"] = f"CoM off by {mass['com_delta_m']:.3f} m, mass by {100 * mass_err:.1f}%"
+    warnings = {}
+    env = {ax: e for ax, e in bbox["span_rel_err"].items() if abs(e) > ENVELOPE_WARN_FRAC}
+    if env:
+        warnings["envelope"] = ", ".join(f"{ax} span {100 * e:+.0f}%" for ax, e in env.items())
+    return {
+        "design_hash": cad.geo.design_hash,
+        "passed": not failures,
+        "failures": failures,
+        "warnings": warnings,
+        "clearance": {k: v for k, v in clear.items() if not isinstance(v, list)},
+        "mass": mass,
+        "bbox_span_rel_err": bbox["span_rel_err"],
+        "motion_interference": motion,
+        "articulation": artic,
+    }
+
+
 # ---------------------------------------------------------------- export
 
 
@@ -493,6 +635,91 @@ def export_glb_file(cad: RoverCAD, path: str | Path, tol: float = 0.002) -> Path
     return path
 
 
+def export_glb_compact(cad: RoverCAD, path: str | Path, tol: float = 0.01, angular_tol: float = 0.5) -> Path:
+    """Small binary glTF for the web viewer: one mesh per part, positions and indices only.
+
+    OCCT's writer emits one primitive per B-rep face, so its JSON alone is ~100 kB per rover.
+    Here each part is a single primitive with a base colour; normals are omitted, which glTF
+    allows (viewers then shade flat, a fitting look for CAD). Z-up metres are converted to
+    glTF's Y-up: (x, y, z) -> (x, z, -y).
+    """
+    import json as _json
+    import struct
+
+    import numpy as np
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    blob = bytearray()
+    views, accessors, meshes, nodes, materials, mat_ix = [], [], [], [], [], {}
+
+    def view(data: bytes, target: int) -> int:
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+        blob.extend(data)
+        return len(views) - 1
+
+    for part in cad.parts:
+        verts, faces = tessellate_part(part.solid, tol, angular_tol)
+        if not faces:
+            continue
+        v = np.asarray(verts, np.float32)[:, [0, 2, 1]] * np.array([1, 1, -1], np.float32)
+        # B-rep faces are meshed separately; without normals their shared edge vertices can be merged
+        v, inv = np.unique(np.round(v, 5), axis=0, return_inverse=True)
+        f = inv.reshape(-1)[np.asarray(faces, np.int64)].astype(np.uint32)
+        small = len(v) < 65536
+        idx = f.astype(np.uint16 if small else np.uint32).tobytes()
+        accessors.append(
+            {
+                "bufferView": view(v.tobytes(), 34962),
+                "componentType": 5126,
+                "count": len(v),
+                "type": "VEC3",
+                "min": v.min(0).tolist(),
+                "max": v.max(0).tolist(),
+            }
+        )
+        accessors.append(
+            {
+                "bufferView": view(idx, 34963),
+                "componentType": 5123 if small else 5125,
+                "count": f.size,
+                "type": "SCALAR",
+            }
+        )
+        grp = part.group.split("_")[0]
+        if grp not in mat_ix:
+            mat_ix[grp] = len(materials)
+            materials.append(
+                {"name": grp, "pbrMetallicRoughness": {"baseColorFactor": [*_COLORS[grp], 1.0], "metallicFactor": 0.0}}
+            )
+        prim = {"attributes": {"POSITION": len(accessors) - 2}, "indices": len(accessors) - 1, "material": mat_ix[grp]}
+        meshes.append({"name": part.name, "primitives": [prim]})
+        nodes.append({"name": part.name, "mesh": len(meshes) - 1})
+    while len(blob) % 4:
+        blob.append(0)
+    doc = {
+        "asset": {"version": "2.0", "generator": "rover_sim.geometry.cad"},
+        "scene": 0,
+        "scenes": [{"name": f"rover_{cad.geo.design_hash}", "nodes": list(range(len(nodes)))}],
+        "nodes": nodes,
+        "meshes": meshes,
+        "materials": materials,
+        "accessors": accessors,
+        "bufferViews": views,
+        "buffers": [{"byteLength": len(blob)}],
+    }
+    js = _json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    out = struct.pack("<III", 0x46546C67, 2, total)
+    out += struct.pack("<II", len(js), 0x4E4F534A) + js
+    out += struct.pack("<II", len(blob), 0x004E4942) + bytes(blob)
+    path.write_bytes(out)
+    return path
+
+
 def reimport_step_solids(path: str | Path) -> int:
     """Count the solids in a STEP file (round-trip check)."""
     return len(import_step(str(path)).solids())
@@ -507,10 +734,14 @@ __all__ = [
     "clearance_check",
     "interference",
     "mass_properties",
+    "motion_interference",
+    "articulation_check",
+    "feasibility",
     "run_checks",
     "export_step_file",
     "export_stl_file",
     "export_glb_file",
+    "export_glb_compact",
     "reimport_step_solids",
     "part_mass_properties",
     "tessellate_part",

@@ -1,0 +1,537 @@
+{
+ "generator": "08c6624ef782",
+ "catalog_version": "v2@c963ac3e9827+syn15s0",
+ "n_per_arm": 40,
+ "sim_seeds": [
+  0,
+  1,
+  2
+ ],
+ "max_drives_per_arm": 15,
+ "drive": {
+  "section_m": 12.0,
+  "window": "mixed (rocks, climbs, side slope)",
+  "terrain_seed": 0
+ },
+ "missions": {
+  "mars_jezero_real_v1": {
+   "random": {
+    "propose_s": 0.03,
+    "generation": {},
+    "cad_filter": null,
+    "pipeline": {
+     "mission": "mars_jezero_real_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.1,
+     "cad_feasible_rate": 0.775,
+     "cad_fail_given_fast_pass": 0.25,
+     "cad_failure_modes": {
+      "wheel_collision": 3,
+      "ground_contact": 6,
+      "mass_mismatch": 2,
+      "motion_collision": 2
+     },
+     "cad_warnings": {
+      "envelope": 9
+     },
+     "n_driven": 3,
+     "mujoco_pass_rate": 0.6667,
+     "mujoco_outcomes": {
+      "pass": 2,
+      "high_centre": 1
+     },
+     "survival_rate": 0.05,
+     "survival_estimated": false,
+     "n_drive_pending": 0,
+     "n_survivors": 2,
+     "mean_stage_s": {
+      "sim": 0.02,
+      "cad": 0.702,
+      "drive": 2.023,
+      "export": 0.102
+     }
+    }
+   },
+   "cvae_guided": {
+    "propose_s": 0.46,
+    "generation": {
+     "raw_valid_frac": 0.825
+    },
+    "cad_filter": null,
+    "pipeline": {
+     "mission": "mars_jezero_real_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.95,
+     "cad_feasible_rate": 1.0,
+     "cad_fail_given_fast_pass": 0.0,
+     "cad_failure_modes": {},
+     "cad_warnings": {
+      "envelope": 18
+     },
+     "n_driven": 15,
+     "mujoco_pass_rate": 0.7333,
+     "mujoco_outcomes": {
+      "pass": 11,
+      "high_centre": 4
+     },
+     "survival_rate": 0.6967,
+     "survival_estimated": true,
+     "n_drive_pending": 23,
+     "n_survivors": 11,
+     "mean_stage_s": {
+      "sim": 0.02,
+      "cad": 0.905,
+      "drive": 1.349,
+      "export": 0.069
+     }
+    }
+   },
+   "cvae_guided+cad": {
+    "propose_s": 36.86,
+    "generation": {
+     "raw_valid_frac": 0.825,
+     "accept_checked": 40,
+     "accept_pass_frac": 1.0
+    },
+    "cad_filter": {
+     "checked": 40,
+     "pass_frac": 1.0,
+     "failure_modes": {},
+     "mean_check_s": 0.911
+    },
+    "pipeline": {
+     "mission": "mars_jezero_real_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.95,
+     "cad_feasible_rate": 1.0,
+     "cad_fail_given_fast_pass": 0.0,
+     "cad_failure_modes": {},
+     "cad_warnings": {
+      "envelope": 18
+     },
+     "n_driven": 15,
+     "mujoco_pass_rate": 0.7333,
+     "mujoco_outcomes": {
+      "pass": 11,
+      "high_centre": 4
+     },
+     "survival_rate": 0.6967,
+     "survival_estimated": true,
+     "n_drive_pending": 23,
+     "n_survivors": 11,
+     "mean_stage_s": {
+      "sim": 0.02,
+      "cad": 0.91,
+      "drive": 1.369,
+      "export": 0.07
+     }
+    }
+   }
+  },
+  "mars_steep_traverse_v1": {
+   "random": {
+    "propose_s": 0.03,
+    "generation": {},
+    "cad_filter": null,
+    "pipeline": {
+     "mission": "mars_steep_traverse_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.025,
+     "cad_feasible_rate": 0.925,
+     "cad_fail_given_fast_pass": 0.0,
+     "cad_failure_modes": {
+      "ground_contact": 2,
+      "wheel_collision": 1
+     },
+     "cad_warnings": {
+      "envelope": 10
+     },
+     "n_driven": 1,
+     "mujoco_pass_rate": 0.0,
+     "mujoco_outcomes": {
+      "tip": 1
+     },
+     "survival_rate": 0.0,
+     "survival_estimated": false,
+     "n_drive_pending": 0,
+     "n_survivors": 0,
+     "mean_stage_s": {
+      "sim": 0.011,
+      "cad": 0.606,
+      "drive": 1.218,
+      "export": null
+     }
+    }
+   },
+   "cvae_guided": {
+    "propose_s": 0.32,
+    "generation": {
+     "raw_valid_frac": 0.853125
+    },
+    "cad_filter": null,
+    "pipeline": {
+     "mission": "mars_steep_traverse_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.975,
+     "cad_feasible_rate": 0.975,
+     "cad_fail_given_fast_pass": 0.0256,
+     "cad_failure_modes": {
+      "wheel_collision": 1
+     },
+     "cad_warnings": {
+      "envelope": 15
+     },
+     "n_driven": 15,
+     "mujoco_pass_rate": 0.5333,
+     "mujoco_outcomes": {
+      "pass": 8,
+      "tip": 7
+     },
+     "survival_rate": 0.5067,
+     "survival_estimated": true,
+     "n_drive_pending": 23,
+     "n_survivors": 8,
+     "mean_stage_s": {
+      "sim": 0.011,
+      "cad": 1.113,
+      "drive": 1.866,
+      "export": 0.071
+     }
+    }
+   },
+   "cvae_guided+cad": {
+    "propose_s": 45.49,
+    "generation": {
+     "raw_valid_frac": 0.853125,
+     "accept_checked": 41,
+     "accept_pass_frac": 0.975609756097561
+    },
+    "cad_filter": {
+     "checked": 41,
+     "pass_frac": 0.9756,
+     "failure_modes": {
+      "wheel_collision": 1
+     },
+     "mean_check_s": 1.102
+    },
+    "pipeline": {
+     "mission": "mars_steep_traverse_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.975,
+     "cad_feasible_rate": 1.0,
+     "cad_fail_given_fast_pass": 0.0,
+     "cad_failure_modes": {},
+     "cad_warnings": {
+      "envelope": 15
+     },
+     "n_driven": 15,
+     "mujoco_pass_rate": 0.5333,
+     "mujoco_outcomes": {
+      "pass": 8,
+      "tip": 7
+     },
+     "survival_rate": 0.52,
+     "survival_estimated": true,
+     "n_drive_pending": 24,
+     "n_survivors": 8,
+     "mean_stage_s": {
+      "sim": 0.011,
+      "cad": 1.132,
+      "drive": 1.927,
+      "export": 0.073
+     }
+    }
+   }
+  },
+  "lunar_south_pole_v1": {
+   "random": {
+    "propose_s": 0.03,
+    "generation": {},
+    "cad_filter": null,
+    "pipeline": {
+     "mission": "lunar_south_pole_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.1,
+     "cad_feasible_rate": 0.825,
+     "cad_fail_given_fast_pass": 0.25,
+     "cad_failure_modes": {
+      "wheel_collision": 4,
+      "ground_contact": 3,
+      "mass_mismatch": 1,
+      "motion_collision": 1
+     },
+     "cad_warnings": {
+      "envelope": 15
+     },
+     "n_driven": 3,
+     "mujoco_pass_rate": 1.0,
+     "mujoco_outcomes": {
+      "pass": 3
+     },
+     "survival_rate": 0.075,
+     "survival_estimated": false,
+     "n_drive_pending": 0,
+     "n_survivors": 3,
+     "mean_stage_s": {
+      "sim": 0.038,
+      "cad": 0.609,
+      "drive": 3.606,
+      "export": 0.072
+     }
+    }
+   },
+   "cvae_guided": {
+    "propose_s": 0.75,
+    "generation": {
+     "raw_valid_frac": 0.871875
+    },
+    "cad_filter": null,
+    "pipeline": {
+     "mission": "lunar_south_pole_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.625,
+     "cad_feasible_rate": 1.0,
+     "cad_fail_given_fast_pass": 0.0,
+     "cad_failure_modes": {},
+     "cad_warnings": {
+      "envelope": 22
+     },
+     "n_driven": 15,
+     "mujoco_pass_rate": 1.0,
+     "mujoco_outcomes": {
+      "pass": 15
+     },
+     "survival_rate": 0.625,
+     "survival_estimated": true,
+     "n_drive_pending": 10,
+     "n_survivors": 15,
+     "mean_stage_s": {
+      "sim": 0.039,
+      "cad": 1.226,
+      "drive": 3.213,
+      "export": 0.088
+     }
+    }
+   },
+   "cvae_guided+cad": {
+    "propose_s": 49.13,
+    "generation": {
+     "raw_valid_frac": 0.871875,
+     "accept_checked": 40,
+     "accept_pass_frac": 1.0
+    },
+    "cad_filter": {
+     "checked": 40,
+     "pass_frac": 1.0,
+     "failure_modes": {},
+     "mean_check_s": 1.211
+    },
+    "pipeline": {
+     "mission": "lunar_south_pole_v1",
+     "n": 40,
+     "stages": {
+      "sim_seeds": [
+       0,
+       1,
+       2
+      ],
+      "cad": true,
+      "mujoco": true
+     },
+     "fast_robust_rate": 0.625,
+     "cad_feasible_rate": 1.0,
+     "cad_fail_given_fast_pass": 0.0,
+     "cad_failure_modes": {},
+     "cad_warnings": {
+      "envelope": 22
+     },
+     "n_driven": 15,
+     "mujoco_pass_rate": 1.0,
+     "mujoco_outcomes": {
+      "pass": 15
+     },
+     "survival_rate": 0.625,
+     "survival_estimated": true,
+     "n_drive_pending": 10,
+     "n_survivors": 15,
+     "mean_stage_s": {
+      "sim": 0.037,
+      "cad": 1.203,
+      "drive": 3.224,
+      "export": 0.074
+     }
+    }
+   }
+  }
+ },
+ "pooled": {
+  "cad_failure_modes": {
+   "random": {
+    "wheel_collision": 8,
+    "ground_contact": 11,
+    "mass_mismatch": 3,
+    "motion_collision": 3
+   },
+   "cvae_guided": {
+    "wheel_collision": 1
+   },
+   "cvae_guided+cad": {}
+  },
+  "arms": {
+   "random": {
+    "n": 120,
+    "fast_robust_rate": 0.075,
+    "cad_feasible_rate": 0.8417,
+    "cad_fail_given_fast_pass": 0.2222,
+    "n_driven": 7,
+    "mujoco_pass_rate": 0.7143,
+    "survival_rate": 0.0417,
+    "mean_stage_s": {
+     "sim": 0.023,
+     "cad": 0.639,
+     "drive": 2.282,
+     "export": 0.087
+    }
+   },
+   "cvae_guided": {
+    "n": 120,
+    "fast_robust_rate": 0.85,
+    "cad_feasible_rate": 0.9917,
+    "cad_fail_given_fast_pass": 0.0098,
+    "n_driven": 45,
+    "mujoco_pass_rate": 0.7555,
+    "survival_rate": 0.6095,
+    "mean_stage_s": {
+     "sim": 0.023,
+     "cad": 1.081,
+     "drive": 2.143,
+     "export": 0.076
+    }
+   },
+   "cvae_guided+cad": {
+    "n": 120,
+    "fast_robust_rate": 0.85,
+    "cad_feasible_rate": 1.0,
+    "cad_fail_given_fast_pass": 0.0,
+    "n_driven": 45,
+    "mujoco_pass_rate": 0.7555,
+    "survival_rate": 0.6139,
+    "mean_stage_s": {
+     "sim": 0.023,
+     "cad": 1.082,
+     "drive": 2.173,
+     "export": 0.072
+    }
+   }
+  },
+  "cad_filter": {
+   "checked": 121,
+   "pass_frac_before_filter": 0.9917,
+   "feasible_after_filter": 1.0,
+   "checks_per_accepted_design": 1.008
+  }
+ },
+ "learned_cad_classifier": {
+  "mars_jezero_real_v1": {
+   "n_test": 80,
+   "raw_feasible_rate": 0.8875,
+   "kept_frac": 0.9875,
+   "feasible_rate_after_filter": 0.8987,
+   "feasible_recall": 1.0,
+   "infeasible_rejected": 0.1111,
+   "n_train_failures": 11
+  },
+  "mars_steep_traverse_v1": {
+   "n_test": 80,
+   "raw_feasible_rate": 0.95,
+   "kept_frac": 0.9625,
+   "feasible_rate_after_filter": 0.961,
+   "feasible_recall": 0.9737,
+   "infeasible_rejected": 0.25,
+   "n_train_failures": 16
+  },
+  "lunar_south_pole_v1": {
+   "n_test": 80,
+   "raw_feasible_rate": 0.9125,
+   "kept_frac": 0.975,
+   "feasible_rate_after_filter": 0.9231,
+   "feasible_recall": 0.9863,
+   "infeasible_rejected": 0.1429,
+   "n_train_failures": 13
+  }
+ },
+ "wall_s": 697.6,
+ "run": "runs/20261221-140855-generative_cad-54d8e3e3"
+}

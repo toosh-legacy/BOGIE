@@ -266,6 +266,52 @@ on a hash-separated 15 % split of the training missions.
   missions are too few points for noise around them to teach the decoder what an 11th looks like. This
   is a negative result, kept in the code and the table.
 
+## From proposal to CAD to physics
+
+Code: `src/rover_sim/fidelity/design_pipeline.py` · `geometry.cad.feasibility` · CLI
+`rover-sim generate --cad [--cad-filter] [--mujoco] --out DIR` · script `scripts/ml/generative_cad_eval.py`
+· result `runs/summaries/generative_cad.{json,png}`.
+
+The cVAE's proposals used to stop at the fast simulator. Now each one can go through every tier:
+the fast simulator on 3 terrain seeds, an OpenCascade B-rep built from the same layout with
+go/no-go CAD checks, a MuJoCo drive of the CAD-built rover over the route's hardest 12 m window,
+and STEP/GLB export of the survivors. See `docs/learning/cad_physics.md` for what the CAD checks
+test.
+
+CAD verdicts also feed back into generation. `generate(..., accept=CadFeasibilityFilter())` walks
+the ranked pool and builds solids lazily, rejecting infeasible proposals and sampling more until it
+has `n` feasible designs. `LearnedCadFilter` is a cheap logistic screen on layout features
+(tyre-to-body gap, body height above the tyres, tyre spacing, RTG, suspension) fitted to CAD verdicts.
+
+Results on Jezero (real route), steep traverse and lunar south pole, 40 designs per arm and mission
+(`generative_cad.json`; MuJoCo drives capped at 15 per arm and mission, so for the cVAE arms the
+survival rate counts undriven eligible designs at the driven pass rate):
+
+| Arm (3 missions × 40 designs) | Fast sim: robust success | CAD feasible | Fast-sim successes failing CAD | MuJoCo pass (hardest 12 m window) | End-to-end survival |
+|---|---|---|---|---|---|
+| Random valid designs | 7.5% | 84.2% | 2 / 9 | 5 / 7 | 4.2% |
+| cVAE + surrogate ranking | 85.0% | 99.2% | 1 / 102 | 34 / 45 | 61.0% |
+| cVAE + surrogate ranking + CAD filter | 85.0% | 100% | 0 / 102 | 34 / 45 | 61.4% |
+
+![Generate, CAD, MuJoCo](../../runs/summaries/generative_cad.png)
+
+- **The cVAE already proposes buildable rovers.** 119 of its 120 guided proposals passed CAD, against
+  101 of 120 random valid designs. The one failure (steep traverse) had its body overlapping the
+  tyres, and the fast simulator had passed it on all three seeds.
+- **So the CAD filter costs little and changes little here:** 121 CAD checks for 120 accepted designs
+  (1.008 per design). It matters for sources that propose infeasible layouts more often (random,
+  GA mutation, novel parts).
+- **MuJoCo is the tier that bites.** 11 of 45 guided designs that passed both the fast simulator and
+  CAD failed the dynamic drive: 4 high-centred on Jezero's rockiest window, 7 tipped on the steep
+  traverse. All 15 lunar drives passed. This is the same fidelity gap the multi-fidelity loop targets.
+- **The learned CAD screen is weak.** Fitted leave-one-mission-out on 160 verdicts (11–16 failures),
+  it raised the feasible rate of what it kept by only 1 point (88.8→89.9%, 95.0→96.1%, 91.3→92.3%),
+  rejecting 11–25% of infeasible designs while keeping 97–100% of feasible ones. The failures depend
+  on part-level geometry (RTG mount height, steering actuators) that these 7 features do not see; the
+  exact check (~1 s) is the one to use.
+- **Cost per design:** fast sim 0.02 s (3 seeds), CAD build and checks 0.6–1.1 s, MuJoCo drive
+  2.1–2.3 s on average, export 0.08 s. The full study took 11.6 minutes.
+
 ## Check yourself
 
 1. Why does the VAE need the KL term at all? What happens to sampling from N(0, I) without it?
@@ -296,5 +342,7 @@ on a hash-separated 15 % split of the training missions.
 - **Novel wheels are interpolations.** The attribute head is a regression onto existing wheels, so
   new wheels sit inside the real-hardware envelope. They are new parameter combinations, not new
   physics. The surrogate scores them as their parent wheel.
+- **CAD-feasible is not buildable.** The CAD checks run on schematic solids placed by the layout. Passing
+  them means the layout can be drawn without parts colliding, not that a real rover would work.
 - **The simulator is the ceiling.** "Verified" means verified by this reduced-order simulator, not by
   hardware.

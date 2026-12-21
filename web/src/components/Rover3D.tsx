@@ -497,7 +497,7 @@ export default function Rover3D({ hash, geometry, terrain, distance, failX, prog
           if ((c as THREE.Mesh).isMesh) meshes.push(c as THREE.Mesh)
         })
         for (const m of meshes) {
-          m.material = new THREE.MeshLambertMaterial({ color: P.body })
+          m.material = new THREE.MeshLambertMaterial({ color: P.body, flatShading: true }) // compact GLBs carry no normals
           m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), new THREE.LineBasicMaterial({ color: P.ink })))
         }
         // sit it on the ground, centred

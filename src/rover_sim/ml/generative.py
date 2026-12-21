@@ -58,6 +58,7 @@ WHEEL_FIELDS = NUMERIC_FIELDS["wheel"]  # mass_kg, diameter_m, width_m, grip
 MODEL_ROOT = Path("runs/models/generative")
 
 Guidance = Callable[[list[Design], Mission], np.ndarray]
+Accept = Callable[[list[Design], Catalog], np.ndarray]  # -> bool per design (e.g. a CAD-feasibility filter)
 
 
 @dataclass(frozen=True)
@@ -649,46 +650,69 @@ def generate(
     verify_seeds: Sequence[int] = (0,),
     novel_parts: str | None = None,
     max_rounds: int = 6,
+    accept: Accept | None = None,
 ) -> GenerationResult:
-    """sample -> decode -> repair -> dedupe -> (guidance) -> simulate. Returns n verified designs (fewer only
-    if the model cannot produce n unique valid designs in `max_rounds` sampling rounds)."""
+    """sample -> decode -> repair -> dedupe -> (guidance) -> (accept filter) -> simulate.
+
+    Returns n verified designs (fewer only if the model cannot produce n unique valid, accepted
+    designs in ``max_rounds`` sampling rounds). ``accept`` is checked lazily in ranked order, so an
+    expensive filter (e.g. ``fidelity.design_pipeline.CadFeasibilityFilter``) runs on about
+    n / pass-rate designs; rejected designs trigger more sampling (reject and resample)."""
     cat = cat or gen.cat
     if cat.version != gen.cat.version:
         raise ValueError(f"generator catalog {gen.cat.version} != {cat.version}")
     rng = np.random.default_rng(seed)
-    want = n * (oversample if guidance is not None else 1)
+    mult = oversample if guidance is not None else 1
+    want = n * mult
     pool: dict[str, Design] = {}
     n_raw = n_valid = n_rep = 0
     new_parts: list = []
     work_cat = cat
-    for _ in range(max_rounds):
-        need = want - len(pool)
-        if need <= 0:
+    rounds = 0
+    gcache: dict[str, float] = {}
+    verdicts: dict[str, bool] = {}
+    while True:
+        while len(pool) < want and rounds < max_rounds:
+            rounds += 1
+            raw, attrs = gen.sample(mission, max(want - len(pool), 8), temperature, rng, success, quality)
+            if novel_parts == "wheel":
+                raw, parts, _ = novel_wheels(gen, raw, attrs, rng, temperature)
+                new_parts += parts
+                work_cat = cat.with_parts(list({p.id: p for p in new_parts}.values()), "gen")
+            elif novel_parts:
+                raise ValueError(f"novel_parts supports only 'wheel', got {novel_parts!r}")
+            for d in raw:
+                n_raw += 1
+                ok = not check_compatibility(resolve(work_cat, d.parts), mission, d.array_tilt_deg)
+                n_valid += ok
+                if not ok:
+                    d, _ = repair(d, work_cat, mission, rng)
+                    n_rep += 1
+                pool.setdefault(d.hash, d)
+        ranked = list(pool.values())
+        parent = {p.id: p.parents[0] for p in new_parts}
+        if guidance is not None and ranked:
+            todo = [d for d in ranked if d.hash not in gcache]
+            if todo:
+                g = np.asarray(guidance([gen_known(gen, d, parent) for d in todo], mission), dtype=float)
+                gcache.update({d.hash: float(v) for d, v in zip(todo, g)})
+            order = np.argsort(-np.array([gcache[d.hash] for d in ranked]), kind="stable")
+            ranked = [ranked[i] for i in order]
+        if accept is None:
+            cands = ranked[:n]
             break
-        raw, attrs = gen.sample(mission, max(need, 8), temperature, rng, success, quality)
-        if novel_parts == "wheel":
-            raw, parts, _ = novel_wheels(gen, raw, attrs, rng, temperature)
-            new_parts += parts
-            work_cat = cat.with_parts(list({p.id: p for p in new_parts}.values()), "gen")
-        elif novel_parts:
-            raise ValueError(f"novel_parts supports only 'wheel', got {novel_parts!r}")
-        for d in raw:
-            n_raw += 1
-            ok = not check_compatibility(resolve(work_cat, d.parts), mission, d.array_tilt_deg)
-            n_valid += ok
-            if not ok:
-                d, _ = repair(d, work_cat, mission, rng)
-                n_rep += 1
-            pool.setdefault(d.hash, d)
-    cands = list(pool.values())
-    parent = {p.id: p.parents[0] for p in new_parts}
-    gscores = None
-    if guidance is not None and cands:
-        g = np.asarray(guidance([gen_known(gen, d, parent) for d in cands], mission), dtype=float)
-        order = np.argsort(-g, kind="stable")[:n]
-        cands, gscores = [cands[i] for i in order], g[order]
-    else:
-        cands = cands[:n]
+        cands = []
+        for d in ranked:
+            if d.hash not in verdicts:
+                verdicts[d.hash] = bool(np.asarray(accept([d], work_cat))[0])
+            if verdicts[d.hash]:
+                cands.append(d)
+                if len(cands) == n:
+                    break
+        if len(cands) >= n or rounds >= max_rounds:
+            break
+        want = len(pool) + 2 * (n - len(cands)) * mult
+    gscores = np.array([gcache[d.hash] for d in cands]) if guidance is not None else None
     used = {d.parts["wheel"] for d in cands}
     new_parts = [p for p in {p.id: p for p in new_parts}.values() if p.id in used]
     if novel_parts:
@@ -705,6 +729,13 @@ def generate(
         novel_parts=novel_parts,
         n_new_parts=len(new_parts),
     )
+    if accept is not None:
+        n_chk = len(verdicts)
+        m.update(
+            accept_checked=n_chk,
+            accept_rejected=n_chk - sum(verdicts.values()),
+            accept_pass_frac=sum(verdicts.values()) / max(n_chk, 1),
+        )
     if len(cands):
         m["nn_train_hamming_mean"] = float(
             nearest_train_hamming(

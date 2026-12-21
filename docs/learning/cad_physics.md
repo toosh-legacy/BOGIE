@@ -146,11 +146,59 @@ sample: the effect is real but modest, and it shows up only on missions whose ha
 grade and cross slope.
 
 
+## Generated designs through CAD and MuJoCo (`fidelity/design_pipeline.py`)
+
+Until now only the seven flown rovers became CAD models. `run_pipeline` now builds the B-rep of any
+design (including the cVAE's), checks it, drives it and exports it:
+
+```
+generate (cVAE) ──► fast sim, 3 seeds ──► build_rover_solid + feasibility ──► drive_route (hardest window) ──► STEP + GLB
+                         robust?                 CAD go / no-go                  pass / stall / high-centre / tip
+```
+
+`geometry.cad.feasibility` is the CAD go/no-go. Each check catches something the fast simulator's
+lumped parameters cannot see, and all seven flown-rover reconstructions pass every check:
+
+| Failure | Test | Why the fast sim misses it |
+|---|---|---|
+| `wheel_collision` | a wheel overlaps any other solid, or two tyres are < 5 mm apart | wheels are a radius and a count, not solids |
+| `motion_collision` | solids on different articulated bodies overlap (e.g. a steering actuator inside the chassis), apart from links meeting at pivots | there are no bodies |
+| `ground_contact` | a non-wheel solid within 5 mm of flat ground at rest (low RTG, drooping arm) | only body clearance is modelled |
+| `articulation` | swinging a rocker (with its bogie) or a bogie by ±5° drives a wheel into the chassis or a neighbour | no suspension kinematics; MuJoCo's rover parts do not self-collide either |
+| `mass_mismatch` | CAD CoM more than 5% of the wheelbase from the layout CoM, or mass off by > 2% | the stability model would be using wrong numbers |
+
+The articulation threshold is low because the CAD is schematic: the Sojourner reconstruction's body
+overhangs its wheels by 2 cm and collides at 10°. The report also gives the free swing (5, 10 or 20°)
+and warns, without failing, when the CAD bounding box differs from the layout's by > 10% (usually a
+navigation camera drawn above the mast head).
+
+Results (`scripts/ml/generative_cad_eval.py`, `generative_cad.json`; 3 missions × 40 designs per arm):
+
+| Arm (3 missions × 40 designs) | Fast sim: robust success | CAD feasible | Fast-sim successes failing CAD | MuJoCo pass (hardest 12 m window) | End-to-end survival |
+|---|---|---|---|---|---|
+| Random valid designs | 7.5% | 84.2% | 2 / 9 | 5 / 7 | 4.2% |
+| cVAE + surrogate ranking | 85.0% | 99.2% | 1 / 102 | 34 / 45 | 61.0% |
+| cVAE + surrogate ranking + CAD filter | 85.0% | 100% | 0 / 102 | 34 / 45 | 61.4% |
+
+Failure modes among the 19 random designs that failed CAD (a design can fail several): ground
+contact 11, wheel collision 8, motion collision 3, mass mismatch 3. Two of the nine random designs
+that passed the fast simulator on every seed failed CAD, both because the chassis box overlapped the tyres (one also had steering actuators inside the chassis). The guided cVAE produced one CAD failure in 120 (a body–tyre overlap on the steep traverse).
+
+The web viewer gets the same treatment: `scripts/web/export_web.py` builds each mission's 12 generated
+designs as solids, writes a compact GLB (one mesh per part, no normals, ~40 kB per rover;
+6.8 MB for 168 rovers), stores the CAD verdict and drives up to 3 per mission in MuJoCo. In the
+last export 155 of 168 (unguided) generated designs passed CAD and 40 of 42 drives passed.
+
 ## Limits and next steps
 
 - Sections are 12 m; whole-route MuJoCo drives (km) would take hours per design.
 - Rock shapes are ellipsoids; lateral rock positions are seeded unless the terrain provides them.
 - A deformable-terrain engine (e.g. Project Chrono SCM, or a Bekker contact model inside MuJoCo via
   a plugin) would close the soil gap; the drag/μ mapping is the cheap stand-in.
+- CAD feasibility is judged on schematic solids (boxes, cylinders, bars); interference between payload
+  parts rigidly mounted on the same body (mast through a solar array, arm stowed against the chassis)
+  is ignored as a drawing simplification. A detailed CAD of each part would make the checks binding.
+- Generated designs are driven on one window of one terrain seed; failures there are real, passes are
+  not a whole-route guarantee.
 - The fidelity-correction model has very few labels per run (≤ 8); it is a re-ranking prior, not a
   classifier to trust on its own.

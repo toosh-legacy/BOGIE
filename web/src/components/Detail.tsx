@@ -95,6 +95,36 @@ export function Detail({ entry, bundle: data, onClose }: { entry: GalleryEntry; 
           )}
         </div>
       </div>
+      {(entry.cad || entry.mujoco) && (
+        <section>
+          <h3>Higher-fidelity checks</h3>
+          <dl className="margins">
+            {entry.cad && (
+              <div className={entry.cad.passed ? '' : 'bad'}>
+                <dt>CAD checks</dt>
+                <dd>
+                  {entry.cad.passed
+                    ? 'pass'
+                    : `fail (${Object.entries(entry.cad.failures).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join('; ')})`}
+                </dd>
+              </div>
+            )}
+            {entry.mujoco && (
+              <div className={entry.mujoco.passed ? '' : 'bad'}>
+                <dt>MuJoCo drive</dt>
+                <dd>
+                  {entry.mujoco.distance_m.toFixed(1)} / {entry.mujoco.section_m.toFixed(0)} m,{' '}
+                  {{ pass: 'pass', stall: 'stuck', high_centre: 'stuck (high-centred)', tip: 'tipped' }[entry.mujoco.outcome]}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <p className="fine">
+            CAD: OpenCascade solids checked for wheel and moving-part collisions, ground contact, suspension swing and mass
+            properties. MuJoCo: the CAD-built rover driven over the hardest window of the route.
+          </p>
+        </section>
+      )}
       <section>
         <h3>Battery over the mission</h3>
         <SocChart trace={entry.soc_trace} mission={data.mission} />

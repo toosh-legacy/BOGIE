@@ -9,7 +9,9 @@ Each member is a small MLP with three heads:
 Members train on bootstrap resamples from different seeds; their disagreement
 (std of the score head) is the uncertainty estimate. It is a heuristic, not a
 calibrated posterior: `evaluate` reports how often truth falls inside 2 sigma
-so the README can say how far to trust it.
+so the README can say how far to trust it. `Ensemble.calibrate` fits conformal
+intervals + temperature-scaled modes on a held-out split (`calibration.py`);
+after that `predict(...).interval(alpha)` has a coverage guarantee.
 
 A surrogate is trusted only where the simulator backs it up (Phase 4 Run B).
 """
@@ -91,9 +93,25 @@ class Prediction:
     margins_mean: np.ndarray
     mode_probs: np.ndarray
     member_scores: np.ndarray  # (members, n)
+    mode_probs_raw: np.ndarray | None = None  # pre-temperature-scaling probs (set by a Calibrator)
+    calibrator: object | None = None  # calibration.Calibrator; None = uncalibrated
+    groups: np.ndarray | None = None  # per-row group labels for Mondrian conformal (e.g. mission ids)
 
     def ucb(self, k: float) -> np.ndarray:
         return self.score_mean + k * self.score_std
+
+    def interval(self, alpha: float = 0.05) -> tuple[np.ndarray, np.ndarray]:
+        """(lo, hi) score interval at miscoverage `alpha`: conformal if calibrated, else Gaussian mean +/- z sigma."""
+        if self.calibrator is not None and getattr(self.calibrator, "conformal", None) is not None:
+            return self.calibrator.interval(self.score_mean, self.score_std, alpha, self.groups)
+        from .calibration import _z
+
+        z = _z(alpha)
+        return np.clip(self.score_mean - z * self.score_std, 0, 1), np.clip(self.score_mean + z * self.score_std, 0, 1)
+
+    def lower(self, alpha: float = 0.1) -> np.ndarray:
+        """Pessimistic score bound used by acquisition / guidance."""
+        return self.interval(alpha)[0]
 
 
 class Ensemble:
@@ -102,6 +120,7 @@ class Ensemble:
         self.cfg = cfg
         self.d_in = d_in
         self.n_train = n_train
+        self.calibrator = None  # calibration.Calibrator, set by `calibrate`
 
     # ------------------------------------------------------------------ training
     @classmethod
@@ -139,16 +158,66 @@ class Ensemble:
             models.append(m)
         return cls(models, cfg, X.shape[1], n)
 
+    def finetune(self, data: Dataset, epochs: int = 30, lr: float = 5e-4, replay: Dataset | None = None,
+                 replay_frac: float = 0.5, steps_per_epoch: int = 5, seed: int = 0) -> "Ensemble":
+        """Few-shot adaptation: a copy of every member trained further on `data` (e.g. N sims from a new
+        mission), each batch mixing `replay_frac` rows of `replay` (old training data). Drops any calibrator:
+        conformal quantiles fitted before adaptation no longer apply."""
+        import copy
+
+        cfg = self.cfg
+        dev = next(self.models[0].parameters()).device
+        sets = [(data, 1 - replay_frac if replay is not None else 1.0)] + ([(replay, replay_frac)] if replay is not None else [])
+        T = [(torch.tensor(d.X, dtype=torch.float32, device=dev), torch.tensor(d.score, dtype=torch.float32, device=dev),
+              torch.tensor(d.margins, dtype=torch.float32, device=dev), torch.tensor(d.mode, dtype=torch.long, device=dev), f)
+             for d, f in sets]
+        models = []
+        for k, m0 in enumerate(self.models):
+            rng = np.random.default_rng(seed * 1000 + k + 77)
+            torch.manual_seed(seed * 1000 + k + 77)
+            m = copy.deepcopy(m0)
+            opt = torch.optim.Adam(m.parameters(), lr=lr, weight_decay=cfg.weight_decay)
+            m.train()
+            for _ in range(epochs * steps_per_epoch):
+                parts = []
+                for *tt, f in T:
+                    ix = torch.from_numpy(rng.integers(0, len(tt[0]), max(1, int(round(f * cfg.batch))))).to(dev)
+                    parts.append(tuple(t[ix] for t in tt))
+                X, ys, ym, yc = (torch.cat([p[i] for p in parts]) for i in range(4))
+                ps, pm, pc = m(X)
+                loss = (cfg.w_score * nn.functional.mse_loss(ps, ys) + cfg.w_margins * nn.functional.mse_loss(pm, ym)
+                        + cfg.w_mode * nn.functional.cross_entropy(pc, yc))
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+            m.eval()
+            models.append(m)
+        return Ensemble(models, cfg, self.d_in, self.n_train + len(data))
+
     # ------------------------------------------------------------------ inference
     @torch.no_grad()
-    def predict(self, X: np.ndarray) -> Prediction:
+    def predict(self, X: np.ndarray, groups=None) -> Prediction:
         dev = next(self.models[0].parameters()).device
         x = torch.tensor(np.asarray(X), dtype=torch.float32).to(dev)
         outs = [m(x) for m in self.models]
         s = torch.stack([o[0] for o in outs]).cpu().numpy().astype(np.float64)
         mg = torch.stack([o[1] for o in outs]).cpu().numpy().mean(0)
         pr = torch.stack([torch.softmax(o[2], -1) for o in outs]).cpu().numpy().mean(0)
-        return Prediction(s.mean(0), s.std(0), mg, pr, s)
+        p = Prediction(s.mean(0), s.std(0), mg, pr, s)
+        return self.calibrator.apply(p, groups) if self.calibrator is not None else p
+
+    # ------------------------------------------------------------------ calibration
+    def calibrate(self, X: np.ndarray, y_score: np.ndarray, y_mode: np.ndarray | None = None,
+                  kind: str = "normalized", groups=None) -> "Ensemble":
+        """Fit conformal intervals (+ mode temperature) on rows NOT used for training (e.g. a hash split)."""
+        from .calibration import Calibrator
+
+        self.calibrator = None
+        self.calibrator = Calibrator.fit(self.predict(X), y_score, y_mode, kind, groups)
+        return self
+
+    def interval(self, X: np.ndarray, alpha: float = 0.05, groups=None) -> tuple[np.ndarray, np.ndarray]:
+        return self.predict(X, groups).interval(alpha)
 
     # ------------------------------------------------------------------ versioning
     @property
@@ -168,6 +237,8 @@ class Ensemble:
             json.dumps({"config": _hash_cfg(self.cfg), "d_in": self.d_in, "n_train": self.n_train, "version": self.version}, indent=2),
             encoding="utf-8",
         )
+        if self.calibrator is not None:
+            self.calibrator.save(p / "calibration.json")
         return p
 
     @classmethod
@@ -184,7 +255,12 @@ class Ensemble:
             m.to(dev)
             m.eval()
             models.append(m)
-        return cls(models, cfg, meta["d_in"], meta["n_train"])
+        ens = cls(models, cfg, meta["d_in"], meta["n_train"])
+        if (p / "calibration.json").exists():
+            from .calibration import Calibrator
+
+            ens.calibrator = Calibrator.load(p / "calibration.json")
+        return ens
 
 
 def evaluate(ens: Ensemble, test: Dataset, baseline_mean: float, cat=None, mission=None) -> dict:

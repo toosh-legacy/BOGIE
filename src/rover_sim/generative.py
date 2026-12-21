@@ -18,6 +18,15 @@ Rows are resampled each epoch with weights that favour robust successes.
 -> dedupe -> optional guidance (e.g. surrogate mean - k*sigma) -> ALWAYS simulate. A proposal is
 only trusted where the simulator backs it up.
 
+`latent_search()` instead *optimises* z for a mission: a cross-entropy-method / diagonal-CMA search
+in latent space whose fitness is the surrogate's (conformally calibrated) lower bound of the decoded,
+repaired design, with a weak N(0, I) prior penalty; the top designs found are then simulated.
+
+Unseen missions: `CVAEConfig.mf_noise` / `mf_dropout` augment the mission features during training
+(Gaussian jitter; whole-vector dropout to zeros) so the decoder does not memorise the 10 training
+missions, and `DesignGenerator.finetune()` adapts a trained model on N simulated designs from the
+new mission (few-shot), replaying training rows so it does not forget.
+
 Device: trains on `rover_sim.device.torch_device()`; only Linear / ReLU / LayerNorm / log-softmax are
 used, and all random sampling (eps, z, categorical draws) happens on CPU with numpy/torch CPU.
 """
@@ -67,6 +76,21 @@ class CVAEConfig:
     w_quality: float = 3.0
     seed: int = 0
     device: str | None = None
+    mf_noise: float = 0.0  # std of Gaussian jitter on (scaled) mission features during training
+    mf_dropout: float = 0.0  # probability of zeroing a row's whole mission-feature vector during training
+
+
+# fields added after the first saved models: left out of the version hash while at their default,
+# so existing checkpoints keep their ids
+_NEW_CFG_DEFAULTS = {"mf_noise": 0.0, "mf_dropout": 0.0}
+
+
+def _cfg_id(cfg: CVAEConfig) -> dict:
+    d = {**asdict(cfg), "device": None}
+    for k, v in _NEW_CFG_DEFAULTS.items():
+        if d.get(k) == v:
+            d.pop(k)
+    return d
 
 
 def _device(cfg: CVAEConfig):
@@ -162,6 +186,54 @@ class CVAE(nn.Module):
         return self.slot_head(h), torch.sigmoid(self.knob_head(h)), torch.sigmoid(self.attr_head(h))
 
 
+def _train(model, T: dict, p: np.ndarray, sizes, cfg: CVAEConfig, epochs: int, lr: float, kl_warmup: float,
+           rng: np.random.Generator, dev, log: "TrainLog", verbose: bool = False, steps_per_epoch: int | None = None) -> None:
+    """Negative-ELBO training loop shared by `fit` and `finetune` (rows drawn with probabilities `p`)."""
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    n = len(T["x"])
+    spe = steps_per_epoch or max(1, n // cfg.batch)
+    batch = cfg.batch
+    warm = max(1, int(kl_warmup * epochs * spe))
+    step = 0
+    model.train()
+    for ep in range(epochs):
+        order = rng.choice(n, size=spe * batch, p=p)  # weighted resampling, on CPU
+        s_loss = s_rec = s_kl = 0.0
+        for b in range(spe):
+            sel = order[b * batch : (b + 1) * batch]
+            bi = torch.from_numpy(sel).to(dev)
+            xb, cb = T["x"][bi], T["c"][bi]
+            if cfg.mf_noise > 0 or cfg.mf_dropout > 0:  # mission-feature augmentation (CPU RNG -> device)
+                mf = cb[:, :N_MF] + torch.from_numpy(rng.normal(0, cfg.mf_noise, (len(sel), N_MF)).astype(np.float32)).to(dev)
+                keep = torch.from_numpy((rng.random(len(sel)) >= cfg.mf_dropout).astype(np.float32)[:, None]).to(dev)
+                cb = torch.cat([mf * keep, cb[:, N_MF:]], -1)
+            mu, lv = model.encode(xb, cb)
+            eps = torch.randn(mu.shape).to(dev)  # CPU RNG -> device
+            z = mu + torch.exp(0.5 * lv) * eps
+            logits, kh, ah = model.decode(z, cb)
+            rec = (
+                _slot_ce(logits, T["idx"][bi], sizes)
+                + cfg.w_knobs * ((kh - T["kn"][bi]) ** 2).sum(-1)
+                + cfg.w_attr * ((ah - T["attr"][bi]) ** 2).sum(-1)
+            ).mean()
+            kl_dim = 0.5 * (mu**2 + lv.exp() - 1 - lv).mean(0)
+            kl = torch.clamp(kl_dim, min=cfg.free_bits).sum()
+            beta = cfg.beta * min(1.0, step / warm)
+            loss = rec + beta * kl
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            step += 1
+            s_loss += float(loss.detach().cpu())
+            s_rec += float(rec.detach().cpu())
+            s_kl += float(kl_dim.sum().detach().cpu())
+        log.loss.append(s_loss / spe)
+        log.recon.append(s_rec / spe)
+        log.kl.append(s_kl / spe)
+        if verbose:
+            print(f"  epoch {ep + 1}/{epochs} loss {log.loss[-1]:.3f} recon {log.recon[-1]:.3f} kl {log.kl[-1]:.3f}", flush=True)
+
+
 def _slot_ce(logits, target, sizes) -> torch.Tensor:
     loss, off = 0.0, 0
     for j, n in enumerate(sizes):
@@ -181,6 +253,7 @@ class TrainLog:
     seconds: float = 0.0
     n_rows: int = 0
     missions: list[str] = field(default_factory=list)
+    finetune: dict = field(default_factory=dict)  # set by DesignGenerator.finetune
 
 
 class DesignGenerator:
@@ -210,67 +283,71 @@ class DesignGenerator:
         return sf, q
 
     @classmethod
-    def fit(cls, ds: Dataset, cat: Catalog, cfg: CVAEConfig = CVAEConfig(), verbose: bool = False) -> "DesignGenerator":
-        t0 = time.time()
-        enc = DesignEncoder(cat)
-        dev = _device(cfg)
-        torch.manual_seed(cfg.seed)
-        rng = np.random.default_rng(cfg.seed)
+    def _arrays(cls, ds: Dataset, cat: Catalog, enc: DesignEncoder, cfg: CVAEConfig) -> tuple[dict, np.ndarray]:
+        """Training tensors (x, c, kn, attr, idx) and per-row sampling weights for a dataset."""
         idx = part_indices(ds.designs, enc)
         kn = ds.X[:, enc.knob_slice].astype(np.float32)
         x = np.asarray(ds.X[:, : enc.dim], dtype=np.float32)
         mf = np.asarray(ds.X[:, enc.dim : enc.dim + N_MF], dtype=np.float32)
         sf, q = cls.outcome(ds)
         c = np.hstack([mf, sf[:, None], q[:, None]]).astype(np.float32)
-        wattr = WheelAttr(cat)
-        attr = wattr.table[idx[:, SLOTS.index("wheel")]].astype(np.float32)
+        attr = WheelAttr(cat).table[idx[:, SLOTS.index("wheel")]].astype(np.float32)
         w = 1.0 + cfg.w_success * sf + cfg.w_quality * q * sf
+        return dict(x=x, c=c, kn=kn, attr=attr, idx=idx), w
+
+    def finetune(self, ds: Dataset, epochs: int = 40, lr: float = 5e-4, replay: Dataset | None = None,
+                 replay_frac: float = 0.5, steps_per_epoch: int = 10, seed: int = 0) -> "DesignGenerator":
+        """Few-shot adaptation: continue training a copy on `ds` (e.g. N simulated designs from a new mission).
+
+        `ds` needs the same X layout as the corpus (one-hot | knobs | mission features); quality is ranked
+        within `ds`. Each batch draws `replay_frac` of its rows from `replay` (training rows) so the decoder
+        keeps its general knowledge. KL weight is at full beta from the first step (no warm-up)."""
+        import copy
+
+        cfg = self.cfg
+        dev = _device(cfg)
+        torch.manual_seed(cfg.seed + 7919 + seed)
+        rng = np.random.default_rng(cfg.seed + 7919 + seed)
+        A, w = self._arrays(ds, self.cat, self.enc, cfg)
+        p = w / w.sum()
+        if replay is not None and replay_frac > 0:
+            B, wb = self._arrays(replay, self.cat, self.enc, cfg)
+            A = {k: np.concatenate([A[k], B[k]]) for k in A}
+            p = np.concatenate([(1 - replay_frac) * p, replay_frac * wb / wb.sum()])
+        model = copy.deepcopy(self.model).to(dev)
+        T = {k: torch.tensor(v).to(dev) for k, v in A.items()}
+        mids = ds.meta.get("mission_ids")
+        new_m = sorted(set(np.asarray(mids).tolist())) if mids is not None else [str(ds.meta.get("mission", "?"))]
+        ft = {"n": len(ds), "missions": new_m, "epochs": epochs, "lr": lr, "replay_frac": replay_frac if replay is not None else 0.0,
+              "steps_per_epoch": steps_per_epoch, "seed": seed}
+        log = TrainLog(n_rows=self.log.n_rows, missions=self.log.missions, finetune=ft)
+        t0 = time.time()
+        _train(model, T, p, self.model.slot_sizes, cfg, epochs, lr, 0.0, rng, dev, log, steps_per_epoch=steps_per_epoch)
+        model.eval()
+        model.cpu()
+        log.active_units, log.seconds = self.log.active_units, time.time() - t0
+        new_idx = part_indices(ds.designs, self.enc)
+        return DesignGenerator(self.cat, model, cfg, np.concatenate([self.train_idx, new_idx]), log)
+
+    @classmethod
+    def fit(cls, ds: Dataset, cat: Catalog, cfg: CVAEConfig = CVAEConfig(), verbose: bool = False) -> "DesignGenerator":
+        t0 = time.time()
+        enc = DesignEncoder(cat)
+        dev = _device(cfg)
+        torch.manual_seed(cfg.seed)
+        rng = np.random.default_rng(cfg.seed)
+        A, w = cls._arrays(ds, cat, enc, cfg)
+        idx, c = A["idx"], A["c"]
         p = w / w.sum()
 
         sizes = [len(enc.slot_ids[s]) for s in SLOTS]
         model = CVAE(sizes, len(KNOBS), c.shape[1], cfg).to(dev)
-        opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
-        T = {k: torch.tensor(v).to(dev) for k, v in dict(x=x, c=c, kn=kn, attr=attr, idx=idx).items()}
-        n = len(x)
-        steps_per_epoch = max(1, n // cfg.batch)
-        total = cfg.epochs * steps_per_epoch
-        warm = max(1, int(cfg.kl_warmup * total))
+        T = {k: torch.tensor(v).to(dev) for k, v in A.items()}
+        n = len(idx)
         mids = ds.meta.get("mission_ids")
         missions = sorted(set(np.asarray(mids).tolist())) if mids is not None else [str(ds.meta.get("mission", "?"))]
         log = TrainLog(n_rows=n, missions=missions)
-        step = 0
-        model.train()
-        for ep in range(cfg.epochs):
-            order = rng.choice(n, size=steps_per_epoch * cfg.batch, p=p)  # weighted resampling, on CPU
-            s_loss = s_rec = s_kl = 0.0
-            for b in range(steps_per_epoch):
-                bi = torch.from_numpy(order[b * cfg.batch : (b + 1) * cfg.batch]).to(dev)
-                xb, cb = T["x"][bi], T["c"][bi]
-                mu, lv = model.encode(xb, cb)
-                eps = torch.randn(mu.shape).to(dev)  # CPU RNG -> device
-                z = mu + torch.exp(0.5 * lv) * eps
-                logits, kh, ah = model.decode(z, cb)
-                rec = (
-                    _slot_ce(logits, T["idx"][bi], sizes)
-                    + cfg.w_knobs * ((kh - T["kn"][bi]) ** 2).sum(-1)
-                    + cfg.w_attr * ((ah - T["attr"][bi]) ** 2).sum(-1)
-                ).mean()
-                kl_dim = 0.5 * (mu**2 + lv.exp() - 1 - lv).mean(0)
-                kl = torch.clamp(kl_dim, min=cfg.free_bits).sum()
-                beta = cfg.beta * min(1.0, step / warm)
-                loss = rec + beta * kl
-                opt.zero_grad()
-                loss.backward()
-                opt.step()
-                step += 1
-                s_loss += float(loss.detach().cpu())
-                s_rec += float(rec.detach().cpu())
-                s_kl += float(kl_dim.sum().detach().cpu())
-            log.loss.append(s_loss / steps_per_epoch)
-            log.recon.append(s_rec / steps_per_epoch)
-            log.kl.append(s_kl / steps_per_epoch)
-            if verbose:
-                print(f"  epoch {ep + 1}/{cfg.epochs} loss {log.loss[-1]:.3f} recon {log.recon[-1]:.3f} kl {log.kl[-1]:.3f}", flush=True)
+        _train(model, T, p, sizes, cfg, cfg.epochs, cfg.lr, cfg.kl_warmup, rng, dev, log, verbose)
         model.eval()
         # active units: latent dims whose posterior mean varies across data (Burda et al. 2016)
         with torch.no_grad():
@@ -330,8 +407,10 @@ class DesignGenerator:
     # ------------------------------------------------------------------ persistence
     @property
     def version(self) -> str:
-        h = hashlib.sha256(json.dumps({**asdict(self.cfg), "device": None, "catalog": self.cat.version, "missions": self.log.missions}, sort_keys=True).encode())
+        h = hashlib.sha256(json.dumps({**_cfg_id(self.cfg), "catalog": self.cat.version, "missions": self.log.missions}, sort_keys=True).encode())
         h.update(str(self.log.n_rows).encode())
+        if self.log.finetune:
+            h.update(json.dumps(self.log.finetune, sort_keys=True).encode())
         return h.hexdigest()[:12]
 
     def save(self, root: Path | str = MODEL_ROOT) -> Path:
@@ -339,7 +418,7 @@ class DesignGenerator:
         p.mkdir(parents=True, exist_ok=True)
         torch.save(self.model.state_dict(), p / "cvae.pt")
         np.save(p / "train_idx.npy", self.train_idx.astype(np.int16))
-        cfg = {**asdict(self.cfg), "device": None}
+        cfg = _cfg_id(self.cfg)
         meta = {"config": cfg, "catalog_version": self.cat.version, "version": self.version, "slot_sizes": self.model.slot_sizes,
                 "train": asdict(self.log)}
         (p / "model.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -361,16 +440,19 @@ class DesignGenerator:
 
 # ----------------------------------------------------------------------------- guidance
 class SurrogateGuidance:
-    """Rank candidates by the surrogate ensemble's pessimistic score: mean - k * std."""
+    """Rank candidates by the surrogate ensemble's pessimistic score: mean - k * std, or, with `alpha`
+    and a calibrated ensemble (`Ensemble.calibrate`), the conformal lower bound at miscoverage `alpha`."""
 
-    def __init__(self, ens, cat: Catalog, k: float = 1.0):
-        self.ens, self.enc, self.k = ens, DesignEncoder(cat), k
+    def __init__(self, ens, cat: Catalog, k: float = 1.0, alpha: float | None = None):
+        self.ens, self.enc, self.k, self.alpha = ens, DesignEncoder(cat), k, alpha
 
     def __call__(self, designs: list[Design], mission: Mission) -> np.ndarray:
         if len(designs) == 0:
             return np.zeros(0)
         # novel parts are not in the surrogate's one-hot vocabulary: map them to their nearest real part
         p = self.ens.predict(encode_inputs([self._known(d) for d in designs], self.enc, mission))
+        if self.alpha is not None and p.calibrator is not None:
+            return p.lower(self.alpha)
         return p.score_mean - self.k * p.score_std
 
     def _known(self, d: Design) -> Design:
@@ -523,6 +605,84 @@ def generate(
     if len(cands):
         m["nn_train_hamming_mean"] = float(nearest_train_hamming(part_indices([gen_known(gen, d, parent) for d in cands], gen.enc), gen.train_idx).mean())
     return GenerationResult(cands, work_cat, n_raw, m["raw_valid_frac"], m["repaired_frac"], m["unique_frac"], scores, succ, modes, m, gscores, new_parts)
+
+
+def latent_search(
+    gen: DesignGenerator,
+    mission: Mission,
+    guidance: Guidance,
+    n: int,
+    cat: Catalog | None = None,
+    pop: int = 128,
+    iters: int = 8,
+    restarts: int = 8,
+    elite_frac: float = 0.2,
+    prior_weight: float = 0.02,
+    min_sigma: float = 0.05,
+    per_combo: int = 2,
+    seed: int = 0,
+    success: float = 1.0,
+    quality: float = 0.9,
+    verify_seeds: Sequence[int] = (0,),
+) -> GenerationResult:
+    """Optimise z for `mission`: cross-entropy method (diagonal-Gaussian CMA-lite) in latent space.
+
+    fitness(z) = guidance(repair(decode_argmax(z, c))) - prior_weight * mean(z**2)
+
+    `guidance` is typically `SurrogateGuidance(ens, cat, alpha=0.1)` = the conformal lower bound; the prior
+    term keeps the search where the decoder has seen data. `restarts` independent searches start from
+    different points; every evaluated design goes into an archive and the best `n` (at most `per_combo`
+    per part combination, relaxed if that leaves fewer than n) are then simulated on `verify_seeds`.
+    Simulator calls = n * len(verify_seeds); surrogate calls = restarts * iters * pop."""
+    cat = cat or gen.cat
+    rng = np.random.default_rng(seed)
+    L = gen.cfg.latent
+    k = max(2, int(elite_frac * pop))
+    archive: dict[str, tuple[Design, float]] = {}
+    n_eval = n_valid = 0
+    for _ in range(restarts):
+        m, s = rng.standard_normal(L) * 0.5, np.ones(L)
+        for _ in range(iters):
+            Z = m + s * rng.standard_normal((pop, L))
+            raw, _ = gen.sample(mission, pop, temperature=0.0, rng=rng, success=success, quality=quality, z=Z)
+            ds = []
+            for d in raw:
+                ok = not check_compatibility(resolve(cat, d.parts), mission, d.array_tilt_deg)
+                n_valid += ok
+                ds.append(d if ok else repair(d, cat, mission, rng)[0])
+            n_eval += len(ds)
+            g = np.asarray(guidance(ds, mission), dtype=float)
+            for d, gi in zip(ds, g):
+                if d.hash not in archive or archive[d.hash][1] < gi:
+                    archive[d.hash] = (d, float(gi))
+            f = g - prior_weight * (Z**2).mean(1)
+            el = np.argsort(-f, kind="stable")[:k]
+            m = 0.3 * m + 0.7 * Z[el].mean(0)
+            s = np.maximum(0.3 * s + 0.7 * Z[el].std(0), min_sigma)
+    ranked = sorted(archive.values(), key=lambda t: -t[1])
+    cands, gs, per = [], [], {}
+    for d, gi in ranked:
+        ck = combo_key(d)
+        if per.get(ck, 0) < per_combo:
+            per[ck] = per.get(ck, 0) + 1
+            cands.append(d), gs.append(gi)
+        if len(cands) == n:
+            break
+    if len(cands) < n:  # not enough distinct combos: fill with the next best
+        chosen = {d.hash for d in cands}
+        for d, gi in ranked:
+            if len(cands) == n:
+                break
+            if d.hash not in chosen:
+                cands.append(d), gs.append(gi)
+    scores, succ, modes = verify(cands, mission, cat, verify_seeds)
+    met = design_metrics(cands, scores, succ, gen.train_combos)
+    met.update(raw_valid_frac=n_valid / max(n_eval, 1), n_surrogate_evals=n_eval, archive=len(archive), latent_search=True,
+               guided=True, temperature=0.0)
+    if cands:
+        met["nn_train_hamming_mean"] = float(nearest_train_hamming(part_indices(cands, gen.enc), gen.train_idx).mean())
+    return GenerationResult(cands, cat, n_eval, met["raw_valid_frac"], 1 - met["raw_valid_frac"], len(archive) / max(n_eval, 1),
+                            scores, succ, modes, met, np.array(gs))
 
 
 def gen_known(gen: DesignGenerator, d: Design, parent: dict[str, str] | None = None) -> Design:

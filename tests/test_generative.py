@@ -95,7 +95,7 @@ def test_diversity_novelty_helpers(setup):
     assert G.diversity([a, b]) == 1.0
     assert G.novelty([a, b], {G.combo_key(a)}) == 0.5
     enc_idx = G.part_indices([a, b], G.DesignEncoder(cat))
-    assert list(G.nearest_train_hamming(enc_idx, enc_idx[:1])) == [0, 10]
+    assert list(G.nearest_train_hamming(enc_idx, enc_idx[:1])) == [0, len(SLOTS)]
 
 
 def test_save_load_roundtrip(setup, tmp_path):
@@ -126,3 +126,64 @@ def test_rejects_wrong_catalog(setup):
 
     with pytest.raises(ValueError):
         G.generate(gen, m, 2, load_catalog())
+
+
+def test_version_ignores_new_default_fields(setup):
+    cat, m, ds, gen = setup
+    assert "mf_noise" not in G._cfg_id(CFG) and "mf_dropout" not in G._cfg_id(CFG)
+    aug = G.CVAEConfig(latent=4, hidden=32, epochs=1, batch=64, device="cpu", mf_noise=0.1, mf_dropout=0.2)
+    assert G._cfg_id(aug)["mf_noise"] == 0.1
+
+
+def test_mission_feature_augmentation_trains(setup):
+    cat, m, ds, _ = setup
+    cfg = G.CVAEConfig(latent=4, hidden=32, epochs=2, batch=64, device="cpu", mf_noise=0.2, mf_dropout=0.3)
+    g = G.DesignGenerator.fit(ds, cat, cfg)
+    assert np.isfinite(g.log.loss).all()
+    raw, _ = g.sample(m, 5, 1.0, np.random.default_rng(0))
+    assert len(raw) == 5
+
+
+def test_finetune_returns_adapted_copy(setup):
+    cat, m, ds, gen = setup
+    before = {k: v.clone() for k, v in gen.model.state_dict().items()}
+    small = G.Dataset(ds.X[:40], ds.score[:40], ds.mode[:40], ds.margins[:40], ds.hashes[:40], ds.designs[:40], {"mission": m.id})
+    g2 = gen.finetune(small, epochs=3, steps_per_epoch=2, replay=ds, replay_frac=0.5)
+    assert g2 is not gen and g2.log.finetune["n"] == 40 and len(g2.log.loss) == 3
+    assert g2.version != gen.version
+    assert all(torch_equal(before[k], v) for k, v in gen.model.state_dict().items())  # original untouched
+    assert any(not torch_equal(before[k], v) for k, v in g2.model.state_dict().items())
+    assert len(g2.train_idx) == len(gen.train_idx) + 40
+
+
+def torch_equal(a, b):
+    return bool((a == b).all())
+
+
+def test_latent_search_improves_guidance_and_verifies(setup):
+    cat, m, ds, gen = setup
+    enc_idx = {s: i for i, s in enumerate(SLOTS)}  # noqa: F841
+    target = ds.designs[int(np.argmax(ds.score))]
+
+    def guide(designs, mission):  # reward agreement with the best training design
+        return np.array([np.mean([d.parts[s] == target.parts[s] for s in SLOTS]) for d in designs])
+
+    r = G.latent_search(gen, m, guide, 6, cat, pop=24, iters=4, restarts=2, seed=0)
+    assert len(r.designs) == 6 and r.scores.shape == (6, 1)
+    for d in r.designs:
+        assert not check_compatibility(resolve(cat, d.parts), m, d.array_tilt_deg)
+    rnd = G.generate(gen, m, 6, cat, temperature=1.0, seed=0)
+    assert r.guidance_scores.mean() >= guide(rnd.designs, m).mean()
+    assert r.metrics["n_surrogate_evals"] == 2 * 4 * 24
+
+
+def test_guidance_uses_conformal_lower_bound(setup):
+    from rover_sim.surrogate import Ensemble, SurrogateConfig
+
+    cat, m, ds, gen = setup
+    ens = Ensemble.fit(G.Dataset(ds.X[:200], ds.score[:200], ds.mode[:200], ds.margins[:200], ds.hashes[:200], ds.designs[:200], {}),
+                       SurrogateConfig(members=2, epochs=3, hidden=16))
+    ens.calibrate(ds.X[200:], ds.score[200:], ds.mode[200:])
+    g = G.SurrogateGuidance(ens, cat, alpha=0.2)(ds.designs[:5], m)
+    p = ens.predict(ds.X[:5])
+    assert np.allclose(g, p.lower(0.2))

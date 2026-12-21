@@ -7,6 +7,10 @@ Both runs get the same simulator budget:
     Run B  n_initial random designs, then `rounds` times: GA on
            (mean - kappa * std), simulate the per_round best unseen candidates,
            add them to the data, retrain. Final GA -> simulate top_k winners.
+           With `acquisition="conformal"` the GA instead maximises the
+           conformal lower bound at level `alpha` (`calibration.py`): each
+           round fits on (1 - calib_frac) of the data by design hash and
+           calibrates on the rest.
 
 Budget = n_initial + rounds*per_round + top_k simulator calls for each. A
 random held-out set (not part of either budget) measures the surrogate's
@@ -46,6 +50,9 @@ class ExperimentConfig(BaseModel):
     generations: int = 40
     top_k: int = 16
     kappa: float = 1.5
+    acquisition: str = "kappa"  # "kappa": mean - kappa*std | "conformal": calibrated lower bound at `alpha`
+    alpha: float = 0.1
+    calib_frac: float = 0.2
     holdout: int = 300
     terrain_seed: int = 0
     seed: int = 0
@@ -74,9 +81,11 @@ def slot_distance(designs: list[Design], train: list[Design]) -> np.ndarray:
     return np.array(out)
 
 
-def _surrogate_fitness(ens: Ensemble, enc: DesignEncoder, mission: Mission, kappa: float = 0.0):
+def _surrogate_fitness(ens: Ensemble, enc: DesignEncoder, mission: Mission, kappa: float = 0.0, alpha: float | None = None):
     def f(designs: list[Design]) -> np.ndarray:
         p = ens.predict(encode_inputs(designs, enc, mission))
+        if alpha is not None and ens.calibrator is not None:
+            return p.lower(alpha)
         return p.score_mean - kappa * p.score_std
 
     return f
@@ -171,6 +180,18 @@ def run_a(cfg: ExperimentConfig = ExperimentConfig(), root: Path | None = None) 
     return _finish("A", run, cfg, cat, mission, ens, holdout, data, winners, {"ga_best": hist.best, "ga_mean": hist.mean})
 
 
+def _fit_acq(data: Dataset, scfg: SurrogateConfig, cfg: ExperimentConfig) -> Ensemble:
+    """Surrogate for acquisition; with conformal acquisition, hold a hash split out for calibration."""
+    if cfg.acquisition == "kappa":
+        return Ensemble.fit(data, scfg)
+    if cfg.acquisition != "conformal":
+        raise ValueError(f"unknown acquisition {cfg.acquisition!r}")
+    from .datagen import split_by_hash
+
+    tr, ca, _ = split_by_hash(data, (1 - cfg.calib_frac, cfg.calib_frac, 0.0))
+    return Ensemble.fit(tr, scfg).calibrate(ca.X, ca.score, ca.mode)
+
+
 def run_b(cfg: ExperimentConfig = ExperimentConfig(), root: Path | None = None) -> RunOutcome:
     cat, mission, enc, holdout = _setup(cfg)
     run = new_run("runB", cfg.model_dump(mode="json"), root=root, catalog_version=cat.version)
@@ -178,8 +199,8 @@ def run_b(cfg: ExperimentConfig = ExperimentConfig(), root: Path | None = None) 
     rounds = []
     gens_per_round = max(cfg.generations // (cfg.rounds + 1), 3)
     for r in range(cfg.rounds):
-        ens = Ensemble.fit(data, replace(cfg.surrogate, seed=cfg.surrogate.seed + r))
-        fit = _surrogate_fitness(ens, enc, mission, kappa=cfg.kappa)
+        ens = _fit_acq(data, replace(cfg.surrogate, seed=cfg.surrogate.seed + r), cfg)
+        fit = _surrogate_fitness(ens, enc, mission, kappa=cfg.kappa, alpha=cfg.alpha if cfg.acquisition == "conformal" else None)
         elites = [data.designs[i] for i in np.argsort(-data.score, kind="stable")[:8]]
         ga = GeneticSearch(cat, mission, fit, GAConfig(pop=cfg.pop, generations=gens_per_round, seed=cfg.seed + 100 + r), initial=elites)
         hist = ga.run()

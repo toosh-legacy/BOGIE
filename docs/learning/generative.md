@@ -185,6 +185,87 @@ posterior collapse).
   designs sit closer to the training data (3.6–3.7 differing slots to the nearest training design,
   against 4.2–4.3 for random and GA). The model is creative *near* what it knows to work.
 
+## Upgrades: latent optimisation, unseen missions, few-shot adaptation
+
+Run: `python scripts/generative_eval.py --upgrades` (~11 min on CPU), results under `"upgrades"` in
+`runs/summaries/generative_eval.json`, plot `generative_eval_upgrades.png`. **Two** missions
+(titan_dunes_v1, earth_atacama_analog_v1) are held out of the cVAE *and* the surrogate. Every method
+gets 200 designs per mission, each simulated on terrain seeds 0, 1, 2. 2 repetitions (± = std).
+The surrogate is calibrated with normalized conformal prediction (`docs/learning/calibration.md`)
+on a hash-separated 15 % split of the training missions.
+
+**What was added**
+
+* `latent_search()`: instead of *sampling* z ~ N(0, I) and filtering, *optimise* z for the mission.
+  It uses a cross-entropy method, which is a diagonal-covariance cousin of CMA-ES: sample 128 z around a
+  mean, decode each one deterministically (argmax per slot), repair it, score it with the surrogate's
+  **conformal lower bound** (α = 0.1) minus a small prior penalty 0.02·mean(z²), then move the mean and
+  std toward the top 20 %. It runs 8 restarts × 8 iterations, about 8 000 surrogate calls and **0 simulator
+  calls**. The best 200 designs from the archive (at most 2 per part combination) are then simulated.
+  It is gradient-free because the decoder output passes through argmax and a discrete repair step, so
+  there is no useful gradient from z to the score.
+* `SurrogateGuidance(..., alpha=0.1)`: ranks cVAE samples by the calibrated lower bound instead of mean − 1σ.
+* `CVAEConfig.mf_noise / mf_dropout`: during training, jitter the 12 mission features with Gaussian
+  noise (0.1) and zero the whole vector for 15 % of rows. The aim is a decoder that does not memorise 10 points.
+* `DesignGenerator.finetune()` and `Ensemble.finetune()`: few-shot adaptation. Simulate N random
+  designs on the new mission, then fine-tune a *copy* of the cVAE (40×10 steps, lr 5e-4) and of the
+  surrogate on them. Each batch is half new rows and half replayed training rows so the models do not
+  forget. Then generate 200 − N guided designs. **The N random designs count toward the 200 budget**
+  and are included in the metrics.
+
+| mission | method | robust success | top-10 | diversity |
+|---|---|---|---|---|
+| jezero (trained) | random | 0.12 | 0.923 | 0.94 |
+| | cvae + surrogate (mean − σ) | 0.85 | 0.950 | 0.88 |
+| | cvae + surrogate (conformal LB) | 0.83 | 0.950 | 0.89 |
+| | **cvae latent optimisation** | **0.95** | 0.952 | 0.70 |
+| lunar south pole (trained) | random | 0.24 | 0.949 | 0.94 |
+| | cvae + surrogate (mean − σ) | 0.59 | 0.961 | 0.89 |
+| | cvae + surrogate (conformal LB) | 0.59 | 0.962 | 0.89 |
+| | **cvae latent optimisation** | **0.64** | 0.959 | 0.66 |
+| **titan dunes (held out)** | random | 0.23 | 0.951 | 0.92 |
+| | GA on the simulator | 0.58 | 0.970 | 0.78 |
+| | cvae (no augmentation) | 0.34 | 0.946 | 0.87 |
+| | cvae_aug | 0.31 | 0.942 | 0.88 |
+| | cvae_aug + conformal LB | 0.37 | 0.940 | 0.85 |
+| | **cvae_aug latent optimisation (zero-shot)** | **0.77** | 0.938 | 0.54 |
+| | few-shot N=50 (150 generated: 0.88) | 0.74 | 0.954 | 0.83 |
+| | few-shot N=100 (100 generated: 0.96) | 0.64 | 0.953 | 0.89 |
+| **atacama (held out)** | random | 0.06 | 0.816 | 0.95 |
+| | GA on the simulator | 0.09 | 0.936 | 0.85 |
+| | cvae (no augmentation) | 0.07 | 0.835 | 0.92 |
+| | cvae_aug | 0.01 | 0.580 | 0.92 |
+| | cvae_aug + conformal LB | 0.00 | 0.285 | 0.91 |
+| | cvae_aug latent optimisation (zero-shot) | 0.00 | 0.184 | 0.67 |
+| | **few-shot N=50** (150 generated: 0.68) | **0.53 ± 0.16** | 0.869 | 0.71 |
+| | few-shot N=100 (100 generated: 0.71) | 0.38 | 0.896 | 0.88 |
+
+**What the numbers say**
+
+- **Latent optimisation is the strongest in-distribution method.** On jezero it removes two thirds of
+  the remaining failures (robust 0.85 → 0.95) at the same simulator budget, and it gains 0.05 on lunar
+  south pole. The cost is diversity (0.88 → 0.66–0.70): the search converges on a few good regions.
+- **The conformal lower bound did not beat mean − 1σ as a ranking.** The robust rates were 0.83 vs 0.85
+  and 0.59 vs 0.59. With normalized conformal the bound is μ − q(σ + ε), which is close to the same
+  ranking with a different κ. Its value is that the number now *means* something (a 90 % bound), not a
+  better ordering.
+- **Titan (held out): zero-shot latent optimisation reached 0.77**, ahead of GA (0.58), which queries the
+  simulator directly, and 3× random. This is where the surrogate's mission features still extrapolate
+  sensibly.
+- **Atacama (held out): every zero-shot learned method failed** (≤ 0.07). The surrogate-guided ones failed
+  hardest (0.00): the surrogate is *confidently wrong* about this mission, and calibration measured on
+  other missions does not transfer (see the 0.79 shift coverage in calibration.md). Optimising harder
+  against a wrong model makes things worse.
+- **Few-shot adaptation is what makes unseen missions work.** With 50 real simulations on the new mission,
+  Atacama went from 0.07 to **0.53** robust success over the full 200 budget. The 150 generated designs
+  alone reached 0.68, against GA's 0.09 with the same budget. On Titan the generated part reached
+  0.88 (N=50) and 0.96 (N=100). N=50 beats N=100 on the *total* budget because the N random designs
+  are mostly failures (random robust success is 0.06–0.23). The best N is a budget trade-off. Atacama's
+  N=50 result varies a lot between repetitions (± 0.16).
+- **Mission-feature augmentation did not help** (Titan 0.34 → 0.31, Atacama 0.07 → 0.01). Ten training
+  missions are too few points for noise around them to teach the decoder what an 11th looks like. This
+  is a negative result, kept in the code and the table.
+
 ## Check yourself
 
 1. Why does the VAE need the KL term at all? What happens to sampling from N(0, I) without it?
@@ -194,13 +275,19 @@ posterior collapse).
 4. What would posterior collapse look like in `model.json` and in the temperature sweep?
 5. Why is the Titan row the most honest row in the table?
 6. A generated wheel succeeds in simulation. Why should you still not order it from a supplier?
+7. Latent optimisation is the best method on Titan and the worst on Atacama. What does that tell you about
+   the surrogate on each mission, and what cheap check would have warned you first?
+8. Why can few-shot N=50 beat N=100 on total robust success while N=100's generated designs are better?
 
 ## Where it can break
 
 - **Conditional generalisation is thin.** The model has seen 10 missions, so 10 points in a
-  12-dimensional mission-feature space. Titan is held out to measure exactly this. Expect the gap
-  over baselines to shrink on unseen missions, and do not trust it for a mission far outside the
-  training envelope (a new gravity or thermal regime).
+  12-dimensional mission-feature space. Zero-shot results on unseen missions range from strong (Titan,
+  latent optimisation 0.77) to total failure (Atacama, 0.00–0.07). You cannot tell in advance which one you
+  will get. Budget a few dozen simulations on a new mission and fine-tune (`finetune`) before trusting the
+  generator there.
+- **Latent optimisation exploits the surrogate.** It finds the designs the surrogate likes most. When the
+  surrogate is wrong (unseen mission) it is wrong exactly there. It also trades away diversity.
 - **Novelty is cheap here.** There are about 22¹⁰ part combinations, so almost any sample is "new".
   Diversity and nearest-training distance are the more telling metrics.
 - **Guidance inherits surrogate error.** The surrogate ranks candidates. Its known blind spots

@@ -278,7 +278,7 @@ ENV_PRESETS: dict[str, EnvironmentConfig] = {
     }),
     "mars_global_storm": EnvironmentConfig(**{
         **_MARS_NOMINAL, "ls_start_deg": 185.0, "tau_season_amp": 0.1,
-        "forced_storm_start_sol": 5, "forced_storm_duration_sols": 40, "storm_tau_peak": 8.0,
+        "forced_storm_start_sol": 5, "forced_storm_duration_sols": 40, "storm_tau_peak": 10.8,  # Opportunity measured tau 10.8 on sol 5111 (10 Jun 2018)
         "storm_deposition_mult": 3.0, "storm_day_cooling_c": 20.0, "storm_night_warming_c": 10.0,
     }),
     "lunar": EnvironmentConfig(

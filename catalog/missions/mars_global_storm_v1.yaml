@@ -1,6 +1,6 @@
-# Survive a global dust storm (Opportunity 2018): tau ~8 from sol 1 for ~45 sols, 4 km to cover
+# Survive a global dust storm (Opportunity 2018): tau ~10.8 from sol 1 for ~45 sols, 4 km to cover
 id: mars_global_storm_v1
-name: "Survive a global dust storm (Opportunity 2018): tau ~8 from sol 1 for ~45 sols, 4 km to cover"
+name: "Survive a global dust storm (Opportunity 2018): tau ~10.8 from sol 1 for ~45 sols, 4 km to cover"
 body: mars
 gravity_mps2: 3.71
 solar_irradiance_w_m2: 590

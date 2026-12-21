@@ -1,4 +1,4 @@
-"""rover-sim command line: catalog | simulate | search | repair | report.
+"""rover-sim command line: catalog | simulate | search | repair | report | generate.
 
 Every command takes --seed (terrain seed for simulation, RNG seed for search).
 """
@@ -132,6 +132,39 @@ def cmd_report(args) -> int:
     return 0
 
 
+def cmd_generate(args) -> int:
+    from . import generative as G
+    from .mission import load_mission
+
+    path = Path(args.model) if args.model else G.latest_model()
+    if path is None or not (path / "model.json").exists():
+        sys.exit("no trained generator; run `python scripts/generative_eval.py` or pass --model DIR")
+    cat = _cat(real_only=False)
+    gen = G.DesignGenerator.load(path, cat)
+    m = load_mission(args.mission)
+    guide = None
+    if args.guided:
+        from .surrogate import Ensemble
+
+        sur = sorted(path.glob("surrogate*/model.json"))
+        if not sur:
+            sys.exit(f"--guided needs a surrogate under {path}/surrogate*/")
+        guide = G.SurrogateGuidance(Ensemble.load(sur[0].parent), cat, k=args.k)
+    seeds = tuple(range(args.verify_seeds))
+    r = G.generate(gen, m, args.n, cat, temperature=args.temperature, guidance=guide, seed=args.seed,
+                   verify_seeds=seeds, novel_parts="wheel" if args.novel_wheels else None)
+    if args.json:
+        print(json.dumps({"model": gen.version, "mission": m.id, "metrics": r.metrics, "top": r.table(args.top)}, indent=1, default=str))
+        return 0
+    mt = r.metrics
+    print(f"generator {gen.version}  mission {m.id}  {len(r.designs)} designs verified on {len(seeds)} terrain seed(s)")
+    print(f"success {mt['success_rate']:.0%}  robust {mt['robust_success_rate']:.0%}  top-10 {mt['top10_score']:.3f}  "
+          f"valid before repair {mt['raw_valid_frac']:.0%}  novelty {mt['novelty']:.0%}  diversity {mt['diversity']:.2f}")
+    for row in r.table(args.top):
+        print(f"  {row['hash']}  score {row['mean_score']:.3f}  {'ROBUST' if row['robust_success'] else '/'.join(row['modes'])}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rover-sim", description="BOGIE rover schematic planning simulator")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -177,6 +210,19 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--terrain", default="all")
     rp.add_argument("--min-n", type=int, default=1)
     rp.set_defaults(fn=cmd_report)
+
+    gn = sub.add_parser("generate", help="propose new designs with the trained cVAE, then simulate them")
+    common(gn)
+    gn.add_argument("--n", type=int, default=20)
+    gn.add_argument("--temperature", type=float, default=1.0)
+    gn.add_argument("--model", help="generator checkpoint dir (default: latest under runs/models/generative)")
+    gn.add_argument("--guided", action="store_true", help="rank an 8x pool by surrogate mean - k*std")
+    gn.add_argument("--k", type=float, default=1.0)
+    gn.add_argument("--novel-wheels", action="store_true", help="also invent new wheel parts")
+    gn.add_argument("--verify-seeds", type=int, default=3)
+    gn.add_argument("--top", type=int, default=5)
+    gn.add_argument("--json", action="store_true")
+    gn.set_defaults(fn=cmd_generate)
     return p
 
 

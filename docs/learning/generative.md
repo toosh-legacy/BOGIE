@@ -1,0 +1,213 @@
+# Generative design: a conditional VAE that proposes rovers
+
+Code: `src/rover_sim/generative.py` · tests: `tests/test_generative.py` · evaluation: `scripts/generative_eval.py`
+· CLI: `rover-sim generate --mission europa_ice_v1 --guided`
+
+## What we built
+
+A generative model that, given a mission, proposes new rover designs. The simulator then checks every
+one. The model is a **conditional variational autoencoder (cVAE)**:
+
+```
+condition c = [ 12 mission features | success_frac | quality ]
+encoder  q(z | x, c):  [10 one-hot part slots | 2 knobs | c] -> MLP -> mu, log sigma^2   (z: 16 dims)
+decoder  p(x | z, c):  [z | c] -> MLP -> 10 softmax heads (one per slot, over that slot's 21-22 parts)
+                                      + 2 knob means in [0, 1]
+                                      + 4 wheel attributes (mass, diameter, width, grip; log-scaled)
+```
+
+The generation pipeline in `generate(gen, mission, n, cat, temperature, guidance)` runs these steps:
+
+1. **Sample.** Draw z ~ N(0, I), with c = (this mission, success = 1, quality = 0.9).
+2. **Decode.** Draw each slot from softmax(logits / T) using the Gumbel-max trick. Knobs are the predicted mean plus a little noise.
+3. **Repair.** If a design breaks a compatibility rule, `search.repair` swaps a part in one slot at a time, guided by the violation.
+4. **Dedupe** by design hash. Resample until there are enough unique designs.
+5. **Guidance (optional).** Draw 8x as many candidates, rank them by the surrogate ensemble's pessimistic score (mean − k·σ), and keep the top n.
+6. **Verify. This step always runs.** `simulate_batch` on every returned design, on each requested terrain seed.
+
+A design only counts as a result if the simulator says it works.
+
+**Novel parts mode** (`novel_parts="wheel"`). The decoder also has a small attribute head that predicts
+the selected wheel's continuous attributes. In this mode those predictions (plus noise scaled by T)
+become a brand-new `Wheel` part, clipped to the real-hardware envelope (`synthetic.field_bounds`,
+±10%) and added to a copy of the catalog (`catalog.with_parts(..., "gen")`). The simulator checks
+these wheels like any other part. The surrogate has never seen them, so guidance scores them as their
+nearest catalog "parent" wheel.
+
+The checkpoint is saved to `runs/models/generative/<version>/` and holds `cvae.pt`, `model.json`
+(config, catalog version, training missions, loss curve, active units) and `train_idx.npy` (training
+designs, used for novelty). It also holds `surrogate_<rows>/`, the ensemble used for guidance.
+
+## Concepts
+
+**Autoencoder → VAE.** An autoencoder squeezes x through a small code z and reconstructs it. A VAE
+makes z *probabilistic*. The encoder outputs a Gaussian q(z|x) and not a single point, and training
+pushes q(z|x) towards a fixed prior N(0, I). After training, you can sample z from the prior,
+decode it, and get new, plausible x. That is the "generative" part.
+
+**ELBO.** We would like to maximise log p(x), but it is intractable. The evidence lower bound is
+`E_q[log p(x|z)] − KL(q(z|x) || p(z))`. The first term is *reconstruction* (here: per-slot
+cross-entropy + knob MSE + wheel-attribute MSE). The second keeps the codes close to the prior so the
+prior is a good place to sample from. We minimise −ELBO.
+
+**KL divergence.** It measures how far one distribution is from another. For a diagonal Gaussian
+against N(0, I) it has a closed form: `0.5 Σ (μ² + σ² − 1 − log σ²)`.
+
+**Reparameterisation trick.** z = μ + σ·ε with ε ~ N(0, I). The randomness sits in ε, so gradients
+flow through μ and σ. (We draw ε on the CPU and move it to the device, which keeps DirectML happy.)
+
+**Conditional generation.** Both encoder and decoder see c. The model learns p(x | c), so changing c
+changes what comes out. Our c includes the *outcome* (success fraction across 3 terrain seeds, and
+the score percentile within the mission). The model therefore learns from failures as well: it learns
+what failures look like, and at sampling time we ask for the successful region. `cvae_ask_fail` in the
+evaluation (c = success 0, quality 0.1) is the sanity check. If the conditioning did nothing, it would
+match plain `cvae`. It is much worse, which shows the model does use c.
+
+**Categorical decoding and temperature.** Each slot is a softmax over that slot's parts. Gumbel-max
+(argmax of logits/T + Gumbel noise) draws exactly from softmax(logits/T). T → 0 always takes the
+most likely part. Large T approaches uniform. We train with plain cross-entropy, which is exact for
+categorical outputs. Gumbel-*softmax* (the differentiable relaxation) would only be needed if
+gradients had to flow *through* the sampled parts, for example to optimise z against a surrogate.
+
+**Posterior collapse.** With a strong conditioning signal, the decoder can learn to ignore z. KL then
+drops to 0 and every sample for a mission looks the same. We use two countermeasures. **KL warm-up**
+ramps β from 0 to 1 over the first 30% of training. **Free bits** means each latent dimension's first
+0.02 nats of KL go unpenalised. We report **active units**: latent dimensions whose posterior mean
+varies across the data (variance > 0.01).
+
+**Why verify.** The cVAE learned from simulator labels, but it can still produce combinations it has
+never seen. Mixing parts that each look good can fail in a new way, and repair can change the
+design. The surrogate is a second model, with its own blind spots. Only the simulator is the ground
+truth here, so every number in the results is a *simulated* outcome. None are predictions.
+
+## Decisions
+
+| decision | why |
+|---|---|
+| cVAE, not GAN / diffusion | Small, discrete, structured design (10 categorical slots + 2 scalars). VAEs train stably on CPU in minutes, give a latent space you can sample and search, and handle categorical outputs with plain cross-entropy. A diffusion model over a 223-dim one-hot vector would be overkill for 220k rows. |
+| Outcome in the condition, plus weighted resampling | Throwing failures away wastes about 70% of the corpus. Conditioning on outcome uses every row. The weights `1 + 3·success_frac + 3·quality·success_frac` give the high-quality region more capacity. |
+| Quality is a percentile *within mission* | Raw scores differ across missions. A percentile means "quality 0.9" asks for the same thing everywhere, including a mission the model has never seen. |
+| Repair after decoding | The cVAE has no hard constraints. `search.repair` already fixes violations by swapping slots, and we report validity *before* repair so the model gets no credit for it. |
+| Guidance = rank by mean − k·σ | Cheap and robust. A pessimistic score avoids designs the surrogate is merely unsure about. Latent-space gradient optimisation was left out because it adds a second failure mode (adversarial z) for little gain at this scale. |
+| Hold out a whole mission (Titan) | Tests whether the mission-feature conditioning *generalises*, rather than looking up one of the 10 missions the model has seen. The surrogate used for guidance is also trained without Titan. |
+| Device | `rover_sim.device.torch_device()` for training. Only Linear / ReLU / LayerNorm / log-softmax, and every random draw happens on the CPU (numpy), so the same code runs on CPU, CUDA or DirectML. |
+
+## Results
+
+`python scripts/generative_eval.py` (seeded; 3 repetitions; 200 proposed designs per method per
+mission, each simulated on terrain seeds 0, 1, 2; the cVAE trained on 200k designs from 10
+missions, Titan held out). Full numbers: `runs/summaries/generative_eval.json`, figure:
+`runs/summaries/generative_eval.png`.
+
+| mission | method | success (seed 0) | robust | top-10 | mean | valid | 1st | nn-Ham | diversity |
+|---|---|---|---|---|---|---|---|---|---|
+| mars_jezero_delta | random | 0.43 | **0.11** | 0.922 | 0.344 | 0.06 | 2.0 | 4.32 | 0.94 |
+| mars_jezero_delta | random+surrogate | 1.00 | **0.51** | 0.950 | 0.787 | 0.06 | 1.0 | 4.25 | 0.91 |
+| mars_jezero_delta | cvae | 0.87 | **0.56** | 0.935 | 0.690 | 0.84 | 1.0 | 3.96 | 0.91 |
+| mars_jezero_delta | cvae+surrogate | 1.00 | **0.88** | 0.949 | 0.884 | 0.80 | 1.0 | 3.97 | 0.88 |
+| mars_jezero_delta | cvae_novel_wheel | 1.00 | **0.79** | 0.949 | 0.858 | 0.80 | 1.0 | 3.95 | 0.89 |
+| mars_jezero_delta | ga | 0.81 | **0.10** | 0.900 | 0.569 | – | 2.0 | 4.28 | 0.78 |
+| mars_jezero_delta | cvae_ask_fail | 0.23 | **0.07** | 0.885 | 0.204 | 0.64 | 9.3 | 4.05 | 0.93 |
+| mars_global_storm | random | 0.33 | **0.33** | 0.951 | 0.386 | 0.06 | 2.0 | 4.32 | 0.94 |
+| mars_global_storm | random+surrogate | 0.99 | **0.99** | 0.965 | 0.927 | 0.06 | 1.0 | 4.24 | 0.91 |
+| mars_global_storm | cvae | 0.74 | **0.74** | 0.956 | 0.742 | 0.80 | 1.0 | 3.83 | 0.91 |
+| mars_global_storm | cvae+surrogate | 1.00 | **1.00** | 0.961 | 0.935 | 0.80 | 1.0 | 4.01 | 0.89 |
+| mars_global_storm | cvae_novel_wheel | 1.00 | **1.00** | 0.962 | 0.936 | 0.81 | 1.0 | 3.98 | 0.90 |
+| mars_global_storm | ga | 0.70 | **0.67** | 0.973 | 0.700 | – | 2.0 | 4.26 | 0.81 |
+| mars_global_storm | cvae_ask_fail | 0.14 | **0.14** | 0.941 | 0.203 | 0.65 | 5.3 | 4.07 | 0.94 |
+| europa_ice | random | 0.50 | **0.50** | 0.932 | 0.562 | 0.03 | 1.7 | 4.22 | 0.92 |
+| europa_ice | random+surrogate | 1.00 | **1.00** | 0.937 | 0.884 | 0.03 | 1.0 | 4.18 | 0.90 |
+| europa_ice | cvae | 0.92 | **0.92** | 0.941 | 0.876 | 0.89 | 1.0 | 3.40 | 0.86 |
+| europa_ice | cvae+surrogate | 1.00 | **1.00** | 0.942 | 0.926 | 0.87 | 1.0 | 3.22 | 0.79 |
+| europa_ice | cvae_novel_wheel | 1.00 | **1.00** | 0.942 | 0.927 | 0.89 | 1.0 | 3.19 | 0.80 |
+| europa_ice | ga | 0.82 | **0.80** | 0.944 | 0.788 | – | 1.7 | 4.02 | 0.78 |
+| europa_ice | cvae_ask_fail | 0.30 | **0.29** | 0.926 | 0.437 | 0.86 | 3.3 | 3.99 | 0.91 |
+| lunar_south_pole | random | 0.45 | **0.25** | 0.947 | 0.453 | 0.05 | 2.3 | 4.32 | 0.94 |
+| lunar_south_pole | random+surrogate | 0.86 | **0.61** | 0.965 | 0.813 | 0.05 | 1.0 | 4.21 | 0.91 |
+| lunar_south_pole | cvae | 0.73 | **0.48** | 0.956 | 0.705 | 0.77 | 1.0 | 3.88 | 0.91 |
+| lunar_south_pole | cvae+surrogate | 0.85 | **0.62** | 0.958 | 0.827 | 0.77 | 1.0 | 3.82 | 0.88 |
+| lunar_south_pole | cvae_novel_wheel | 0.86 | **0.65** | 0.961 | 0.834 | 0.77 | 1.3 | 3.88 | 0.89 |
+| lunar_south_pole | ga | 0.69 | **0.41** | 0.969 | 0.658 | – | 2.3 | 4.30 | 0.85 |
+| lunar_south_pole | cvae_ask_fail | 0.29 | **0.14** | 0.927 | 0.315 | 0.61 | 1.3 | 4.04 | 0.93 |
+| titan_dunes (held out) | random | 0.25 | **0.23** | 0.951 | 0.397 | 0.03 | 8.7 | 4.22 | 0.92 |
+| titan_dunes (held out) | random+surrogate | 0.35 | **0.33** | 0.938 | 0.477 | 0.03 | 2.7 | 4.17 | 0.90 |
+| titan_dunes (held out) | cvae | 0.34 | **0.31** | 0.945 | 0.512 | 0.84 | 3.0 | 3.44 | 0.86 |
+| titan_dunes (held out) | cvae+surrogate | 0.29 | **0.25** | 0.941 | 0.514 | 0.82 | 3.3 | 2.95 | 0.75 |
+| titan_dunes (held out) | cvae_novel_wheel | 0.29 | **0.26** | 0.941 | 0.505 | 0.83 | 3.0 | 3.01 | 0.76 |
+| titan_dunes (held out) | ga | 0.63 | **0.56** | 0.967 | 0.678 | – | 8.7 | 4.25 | 0.80 |
+| titan_dunes (held out) | cvae_ask_fail | 0.29 | **0.27** | 0.951 | 0.410 | 0.72 | 2.0 | 3.96 | 0.91 |
+
+Temperature sweep (cVAE, unguided, mars_jezero_delta, 200 designs):
+
+| T | robust | top-10 | valid before repair | diversity |
+|---|---|---|---|---|
+| 0.3 | 0.81 | 0.934 | 0.93 | 0.86 |
+| 0.7 | 0.72 | 0.935 | 0.88 | 0.90 |
+| 1.0 | 0.56 | 0.929 | 0.83 | 0.91 |
+| 1.5 | 0.48 | 0.936 | 0.73 | 0.92 |
+| 2.5 | 0.24 | 0.928 | 0.52 | 0.93 |
+
+Column guide: *robust* = fraction of the 200 designs that succeed on all 3 terrain seeds · *top-10*
+= mean of the 10 best seed-averaged scores · *valid* = fraction of raw decoded designs passing every
+compatibility rule before repair (random = the fraction of uniform random designs that are valid) ·
+*1st* = proposals simulated before the first success, in proposal order · *nn-Ham* = mean number of
+slots differing from the nearest training design · *novel* = part combination not in the cVAE
+training set (knobs ignored).
+
+Training: 200,000 designs from 10 missions, 30 epochs, 119 s on CPU. Final reconstruction loss was
+23.8 nats and KL 2.8 nats. All 16 latent dims pass the variance > 0.01 test, but the total KL is
+small. Most of the structure comes from the condition. z carries only a few nats (mild, not total,
+posterior collapse).
+
+### What the numbers say
+
+- **On the 4 missions it was trained on, the cVAE alone roughly doubles robust success over random
+  valid designs.** Jezero went from 0.11 to 0.56, Global Storm from 0.33 to 0.74, Europa from 0.50
+  to 0.92 and Lunar South Pole from 0.25 to 0.48. Its raw samples pass every compatibility rule
+  77–89% of the time. For uniform random designs the figure is 3–6%.
+- **The best method is cVAE + surrogate ranking.** Robust success is 0.88 / 1.00 / 1.00 / 0.62.
+  The `random+surrogate` ablation is strong: it ties on Global Storm, Europa and Lunar. The cVAE's
+  real gain over it shows on Jezero (0.51 → 0.88), the hardest of the four.
+- **Conditioning works.** If you ask for failures (`cvae_ask_fail`), robust success drops to
+  0.07–0.29.
+- **Novel wheels work.** Designs carrying a newly invented wheel do about as well as catalog-only
+  guided designs (0.79 / 1.00 / 1.00 / 0.65).
+- **GA gives the best single designs, the cVAE gives many good designs.** GA's top-10 score is
+  highest on 4 of 5 missions. But GA optimises against terrain seed 0, so its designs generalise
+  poorly to other seeds (Jezero: 0.81 succeed on seed 0, only 0.10 on all three).
+- **Held-out Titan is the honest limit.** The unguided cVAE beats random only slightly (0.31 vs 0.23
+  robust). Surrogate guidance *hurts* there (0.25), because the surrogate never saw Titan either.
+  GA, which queries the simulator directly, wins clearly (0.56). Learned models do not replace
+  simulator-in-the-loop search for a new environment.
+- **Temperature trades quality for diversity.** Going from T = 0.3 to 2.5, robust success falls
+  from 0.81 to 0.25 and validity from 0.93 to 0.52, while diversity rises from 0.86 to 0.93.
+- **Novelty is about 1.0 for every method,** including random, so it says little here. The cVAE's
+  designs sit closer to the training data (3.6–3.7 differing slots to the nearest training design,
+  against 4.2–4.3 for random and GA). The model is creative *near* what it knows to work.
+
+## Check yourself
+
+1. Why does the VAE need the KL term at all? What happens to sampling from N(0, I) without it?
+2. The cVAE reaches 100% novelty yet sits *closer* to the training data (lower nn-Ham) than random
+   designs do. How can both be true, and which number matters more for "creativity"?
+3. Why can `cvae+surrogate` beat `cvae` by a lot when both draw from the same model?
+4. What would posterior collapse look like in `model.json` and in the temperature sweep?
+5. Why is the Titan row the most honest row in the table?
+6. A generated wheel succeeds in simulation. Why should you still not order it from a supplier?
+
+## Where it can break
+
+- **Conditional generalisation is thin.** The model has seen 10 missions, so 10 points in a
+  12-dimensional mission-feature space. Titan is held out to measure exactly this. Expect the gap
+  over baselines to shrink on unseen missions, and do not trust it for a mission far outside the
+  training envelope (a new gravity or thermal regime).
+- **Novelty is cheap here.** There are about 22¹⁰ part combinations, so almost any sample is "new".
+  Diversity and nearest-training distance are the more telling metrics.
+- **Guidance inherits surrogate error.** The surrogate ranks candidates. Its known blind spots
+  (rare failure modes, 2σ coverage below nominal) become the generator's blind spots. Verification
+  catches the outcome but not the opportunity cost.
+- **Novel wheels are interpolations.** The attribute head is a regression onto existing wheels, so
+  new wheels sit inside the real-hardware envelope. They are new parameter combinations, not new
+  physics. The surrogate scores them as their parent wheel.
+- **The simulator is the ceiling.** "Verified" means verified by this reduced-order simulator, not by
+  hardware.

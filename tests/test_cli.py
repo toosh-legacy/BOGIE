@@ -52,3 +52,18 @@ def test_report_credit(capsys, tmp_path):
 def test_unknown_rover_errors(capsys):
     with pytest.raises(SystemExit):
         main(["simulate", "--rover", "nope"])
+
+
+def test_generate_with_tiny_model(capsys, tmp_path):
+    from rover_sim import generative as G
+    from rover_sim.dataset import generate_dataset
+    from rover_sim.experiment import experiment_catalog
+    from rover_sim.mission import load_mission
+
+    cat = experiment_catalog()
+    ds = generate_dataset(cat, load_mission("mars_rocky_v1"), 128, seed=2)
+    path = G.DesignGenerator.fit(ds, cat, G.CVAEConfig(latent=4, hidden=16, epochs=2, batch=64, device="cpu")).save(tmp_path)
+    code, out = run(capsys, "generate", "--model", str(path), "--n", "6", "--verify-seeds", "1", "--json")
+    d = json.loads(out)
+    assert code == 0 and d["model"] == path.name and len(d["top"]) == 5
+    assert 0 <= d["metrics"]["success_rate"] <= 1

@@ -150,7 +150,7 @@ The one-hot MLP cannot represent a new part. The graph network reads each part's
 
 ![GNN vs MLP](docs/img/gnn_vs_mlp.png)
 
-Caveats: single seed, and the held-out parts interpolate between known parts. Neither ensemble's uncertainty is calibrated yet: 2σ coverage is 0.71–0.81. See `docs/learning/gnn.md`.
+Caveats: single seed, and the held-out parts interpolate between known parts. Neither ensemble's uncertainty is calibrated yet: 2σ coverage is 0.54–0.75 for the MLP and 0.71–0.81 for the graph network (target 0.95). See `docs/learning/gnn.md`.
 
 ### 5. JAX: fast and differentiable physics
 

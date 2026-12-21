@@ -1,0 +1,159 @@
+{
+  "corpus": "c2",
+  "train_rows_full": 175851,
+  "test": {
+    "uniform": 42000,
+    "boundary": 5769
+  },
+  "label": "seed-mean score over the corpus terrain seeds; success = success_frac >= 0.5",
+  "mlp": {
+    "a_uniform_small": {
+      "n_train": 5000,
+      "epochs": 200,
+      "fit_s": 62.6,
+      "uniform": {
+        "n": 42000,
+        "mae": 0.12123832528452849,
+        "rmse": 0.18347839932775425,
+        "mode_acc": 0.7176190476190476,
+        "success_acc": 0.8903333333333333,
+        "success_auc": 0.9502730902180042
+      },
+      "boundary": {
+        "n": 5769,
+        "mae": 0.17471724695283858,
+        "rmse": 0.21898661184221774,
+        "mode_acc": 0.5860634425377015,
+        "success_acc": 0.6002773444271104,
+        "success_auc": 0.6148070393483792
+      },
+      "strategy_mix": {
+        "uniform_valid": 5000
+      }
+    },
+    "b_smart_small": {
+      "n_train": 5000,
+      "epochs": 200,
+      "fit_s": 58.3,
+      "uniform": {
+        "n": 42000,
+        "mae": 0.14741984938445898,
+        "rmse": 0.20613022226689134,
+        "mode_acc": 0.681952380952381,
+        "success_acc": 0.8701190476190476,
+        "success_auc": 0.9389891576747362
+      },
+      "boundary": {
+        "n": 5769,
+        "mae": 0.15832840328240078,
+        "rmse": 0.19698080385230177,
+        "mode_acc": 0.6215981972612238,
+        "success_acc": 0.5914369908129659,
+        "success_auc": 0.6223547899428077
+      },
+      "strategy_mix": {
+        "boundary": 621,
+        "failure_mutations": 602,
+        "maximin": 632,
+        "mode_balanced": 312,
+        "space_filling": 1896,
+        "uncertainty": 937
+      }
+    },
+    "c_full": {
+      "n_train": 175851,
+      "epochs": 11,
+      "fit_s": 42.1,
+      "uniform": {
+        "n": 42000,
+        "mae": 0.0673353066894277,
+        "rmse": 0.10714193364346966,
+        "mode_acc": 0.8966190476190476,
+        "success_acc": 0.95,
+        "success_auc": 0.9907751472253009
+      },
+      "boundary": {
+        "n": 5769,
+        "mae": 0.11392249043058739,
+        "rmse": 0.14466202743672155,
+        "mode_acc": 0.842953718148726,
+        "success_acc": 0.7387762177153753,
+        "success_auc": 0.8246031082554595
+      },
+      "strategy_mix": {
+        "boundary": 17619,
+        "failure_mutations": 17585,
+        "maximin": 17534,
+        "mode_balanced": 8775,
+        "space_filling": 52766,
+        "uncertainty": 26324,
+        "uniform_valid": 35248
+      }
+    }
+  },
+  "gnn": {
+    "a_uniform_small": {
+      "mission": "mars_jezero_delta_v1",
+      "n_train": 2567,
+      "fit_s": 94.1,
+      "uniform": {
+        "n": 3000,
+        "mae": 0.05303126270786419,
+        "rmse": 0.10173493127626296,
+        "mode_acc": 0.8963333333333333,
+        "success_acc": 0.9546666666666667,
+        "success_auc": 0.9867028456453004
+      },
+      "boundary": {
+        "n": 986,
+        "mae": 0.06338015695601863,
+        "rmse": 0.10139353427580704,
+        "mode_acc": 0.9523326572008114,
+        "success_acc": 0.896551724137931,
+        "success_auc": 0.9520940307205137
+      }
+    },
+    "b_smart_small": {
+      "mission": "mars_jezero_delta_v1",
+      "n_train": 3000,
+      "fit_s": 110.3,
+      "uniform": {
+        "n": 3000,
+        "mae": 0.052680918297525046,
+        "rmse": 0.10314747319910116,
+        "mode_acc": 0.9003333333333333,
+        "success_acc": 0.9486666666666667,
+        "success_auc": 0.9855678068410463
+      },
+      "boundary": {
+        "n": 986,
+        "mae": 0.05939897965668796,
+        "rmse": 0.10154156629062337,
+        "mode_acc": 0.960446247464503,
+        "success_acc": 0.8894523326572008,
+        "success_auc": 0.9405051182530868
+      }
+    },
+    "c_full": {
+      "mission": "mars_jezero_delta_v1",
+      "n_train": 12594,
+      "fit_s": 106.7,
+      "uniform": {
+        "n": 3000,
+        "mae": 0.040527873836360716,
+        "rmse": 0.0780685192794965,
+        "mode_acc": 0.9283333333333333,
+        "success_acc": 0.9706666666666667,
+        "success_auc": 0.9934284564530038
+      },
+      "boundary": {
+        "n": 986,
+        "mae": 0.044163949936225334,
+        "rmse": 0.07436153476206114,
+        "mode_acc": 0.9756592292089249,
+        "success_acc": 0.9330628803245437,
+        "success_auc": 0.9747111018262984
+      }
+    }
+  }
+}

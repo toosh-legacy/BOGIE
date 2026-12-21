@@ -1,0 +1,22 @@
+# Titan, Huygens-landing-site-like equatorial dunes
+id: titan
+name: Titan
+gravity_mps2: 1.352
+sol_length_h: 382.7
+daylight_hours: 191.3
+solar_irradiance_w_m2: 15.0
+atmosphere: thick
+atmos_transmission: 0.1
+surface_pressure_bar: 1.467
+surface_temp_day_c: -179.5
+surface_temp_night_c: -180.5
+radiation_dose_rad_per_day: 0.0
+convection_multiplier: 3.0
+default_soil: titan_organic_sand
+sources:
+  gravity: "NASA NSSDCA Saturnian Satellite Fact Sheet: Titan GM 8978.1 km3/s2, radius 2574.7 km -> 1.354 m/s2 (1.352 commonly quoted); rotation 15.945 d = 382.7 h"
+  irradiance: "1361 / 9.54^2 = 15.0 W/m2 top of atmosphere; ~10% reaches the surface (Tomasko et al. 2005, Nature 438:765, Huygens DISR: surface flux ~1/1000 of Earth's noon)"
+  atmosphere: "Fulchignoni, M. et al. (2005), Nature 438:785, Huygens HASI: 1467 hPa, 93.65 K at the surface; N2 with ~5% CH4"
+  temperature: "Fulchignoni et al. (2005): 93.65 K at the landing site; diurnal swing < 1 K (Jennings et al. 2009, ApJ 691:L103: equator ~93.6 K)"
+  radiation: "Thick atmosphere (~11,000 g/cm2 column, ~10x Earth's) stops magnetospheric particles; surface dose taken as negligible (0)"
+  convection: "Dense cold N2 (rho ~5.4 kg/m3, ~4.4x Earth sea level): free-convection film coefficient scales ~rho^0.5, about 2x Earth's; Dragonfly thermal design treats convective loss as the dominant leak (Lorenz et al. 2018, JHU APL Tech. Dig. 34:374). Multiplier 3 on the warm-box conductance is an engineering estimate."

@@ -7,6 +7,10 @@ export type Mode =
   | 'COLD_SOAK'
   | 'TIMEOUT'
   | 'WHEEL_FAILURE'
+  | 'OVERHEAT'
+  | 'RADIATION_DOSE'
+  | 'COMMS_LOSS'
+  | 'MOTOR_FAILURE'
 
 export interface ResultSummary {
   design_hash: string

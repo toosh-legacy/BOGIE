@@ -1,0 +1,22 @@
+# Europa, leading-hemisphere low latitude
+id: europa
+name: Europa
+gravity_mps2: 1.315
+sol_length_h: 85.2
+daylight_hours: 42.6
+solar_irradiance_w_m2: 50.5
+atmosphere: none
+atmos_transmission: 1.0
+surface_pressure_bar: 0.0
+surface_temp_day_c: -143
+surface_temp_night_c: -185
+radiation_dose_rad_per_day: 40000
+convection_multiplier: 1.0
+default_soil: water_ice
+sources:
+  gravity: "NASA NSSDCA Jovian Satellite Fact Sheet: Europa GM 3202.7 km3/s2, radius 1560.8 km -> 1.315 m/s2; orbital (= rotation) period 3.551 d = 85.2 h"
+  irradiance: "1361 W/m2 / 5.20^2 AU^2 = 50.3 W/m2 (Jupiter mean distance 5.20 AU, NSSDCA); ~3.7% of Earth's"
+  atmosphere: "Tenuous O2 exosphere ~1e-12 bar (Hall et al. 1995, Nature 373:677); treated as vacuum"
+  temperature: "Spencer, J. R. et al. (1999), Science 284:1514, Galileo PPR: daytime equatorial ~130 K, night ~86-95 K"
+  radiation: "Estimate, behind 100 mil Al: Europa-orbit total dose of order 1 Mrad(Si) per ~10-30 days behind 100 mil Al in JPL GIRE-based Europa orbiter/lander studies (e.g. Europa Lander SDT report, Hand et al. 2017, JPL D-97667 [figure not independently located]), roughly halved on the surface because Europa blocks half the sky -> ~40 krad/day. The often-quoted 5.4 Sv/day (Ringwald 2003, after Cooper et al. 2001, Icarus 149:133) is a soft-tissue surface figure dominated by low-energy electrons, not an electronics design dose. Order of magnitude only."
+  convection: "Vacuum (multiplier 1)"

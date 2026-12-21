@@ -1,0 +1,20 @@
+{
+  "id": "titan_dunes_v1",
+  "name": "Titan dunes: organic sand, thick cold atmosphere, no solar",
+  "body": "titan",
+  "distance_m": 3000.0,
+  "sol_length_h": 382.7,
+  "daylight_hours": 191.3,
+  "max_sols": 1.5,
+  "gravity_mps2": 1.352,
+  "terrain_seed": 0,
+  "science_stops": 4,
+  "drive_model": "terramechanics",
+  "environment_preset": "benign",
+  "soil": "titan_organic_sand",
+  "soft_soil": "dry_sand",
+  "soft_patch_fraction": 0.0,
+  "terrain_kind": "dunes",
+  "mass_cap_kg": 1100.0,
+  "environment": null
+}

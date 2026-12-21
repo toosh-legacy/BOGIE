@@ -209,6 +209,7 @@ def export_repairs(cat: Catalog, runs_dir: Path = RUNS_DIR, terrain_seed: int = 
 MISSION_IDS = (
     "mars_rocky_v1", "mars_jezero_delta_v1", "mars_dust_season_v1", "mars_global_storm_v1",
     "mars_long_haul_v1", "mars_sandy_v1", "lunar_daylight_v1",
+    "lunar_south_pole_v1", "europa_ice_v1", "titan_dunes_v1", "earth_atacama_analog_v1",
 )
 
 

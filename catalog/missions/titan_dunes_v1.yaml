@@ -1,0 +1,37 @@
+# Titan: equatorial organic-sand dunes under 1.5 bar of 94 K nitrogen. ~1/1000 of Earth's
+# sunlight reaches the ground, so only radioisotope power works; dense cold gas strips heat
+# (convection multiplier 3 from the body file). Dune flanks are steepest on lee faces
+# (Lorenz et al. 2006, Science 312:724; slopes mostly < 10-15 deg).
+id: titan_dunes_v1
+name: "Titan dunes: organic sand, thick cold atmosphere, no solar"
+body_ref: titan
+heater_night_duty: 0.5
+mass_cap_kg: 1100
+design_slope_deg: 15
+max_drive_hours_per_sol: 80
+max_sols: 1.5
+drive_model: terramechanics
+terrain:
+  kind: dunes
+  distance_m: 3000
+  segment_m: 5
+  slope_mean_deg: 0
+  slope_std_deg: 8
+  slope_max_deg: 18
+  slope_corr_m: 120
+  side_slope_std_deg: 5
+  side_slope_max_deg: 18
+  rock_density_per_100m: 1
+  rock_size_scale_m: 0.10
+  rock_size_max_m: 0.4
+  rock_field_fraction: 0.1
+  rock_field_multiplier: 2
+  science_stops: 4
+  stop_duration_h: 3
+  soil: titan_organic_sand
+  soft_soil: dry_sand
+  soft_patch_fraction: 0.0
+  soft_slope_max_deg: 16
+# No relay orbiter: direct-to-Earth from 9.5 AU. Designs whose radio cannot reach 10 kbps
+# cannot return a drive cycle's images within the contact window (COMMS_LOSS).
+comms_min_kbps: 10

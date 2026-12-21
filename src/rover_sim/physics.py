@@ -13,7 +13,11 @@ Where this model stops being true (state it wherever results are shown):
 * No dust storms, no seasons; one fixed sun profile and a constant dust factor.
 * Path is pre-planned: slopes are path slopes; rocks above the limit are
   detoured unless a rock field is too dense to thread.
-* Lumped single-node thermal model.
+* Lumped single-node thermal model. Thick atmospheres scale its conductance by
+  ``mission.convection_multiplier`` (1 for vacuum/Mars; see bodies.py).
+* Phase 9 hazards (opt-in per mission): hot-case electronics temperature
+  (``electronics_hot_c``) and total-dose shielding from chassis areal density
+  (``shielding_areal_density_g_cm2`` / ``radiation_shielding_factor``).
 """
 
 from __future__ import annotations
@@ -40,6 +44,21 @@ ROCK_FACTOR = {"rocker_bogie": 1.0, "independent": 0.55}  # climbable rock / whe
 ROCK_CLEARANCE_FACTOR = 1.0  # rock must also pass under the belly
 RTG_WASTE_HEAT_RATIO = 17.0  # MMRTG: ~2000 W thermal per ~110 W electric
 THERMAL_CONDUCTANCE_W_PER_K_M2 = 0.15  # insulated warm-electronics box
+# Hot case: louvres / radiators / heat-rejection loops open, so the box sheds heat
+# several times faster than its cold-case (insulated) conductance. Engineering estimate.
+HOT_CASE_CONDUCTANCE_FACTOR = 4.0
+# Fraction of RTG waste heat that reaches the electronics in the hot case (MSL's heat-
+# rejection system dumps most of the ~2 kW through radiators; tens of W reach the WEB).
+RTG_HOT_CASE_COUPLING = 0.02
+# Shielding: body dose rates are quoted behind the spacecraft-design reference of 100 mil
+# (2.54 mm) aluminium = 0.69 g/cm2. Dose behind areal density x (g/cm2) is scaled by
+# exp(-(x - 0.69) / X0); X0 = 0.67 g/cm2 reproduces the Juno vault (1 cm Ti ~ 4.5 g/cm2
+# cuts Jovian electron dose ~800x: NASA Juno mission fact sheet). Areal density is taken as
+# chassis mass / chassis surface area (the box walls shield the electronics inside).
+# Crude: valid for trapped electrons; real dose-depth curves flatten at depth
+# (bremsstrahlung), and galactic cosmic rays (Moon, Mars) are barely attenuated by a few g/cm2.
+RAD_REFERENCE_G_CM2 = 0.69
+RAD_ATTENUATION_G_CM2 = 0.67
 
 
 @dataclass(frozen=True)
@@ -107,7 +126,7 @@ def design_params(designs: list[Design], cat: Catalog, mission: Mission) -> Para
                 rtg_w=pw.rtg_power_w if pw.kind == "rtg" else 0.0, avionics_w=ch.avionics_power_w,
                 heater_w=p["heater"].power_w, rhu_w=p["heater"].rhu_thermal_w, comms_w=p["comms"].power_w,
                 camera_w=p["mast"].camera_power_w, arm_w=p["arm"].power_w,
-                conductance=THERMAL_CONDUCTANCE_W_PER_K_M2 * area, com_h=g.com[2], com_x=g.com[0],
+                conductance=THERMAL_CONDUCTANCE_W_PER_K_M2 * area * mission.convection_multiplier, com_h=g.com[2], com_x=g.com[0],
                 track=su.track_width_m, wheelbase=su.wheelbase_m, weight_n=weight,
                 crr=CRR_BASE + CRR_PER_KPA * p_kpa,
             )
@@ -283,6 +302,37 @@ def thermal_margin_w(p: Params, mission: Mission) -> np.ndarray:
     """Spare heating capacity on the coldest night (W). Negative = cold soak."""
     loss = p.conductance * max(mission.electronics_min_c - mission.ambient_night_c, 0.0)
     return p.heater_w + p.rhu_w + p.rtg_w * RTG_WASTE_HEAT_RATIO - loss
+
+
+def electronics_hot_c(p: Params, mission: Mission, ambient_day_c: float | np.ndarray | None = None) -> np.ndarray:
+    """Hot-case electronics temperature (C): ambient + internal dissipation / hot-case conductance.
+
+    Internal heat: avionics + comms (worst case: transmitting) + RHUs + the RTG fraction that
+    couples into the box. Conductance: cold-case value (already x convection) x hot-case factor.
+    """
+    amb = mission.ambient_day_c if ambient_day_c is None else ambient_day_c
+    q = p.avionics_w + p.comms_w + p.rhu_w + p.rtg_w * RTG_WASTE_HEAT_RATIO * RTG_HOT_CASE_COUPLING
+    return amb + q / np.maximum(p.conductance * HOT_CASE_CONDUCTANCE_FACTOR, 1e-9)
+
+
+def overheat_margin_c(p: Params, mission: Mission, ambient_day_c=None) -> np.ndarray:
+    """Degrees below the electronics maximum on the hottest afternoon. Negative = OVERHEAT."""
+    return mission.electronics_max_c - electronics_hot_c(p, mission, ambient_day_c)
+
+
+def shielding_areal_density_g_cm2(designs: list[Design], cat: Catalog) -> np.ndarray:
+    """Chassis mass spread over the chassis surface, g/cm2 (shielding proxy)."""
+    out = []
+    for d in designs:
+        ch = resolve(cat, d.parts)["chassis"]
+        area = 2 * (ch.length_m * ch.width_m + ch.length_m * ch.height_m + ch.width_m * ch.height_m)
+        out.append(ch.mass_kg / area / 10.0)
+    return np.array(out, dtype=float)
+
+
+def radiation_shielding_factor(areal_g_cm2: np.ndarray) -> np.ndarray:
+    """Dose at the electronics relative to the body's 100-mil-Al reference rate (>1 = thinner walls)."""
+    return np.exp(-(np.asarray(areal_g_cm2, float) - RAD_REFERENCE_G_CM2) / RAD_ATTENUATION_G_CM2)
 
 
 def base_loads_w(p: Params, mission: Mission) -> tuple[np.ndarray, np.ndarray]:

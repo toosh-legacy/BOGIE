@@ -1,0 +1,22 @@
+# Mars, equatorial/mid-latitude surface (matches the existing mars_* missions)
+id: mars
+name: Mars
+gravity_mps2: 3.71
+sol_length_h: 24.66
+daylight_hours: 12.3
+solar_irradiance_w_m2: 590
+atmosphere: thin
+atmos_transmission: 0.75
+surface_pressure_bar: 0.006
+surface_temp_day_c: -20
+surface_temp_night_c: -80
+radiation_dose_rad_per_day: 0.021
+convection_multiplier: 1.0
+default_soil: mars_regolith_nominal
+sources:
+  gravity: "NASA NSSDCA Mars Fact Sheet (surface gravity 3.71 m/s2, sidereal rotation 24.62 h, mean solar day 24.66 h)"
+  irradiance: "NASA NSSDCA Mars Fact Sheet: solar irradiance 586.2 W/m2 at mean distance (rounded 590); transmission 0.75 ~ tau 0.5 clear-season (Lemmon et al. 2015, Icarus 251)"
+  atmosphere: "NSSDCA: surface pressure ~6.36 mbar (variable 4.0-8.7)"
+  temperature: "Engineering envelope of the existing missions: Curiosity REMS ground temps ~ -90 to +0 C at Gale (Gomez-Elvira et al. 2014; Martinez et al. 2017, Space Sci. Rev. 212)"
+  radiation: "Hassler, D. M. et al. (2014), Science 343:1244797, MSL RAD: 0.21 +/- 0.04 mGy/day absorbed dose at Gale (= 0.021 rad/day)"
+  convection: "Thin CO2 atmosphere; the existing 0.15 W/K/m2 warm-box conductance is the Mars baseline (multiplier 1)"

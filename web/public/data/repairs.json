@@ -60,15 +60,15 @@
       "sim": {
         "before": {
           "mode": "ENERGY_DEATH",
-          "progress": 0.1,
-          "fail_x_m": 200.0,
-          "score": 0.045000000000000005
+          "progress": 0.0975,
+          "fail_x_m": 195.0,
+          "score": 0.043875000000000004
         },
         "after": {
           "mode": "SUCCESS",
           "progress": 1.0,
           "fail_x_m": null,
-          "score": 0.7638632447494194
+          "score": 0.7507728876733796
         }
       },
       "consistent": true,
@@ -124,7 +124,7 @@
           "mode": "SUCCESS",
           "progress": 1.0,
           "fail_x_m": null,
-          "score": 0.8417695691599177
+          "score": 0.8441484195671707
         }
       },
       "consistent": true,
@@ -167,15 +167,15 @@
       "sim": {
         "before": {
           "mode": "COLD_SOAK",
-          "progress": 0.8675,
-          "fail_x_m": 1735.0,
-          "score": 0.390375
+          "progress": 0.865,
+          "fail_x_m": 1730.0,
+          "score": 0.38925
         },
         "after": {
           "mode": "SUCCESS",
           "progress": 1.0,
           "fail_x_m": null,
-          "score": 0.9597332071529108
+          "score": 0.9599768730622382
         }
       },
       "consistent": true,
@@ -226,7 +226,7 @@
           "mode": "SUCCESS",
           "progress": 1.0,
           "fail_x_m": null,
-          "score": 0.8435027399300441
+          "score": 0.8481227481068948
         }
       },
       "consistent": true,
@@ -277,7 +277,7 @@
           "mode": "SUCCESS",
           "progress": 1.0,
           "fail_x_m": null,
-          "score": 0.9002385086170764
+          "score": 0.9013130233141268
         }
       },
       "consistent": true,
@@ -328,7 +328,7 @@
           "mode": "SUCCESS",
           "progress": 1.0,
           "fail_x_m": null,
-          "score": 0.8179272039742822
+          "score": 0.8252175720126839
         }
       },
       "consistent": true,

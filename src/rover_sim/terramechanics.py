@@ -109,6 +109,41 @@ SOILS: dict[str, Soil] = {
             citation=("Idealized rigid rock: near-infinite moduli (zero sinkage), wheel-rock friction "
                       "~0.65 (phi 33 deg), tiny shear modulus; modelling convention, cf. Wong"),
         ),
+        # ---- phase 9: beyond Mars -------------------------------------------------------
+        Soil(
+            "lunar_polar_regolith", n=1.0, k_c=1.0, k_phi=500.0, cohesion_kpa=0.1,
+            friction_deg=30.0, shear_k_m=0.022, density_kg_m3=1300.0,
+            citation=("Loose, cold polar regolith. Carrier, Olhoeft & Mendell (1991), Lunar Sourcebook ch. 9: "
+                      "upper ~15 cm bulk density 1.3-1.5 g/cm3, cohesion 0.1-1 kPa, phi ~30-35 deg at low density; "
+                      "Gladstone et al. (2012), JGR 117:E00H04 (LRO LAMP): PSR surface porosity ~70%, 'fluffier' than "
+                      "equatorial soil. Moduli reduced from Wong's lunar set by ~40% (engineering estimate)."),
+        ),
+        Soil(
+            "water_ice", n=1.0, k_c=1.0e5, k_phi=1.0e7, cohesion_kpa=0.0,
+            friction_deg=14.0, shear_k_m=0.001, density_kg_m3=920.0,
+            citation=("Cryogenic water ice as a rigid, low-friction surface (mu = tan 14 deg ~0.25). "
+                      "Schulson & Fortt (2012), JGR 117:B12204, ice-on-ice friction at 98-263 K: mu ~0.05-0.6, "
+                      "rising as temperature and sliding speed fall; Kietzig, Hatzikiriakos & Englezos (2010), "
+                      "J. Appl. Phys. 107:081101 (review: no melt-water lubrication far below 0 C, mu ~0.1-0.3 "
+                      "for solids on very cold ice). Near-infinite moduli = no sinkage (convention as bedrock)."),
+        ),
+        Soil(
+            "titan_organic_sand", n=1.0, k_c=1.0, k_phi=600.0, cohesion_kpa=0.5,
+            friction_deg=27.0, shear_k_m=0.025, density_kg_m3=700.0,
+            citation=("Titan dune/plain sediment. Zarnecki et al. (2005), Nature 438:792, Huygens SSP penetrometer: "
+                      "'wet sand or lightly packed snow' with a thin crust; Atkinson et al. (2010), Icarus 210:843 "
+                      "(soft, weak ground ~tens of kPa bearing); Lorenz et al. (2006), Science 312:724: dunes of "
+                      "low-density organic grains (~1-1.5 g/cm3 grains, high porosity). Bekker moduli are an "
+                      "estimate in the loose-sand range (Wong), not a measurement."),
+        ),
+        Soil(
+            "ice_regolith_mix", n=1.0, k_c=20.0, k_phi=5000.0, cohesion_kpa=5.0,
+            friction_deg=24.0, shear_k_m=0.008, density_kg_m3=1800.0,
+            citation=("Ice-cemented regolith (icy polar soil / Europa non-ice material). Gertsch, Gustafson & "
+                      "Gertsch (2006), AIP Conf. Proc. 813:1093: frozen lunar simulant stiffens and strengthens "
+                      "sharply with ice content; Mellor (1979), CRREL Rep. 79-12 (frozen soil). Friction between "
+                      "ice (mu ~0.25) and dry regolith (mu ~0.7); values are engineering estimates."),
+        ),
     ]
 }
 

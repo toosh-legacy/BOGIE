@@ -37,7 +37,7 @@ Around that core:
 
 | Factor | What it does | Status in BOGIE |
 |---|---|---|
-| Soil bearing / sinkage | Soft ground swallows wheels and raises resistance | **Modelled**: Bekker pressure–sinkage, 6 soils |
+| Soil bearing / sinkage | Soft ground swallows wheels and raises resistance | **Modelled**: Bekker pressure–sinkage, 10 soils (incl. lunar polar, Titan organic sand) |
 | Soil shear strength | Limits traction, so slopes become impassable | **Modelled**: Mohr–Coulomb + Janosi slip |
 | Loose drift / sand ripples | Embedding (Spirit at Troy, Opportunity at Purgatory) | **Partial**: soft patches; no ripple geometry |
 | Slope (pitch) | Traction and torque limits | **Modelled** |
@@ -45,7 +45,7 @@ Around that core:
 | Rocks / obstacles | Block, detour, high-centring | **Modelled**: size distribution, rock limit, MuJoCo check |
 | Sharp rocks | Wheel puncture and tear (Curiosity 2013–17) | **Modelled**: pressure-scaled wear → WHEEL_FAILURE |
 | Bedrock / duricrust | Hard ground; little sinkage, high traction | **Modelled** (soils) |
-| Ice / regolith-ice mix | Low friction, very high strength | **Not yet** |
+| Ice / regolith-ice mix | Low friction, very high strength | **Modelled**: `water_ice` (rigid, mu ~0.25), `ice_regolith_mix`; Europa mission |
 | Crevasses, voids, lava tubes | Sudden loss of vehicle | **Not yet** |
 | Repeated passes (multipass) | Soil compaction changes traction | **Not yet** |
 | Slip–sinkage coupling | Spinning wheels dig in | **Not yet** (roadmap) |
@@ -55,12 +55,12 @@ Around that core:
 | Factor | What it does | Status |
 |---|---|---|
 | Day length / night length | Sets how long the battery must last | **Modelled** (per body) |
-| Solar irradiance with distance from the Sun | Mars gets 43% of Earth's sunlight, Jupiter ~4% | **Modelled** (mission parameter) |
+| Solar irradiance with distance from the Sun | Mars gets 43% of Earth's sunlight, Jupiter ~4% | **Modelled** (body catalog `catalog/bodies/`) |
 | Atmospheric optical depth | Dust and haze cut array output | **Modelled**: seasonal tau and storms |
 | Global dust storms | Weeks of near-darkness (Opportunity 2018) | **Modelled**: preset |
 | Dust settling on arrays | Slow power loss, random cleaning | **Modelled** |
-| Sun elevation / latitude / season | Low sun at poles, polar night | **Partial**: fixed latitude; seasons via tau only |
-| Terrain shadowing (craters, PSRs) | No sun at all in shadowed regions | **Not yet** |
+| Sun elevation / latitude / season | Low sun at poles, polar night | **Partial**: fixed sun elevation per mission (lunar pole 3 deg); seasons via tau only |
+| Terrain shadowing (craters, PSRs) | No sun at all in shadowed regions | **Partial**: `shadow_fraction` of route segments get no sun (seeded); no shadow-map geometry, no extra PSR cold |
 | RTG decay | Pu-238 half-life + thermocouple loss | **Modelled** |
 | Battery fade / cold capacity loss | Capacity drops with cycles and cold | **Partial**: cycle fade only |
 | Power for science, comms, heaters | Competes with driving | **Modelled** |
@@ -72,9 +72,9 @@ Around that core:
 | Night cold | Electronics and batteries freeze | **Modelled**: cold-soak check |
 | Day/night swing | Thermal cycling fatigue of solder and joints | **Not yet** |
 | Storm thermal effects | Warmer nights, cooler days | **Modelled** |
-| Lunar night (~14 Earth days, ~-170 °C) | Most solar rovers can't survive without RHUs | **Partial**: lunar mission, simplified |
-| Extreme heat (Venus ~460 °C, Mercury day) | Electronics overheat | **Not yet**: no overheat failure mode |
-| Thick atmosphere (Titan, Venus) | Convective heat loss | **Not yet**: conduction-only model |
+| Lunar night (~14 Earth days, ~-170 °C) | Most solar rovers can't survive without RHUs | **Partial**: `lunar_south_pole_v1` (~9-day night, -200 °C), lumped thermal |
+| Extreme heat (Venus ~460 °C, Mercury day) | Electronics overheat | **Partial**: `OVERHEAT` (hot-case box temperature vs `electronics_max_c`); Atacama mission; no Venus |
+| Thick atmosphere (Titan, Venus) | Convective heat loss | **Partial**: body `convection_multiplier` on box conductance (Titan 3, Earth 1.5) |
 
 ### 4. Atmosphere and weather
 
@@ -89,7 +89,7 @@ Around that core:
 
 | Factor | What it does | Status |
 |---|---|---|
-| Surface gravity | Traction ∝ weight; low g means low traction, easier tipping in rough motion | **Modelled** (parameter; Moon, Mars, Earth) |
+| Surface gravity | Traction ∝ weight; low g means low traction, easier tipping in rough motion | **Modelled** (body catalog: Moon, Mars, Earth, Europa, Titan) |
 | Microgravity (asteroids, comets) | Wheels barely grip; hopping locomotion needed | **Not yet** |
 | Dynamic tipping, bouncing | Speed over bumps | **Partial**: MuJoCo tier only |
 
@@ -97,9 +97,9 @@ Around that core:
 
 | Factor | What it does | Status |
 |---|---|---|
-| Total ionizing dose | Electronics degrade over the mission | **Not yet** |
+| Total ionizing dose | Electronics degrade over the mission | **Partial**: `RADIATION_DOSE` = body rate × chassis shielding × time vs `radiation_tolerance_krad` |
 | Single-event upsets | Resets, safe-mode days lost | **Not yet** |
-| Jupiter system radiation (Europa) | Mission-limiting dose in days or weeks | **Not yet** |
+| Jupiter system radiation (Europa) | Mission-limiting dose in days or weeks | **Partial**: `europa_ice_v1` (~40 krad/day behind 100 mil Al, order of magnitude) |
 | UV / atomic oxygen | Material degradation | **Not yet** |
 
 ### 7. Wear and ageing
@@ -107,7 +107,7 @@ Around that core:
 | Factor | Status |
 |---|---|
 | Wheel wear (scaled by ground pressure) | **Modelled** |
-| Motor and actuator degradation (Spirit's wheel, Opportunity's steering) | **Partial**: slower driving, no hard motor failure |
+| Motor and actuator degradation (Spirit's wheel, Opportunity's steering) | **Modelled**: slower driving + `MOTOR_FAILURE` (wear threshold or seeded random hard failure), opt-in |
 | Bearing and gear wear, dust ingress | **Not yet** |
 | Array degradation (UV, micrometeorites) | **Not yet** |
 | Battery fade | **Modelled** |
@@ -138,13 +138,13 @@ Around that core:
 
 The simulator is already body-agnostic in its physics. Gravity, irradiance, day length, atmosphere, soils and the environment all come from the mission YAML. What remains Mars-shaped:
 
-1. `Mission.body` accepts only `mars | moon | earth`. Make it free-form with a `bodies/` catalog: gravity, day length, solar distance, atmosphere (none / thin / thick), surface temperatures, radiation dose rate.
-2. **Failure modes** need additions for the uncovered hazards: `OVERHEAT`, `RADIATION_DOSE`, `COMMS_LOSS` (conjunction or relay gaps), `LOST` (localization), `MOTOR_FAILURE` (hard actuator loss).
+1. **Done (phase 9).** `catalog/bodies/` (mars, moon, europa, titan, earth) with cited gravity, day length, sunlight, atmosphere, temperatures, radiation dose rate and default soil; missions opt in with `body_ref:`.
+2. **Mostly done (phase 9).** `OVERHEAT`, `RADIATION_DOSE`, `COMMS_LOSS` (blackout windows + minimum link rate), `MOTOR_FAILURE` appended to the enum, each opt-in per mission. `LOST` (localization) is still open.
 3. **Environment presets per body:**
-   - Lunar polar: low sun, permanently shadowed regions, crater shadow maps.
-   - Europa / Enceladus: ice, radiation, no solar.
-   - Titan: thick atmosphere, methane weather, no solar.
-   - Earth analogs (Atacama, Antarctica): for validating against field-test data.
+   - Lunar polar: low sun, permanently shadowed regions, crater shadow maps. *(Phase 9: `lunar_south_pole_v1`; shadow is a seeded route fraction, not a map.)*
+   - Europa / Enceladus: ice, radiation, no solar. *(Phase 9: `europa_ice_v1`.)*
+   - Titan: thick atmosphere, methane weather, no solar. *(Phase 9: `titan_dunes_v1`; no weather yet.)*
+   - Earth analogs (Atacama, Antarctica): for validating against field-test data. *(Phase 9: `earth_atacama_analog_v1`; no field data compared yet.)*
    - Asteroids: microgravity, hopping.
 4. **Locomotion types beyond wheels:** legs, tracks, hoppers, rotorcraft scouts. Each needs its own mobility model, so the part slot becomes "locomotion" with sub-kinds.
 5. **Validation data:** Earth field tests (JPL Mars Yard, NASA desert RATS), published single-wheel soil-bin tests, and flown-rover telemetry (PDS) would turn calibration into validation.

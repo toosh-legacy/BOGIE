@@ -1,0 +1,22 @@
+# Earth, hot desert analog (Atacama-like); missions may override temperatures
+id: earth
+name: Earth
+gravity_mps2: 9.81
+sol_length_h: 24.0
+daylight_hours: 12.0
+solar_irradiance_w_m2: 1361
+atmosphere: thick
+atmos_transmission: 0.75
+surface_pressure_bar: 1.013
+surface_temp_day_c: 40
+surface_temp_night_c: 0
+radiation_dose_rad_per_day: 0.0007
+convection_multiplier: 1.5
+default_soil: dry_sand
+sources:
+  gravity: "Standard gravity 9.80665 m/s2 (CGPM 1901)"
+  irradiance: "TSI 1361 W/m2 (Kopp & Lean 2011); ~1000 W/m2 at the ground at air mass 1.5 (ASTM G173) -> transmission ~0.75 in very clear desert air"
+  atmosphere: "1013 hPa sea level; Atacama high sites ~0.75-0.95 bar"
+  temperature: "Atacama ground surface reaches ~40-50 C at midday and ~0 C at night (McKay, C. P. et al. 2003, Astrobiology 3:393, Yungay station records)"
+  radiation: "Average natural background ~2.4 mSv/yr (UNSCEAR 2008), ~0.07 mGy/day (0.0007 rad/day)"
+  convection: "1 bar air: forced/free convection adds to the radiative/conductive leak of an insulated box; multiplier 1.5 is an engineering estimate"

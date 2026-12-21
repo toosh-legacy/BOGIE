@@ -1,0 +1,22 @@
+# Moon, equatorial reference (polar missions override temperatures and sun geometry)
+id: moon
+name: Moon
+gravity_mps2: 1.62
+sol_length_h: 708.7
+daylight_hours: 354.4
+solar_irradiance_w_m2: 1361
+atmosphere: none
+atmos_transmission: 1.0
+surface_pressure_bar: 0.0
+surface_temp_day_c: 120
+surface_temp_night_c: -170
+radiation_dose_rad_per_day: 0.032
+convection_multiplier: 1.0
+default_soil: lunar_regolith
+sources:
+  gravity: "NASA NSSDCA Moon Fact Sheet (1.62 m/s2; synodic period 29.53 d = 708.7 h)"
+  irradiance: "Total solar irradiance 1361 W/m2 at 1 AU (Kopp & Lean 2011, GRL 38:L01706); no atmosphere"
+  atmosphere: "Surface exosphere ~3e-15 bar (NSSDCA); treated as vacuum"
+  temperature: "Williams, J.-P. et al. (2017), Icarus 283:300-325, LRO Diviner global temperatures: equatorial max ~390 K, night min ~95-100 K"
+  radiation: "Zhang, S. et al. (2020), Science Advances 6:eaaz1334, Chang'e-4 LND: 13.2 +/- 1 uGy/h absorbed dose in silicon (= 0.032 rad/day)"
+  convection: "Vacuum: radiation and conduction only (multiplier 1)"

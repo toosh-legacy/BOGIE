@@ -26,6 +26,20 @@ so any finisher outranks any failure, and among failures, farther is better.
 v1 (no mass term) saturated at ~0.99 for every RTG-class finisher; see
 docs/learning/phase-4.md for why that hid the surrogate-exploitation effect.
 
+Phase 9 hazards (each opt-in through a Mission field; defaults leave old missions
+bit-identical):
+    OVERHEAT        hot-case electronics temperature > electronics_max_c, checked on
+                    each afternoon (physics.electronics_hot_c).
+    RADIATION_DOSE  cumulative dose = body rate x shielding(chassis areal density)
+                    x elapsed Earth days > radiation_tolerance_krad.
+    COMMS_LOSS      comms data rate < comms_min_kbps: the rover cannot be commanded.
+                    comms_blackout_sols windows force safe mode (no driving, normal
+                    survival loads); dying in one is ENERGY_DEATH / COLD_SOAK.
+    MOTOR_FAILURE   (needs a live environment) wear-out when motor_factor(km) <
+                    motor_failure_threshold, or a seeded random hard failure with
+                    hazard n_wheels x motor_degradation_per_km per km.
+    shadow_fraction route segments in terrain shadow (PSRs) get no sunlight.
+
 Physics limits: see physics.py's module docstring (no terramechanics, no dust
 storms, rigid body, no wheel wear, lumped thermal node).
 """
@@ -45,11 +59,20 @@ from .physics import (
     design_params,
     drive_segments,
     energy_step,
+    overheat_margin_c,
+    radiation_shielding_factor,
     rock_limit_m,
+    shielding_areal_density_g_cm2,
     thermal_margin_w,
     tip_margin_deg,
 )
 from .terrain import Terrain, generate_terrain
+
+
+def _replace_params(p: Params, **kw) -> Params:
+    from dataclasses import replace
+
+    return replace(p, **kw)
 
 ROCK_BLOCK_COUNT = 2  # oversize rocks in one 5 m segment -> no way through
 DETOUR_PER_ROCK = 3.0  # metres of detour per oversize rock, x rock size
@@ -69,6 +92,11 @@ class FailureMode(str, Enum):
     COLD_SOAK = "COLD_SOAK"
     TIMEOUT = "TIMEOUT"
     WHEEL_FAILURE = "WHEEL_FAILURE"
+    # phase 9 (appended: existing codes unchanged)
+    OVERHEAT = "OVERHEAT"
+    RADIATION_DOSE = "RADIATION_DOSE"
+    COMMS_LOSS = "COMMS_LOSS"
+    MOTOR_FAILURE = "MOTOR_FAILURE"
 
 
 MODES = list(FailureMode)
@@ -153,6 +181,27 @@ def segment_hazards(p: Params, terrain: Terrain, mission: Mission) -> Hazards:
     return Hazards(seg_t, drive.power_w, fatal, tip)
 
 
+def shadow_mask(mission: Mission, terrain: Terrain) -> np.ndarray:
+    """Segments in terrain shadow: smoothed seeded noise thresholded to shadow_fraction."""
+    S, f = terrain.n_segments, mission.shadow_fraction
+    if f <= 0:
+        return np.zeros(S, bool)
+    if f >= 1:
+        return np.ones(S, bool)
+    rng = np.random.default_rng([terrain.seed, 0x5AD0])
+    w = max(int(round(mission.shadow_corr_m / terrain.segment_m)), 1)
+    noise = np.convolve(rng.standard_normal(S + 2 * w), np.ones(w) / w, mode="same")[w : w + S]
+    return noise >= np.quantile(noise, 1 - f)
+
+
+def _motor_failure_km(designs: list[Design], n_wheels: np.ndarray, per_km: float, seed: int) -> np.ndarray:
+    """Seeded per-design odometry of a random hard actuator failure (batch-order independent)."""
+    lam = n_wheels * per_km
+    u = np.array([np.random.default_rng([seed, int(d.hash, 16) & 0xFFFFFFFF]).random() for d in designs])
+    with np.errstate(divide="ignore"):
+        return np.where(lam > 0, -np.log1p(-u) / np.maximum(lam, 1e-300), np.inf)
+
+
 SCORE_VERSION = "v2-mass"
 
 
@@ -216,6 +265,28 @@ def simulate_batch(
         p0 = p
     km_seg = terrain.segment_m / 1000.0
 
+    # ---- phase 9 hazards (all inactive at Mission defaults) ----
+    p_base = p0 if live_env else p
+    hot_margin = overheat_margin_c(p_base, mission)
+    hot = hot_margin < 0
+    rad_t = np.full(N, np.inf)
+    if mission.radiation_tolerance_krad is not None and mission.radiation_dose_rad_per_day > 0:
+        rate = mission.radiation_dose_rad_per_day * radiation_shielding_factor(shielding_areal_density_g_cm2(designs, cat))
+        rad_t = START_H + mission.radiation_tolerance_krad * 1000.0 / rate * 24.0  # dose rates are per Earth day
+    blackouts = [(float(a) * L, float(b) * L) for a, b in mission.comms_blackout_sols]
+    shade = shadow_mask(mission, terrain)
+    shadow_on = bool(shade.any())
+    motor_on = live_env and mission.motor_failure_threshold > 0
+    if motor_on:
+        motor_km = _motor_failure_km(designs, p.n_wheels, ecfg.motor_degradation_per_km, seed)
+    if mission.comms_min_kbps is not None:
+        from .compat import resolve
+
+        rate_kbps = np.array([resolve(cat, d.parts)["comms"].data_rate_kbps for d in designs])
+        mute = rate_kbps < mission.comms_min_kbps
+        status[mute] = _CODE[FailureMode.COMMS_LOSS]
+        fail_seg[mute] = 0
+
     seg_c = np.minimum(seg, S - 1)
     for _ in range(200_000):
         act = status == 0
@@ -239,10 +310,17 @@ def simulate_batch(
             soc = np.minimum(soc, p.batt_wh)
             reserve = np.where(p.rechargeable > 0.5, RESERVE_FRACTION * p.batt_wh, 0.0)
             cold = thermal_margin_w(p, mission) < 0
+            if mission.electronics_max_c < 1000.0:
+                hot = overheat_margin_c(p0, mission, mission.ambient_day_c + env.ambient_day_delta_c[si]) < 0
 
         seg_c = np.minimum(seg, S - 1)
         in_window = (tau >= w0) & (tau < w1)
         can_drive = act & in_window & (drive_today < mission.max_drive_hours_per_sol) & (soc >= reserve) & (seg < S)
+        if blackouts:  # safe mode: hold position, survival loads continue
+            silent = np.zeros(N, bool)
+            for a, b in blackouts:
+                silent |= (t >= a) & (t < b)
+            can_drive &= ~silent
         at_stop = (stop_ptr < K) & (seg == stops[np.minimum(stop_ptr, max(K - 1, 0))] if K else np.zeros(N, bool))
         do_stop = can_drive & at_stop
         fatal_here = hz.fatal[rows, seg_c]
@@ -266,11 +344,18 @@ def simulate_batch(
         low_batt = wait & in_window & (soc < reserve)
         target = np.where(tau < w0, w0, np.where(tau < D, D, L))
         target = np.where(low_batt, np.minimum(tau + 1.0, D), target)
+        if blackouts:  # wake at the end of a blackout that ends inside the drive window
+            for a, b in blackouts:
+                ends = wait & (t >= a) & (t < b) & (np.floor(b / L) == sol) & (np.mod(b, L) > tau)
+                target = np.where(ends, np.minimum(target, np.mod(b, L)), target)
         dur[wait] = (target - tau)[wait]
         dur = np.where(act & ~die_here, np.maximum(dur, 1e-9), 0.0)
 
         t1 = t + dur
-        soc1, led = energy_step(p, mission, soc, t, t1, extra)
+        p_step = p
+        if shadow_on:  # no sun on shadowed segments
+            p_step = _replace_params(p, solar_peak_w=np.where(shade[seg_c], 0.0, p.solar_peak_w))
+        soc1, led = energy_step(p_step, mission, soc, t, t1, extra)
         moving = act & ~die_here
         soc = np.where(moving, soc1, soc)
         solar_in += np.where(moving, led.solar_in_wh, 0.0)
@@ -280,6 +365,8 @@ def simulate_batch(
         froze = crossed_night & cold & (status == 0)
         dead = moving & (soc < 0) & (status == 0)
         timeout = moving & (t1 > t_max) & (status == 0)
+        cooked = moving & hot & (tau < D) & ((np.mod(t1, L) >= 0.5 * D) | (np.floor(t1 / L) > sol))
+        dosed = moving & (t1 >= rad_t)
 
         seg = np.where(do_drive, seg + 1, seg)
         if live_env and ecfg.wheel_failure_threshold > 0:
@@ -288,12 +375,18 @@ def simulate_batch(
             worn = do_drive & env.wheel_failed(km * wear_scale, rocky) & (status == 0)
             status[worn] = _CODE[FailureMode.WHEEL_FAILURE]
             fail_seg[worn] = seg[worn]
+        if motor_on:
+            km = seg * km_seg
+            broke = do_drive & ((env.motor_factor(km) < mission.motor_failure_threshold) | (km >= motor_km)) & (status == 0)
+            status[broke] = _CODE[FailureMode.MOTOR_FAILURE]
+            fail_seg[broke] = seg[broke]
         drive_today += np.where(do_drive, dur, 0.0)
         drive_total += np.where(do_drive, dur, 0.0)
         stop_ptr = np.where(do_stop, stop_ptr + 1, stop_ptr)
         t = np.where(moving, t1, t)
 
-        for mask, mode in ((dead, FailureMode.ENERGY_DEATH), (froze, FailureMode.COLD_SOAK), (timeout, FailureMode.TIMEOUT)):
+        for mask, mode in ((dead, FailureMode.ENERGY_DEATH), (froze, FailureMode.COLD_SOAK), (cooked, FailureMode.OVERHEAT),
+                           (dosed, FailureMode.RADIATION_DOSE), (timeout, FailureMode.TIMEOUT)):
             hit = mask & (status == 0)
             status[hit] = _CODE[mode]
             fail_seg[hit] = seg[hit]

@@ -14,6 +14,12 @@ one place so the two never disagree):
 * Solar, constant profile (lunar daytime traverse window): sun at a fixed
   elevation, ``P = I * T * dust * A * eff * sin(elev) * tilt_gain``.
 * RTG: constant electrical output.
+
+Bodies (phase 9): ``body_ref: <id>`` pulls any planet-level field the mission
+leaves out from ``catalog/bodies/<id>.yaml`` (bodies.py). The hazard fields
+below (overheat, radiation, comms blackouts, hard motor failure, terrain
+shadowing) all default to "off", so missions that do not set them behave
+exactly as before.
 """
 
 from __future__ import annotations
@@ -23,7 +29,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .parts import CATALOG_DIR
 
@@ -68,7 +74,8 @@ class Mission(BaseModel):
 
     id: str
     name: str
-    body: Literal["mars", "moon", "earth"]
+    body: str = Field(description="Body id: mars | moon | earth or any catalog/bodies id.")
+    body_ref: str | None = Field(default=None, description="Fill unspecified planet fields from catalog/bodies/<id>.yaml.")
     gravity_mps2: float = Field(gt=0)
     solar_irradiance_w_m2: float = Field(gt=0, description="Top-of-atmosphere at the body's distance.")
     atmos_transmission: float = Field(gt=0, le=1)
@@ -94,6 +101,43 @@ class Mission(BaseModel):
     environment_preset: str = Field(default="benign", description="environment.ENV_PRESETS key.")
     environment: dict = Field(default_factory=dict, description="Overrides on top of the preset.")
     terrain: TerrainConfig
+    # --- phase 9 hazards (all off by default) -------------------------------
+    convection_multiplier: float = Field(default=1.0, gt=0, description="Warm-box conductance multiplier (thick atmospheres).")
+    electronics_max_c: float = Field(default=1000.0, description="Hot-case electronics limit; OVERHEAT above it.")
+    radiation_dose_rad_per_day: float = Field(default=0.0, ge=0, description="Dose rate behind 100 mil Al, rad/Earth day.")
+    radiation_tolerance_krad: float | None = Field(default=None, gt=0, description="Total-dose tolerance; None = off.")
+    comms_blackout_sols: list[tuple[float, float]] = Field(default_factory=list, description="[start, end) sols in safe mode.")
+    comms_min_kbps: float | None = Field(default=None, gt=0, description="Link rate needed to command the rover; None = off.")
+    motor_failure_threshold: float = Field(default=0.0, ge=0, lt=1, description="Hard actuator failure below this motor factor; 0 = off.")
+    shadow_fraction: float = Field(default=0.0, ge=0, le=1, description="Fraction of the route in terrain shadow (no sun).")
+    shadow_corr_m: float = Field(default=100.0, gt=0, description="Typical length of a shadowed stretch.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_from_body(cls, data):
+        if not isinstance(data, dict) or not data.get("body_ref"):
+            return data
+        from .bodies import BODY_TO_MISSION, load_body
+
+        b = load_body(data["body_ref"])
+        data = dict(data)
+        data.setdefault("body", b.id)
+        for bf, mf in BODY_TO_MISSION.items():
+            data.setdefault(mf, getattr(b, bf))
+        terrain = dict(data.get("terrain") or {})
+        terrain.setdefault("soil", b.default_soil)
+        terrain.setdefault("soft_soil", terrain["soil"])
+        data["terrain"] = terrain
+        return data
+
+    @field_validator("body")
+    @classmethod
+    def _known_body(cls, v: str) -> str:
+        from .bodies import BODY_IDS
+
+        if v not in {"mars", "moon", "earth", *BODY_IDS}:
+            raise ValueError(f"unknown body {v!r}")
+        return v
 
     def env_config(self):
         from .environment import ENV_PRESETS

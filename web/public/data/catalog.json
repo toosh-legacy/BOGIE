@@ -1,12 +1,12 @@
 {
-  "version": "v1@3ea18c12b301+syn15s0",
+  "version": "v1@9bddf27d102f+syn15s0",
   "slots": {
     "chassis": [
       {
         "id": "chassis_perseverance",
         "name": "Perseverance body (WEB + payload)",
         "source_rover": "Perseverance",
-        "mass_kg": 642.0,
+        "mass_kg": 668.5,
         "specs": {
           "length_m": 2.2,
           "width_m": 1.6,
@@ -16,7 +16,7 @@
         "estimated": true,
         "synthetic": false,
         "source": "JPL-M2020 (rover 3.0 m L x 2.7 m W x 2.2 m H, 1025 kg)",
-        "notes": "Mass is the residual of published 1025 kg minus the other estimated slots; includes structure, avionics and science payload. Body box dims and idle avionics load estimated from the overall vehicle envelope."
+        "notes": "Mass is the residual of published 1025 kg minus the other slots (battery mass now the published 26.5 kg); includes structure, avionics and science payload. Body box dims and idle avionics load estimated from the overall vehicle envelope."
       },
       {
         "id": "chassis_curiosity",
@@ -31,14 +31,14 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MSL (rover ~3 m L x 2.8 m W x 2.1 m H, 899 kg)",
+        "source": "JPL-MSL (rover ~3.0 m L x 2.7 m W x 2.2 m H (10 x 9 x 7 ft), 899 kg)",
         "notes": "Mass is the residual of published 899 kg minus the other estimated slots. Body box and idle avionics load estimated from overall envelope."
       },
       {
         "id": "chassis_mer",
         "name": "MER body (WEB + payload)",
         "source_rover": "Spirit/Opportunity",
-        "mass_kg": 110.6,
+        "mass_kg": 99.6,
         "specs": {
           "length_m": 1.1,
           "width_m": 0.75,
@@ -47,14 +47,14 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MER (rover 1.6 m L x 2.3 m W x 1.5 m H, 185 kg)",
-        "notes": "Mass is the residual of published 185 kg minus the other estimated slots. Body box sized inside the published envelope; idle load estimated."
+        "source": "JPL-MER launch press kit 2003 (rover 1.6 m L x 2.3 m W x 1.5 m H, 174 kg): https://www.jpl.nasa.gov/news/press_kits/merlaunch.pdf",
+        "notes": "Mass is the residual of published 174 kg (MER launch press kit; the 185 kg sometimes quoted is not in the press kit) minus the other estimated slots. Body box sized inside the published envelope; idle load estimated."
       },
       {
         "id": "chassis_sojourner",
         "name": "Sojourner body (WEB)",
         "source_rover": "Sojourner",
-        "mass_kg": 6.1,
+        "mass_kg": 5.1,
         "specs": {
           "length_m": 0.48,
           "width_m": 0.36,
@@ -63,8 +63,8 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MPF (rover 0.65 m L x 0.48 m W x 0.30 m H, 11.5 kg)",
-        "notes": "Mass is the residual of published 11.5 kg minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
+        "source": "JPL-MPF (rover 0.65 m L x 0.48 m W x 0.30 m H); 10.5 kg per NSSDCA Mars Pathfinder Rover (MESURPR)",
+        "notes": "Mass is the residual of published 10.5 kg (NSSDCA; 11.5 kg was the design allocation, ~10.6 kg in cruise configuration) minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
       },
       {
         "id": "chassis_lunokhod1",
@@ -80,13 +80,13 @@
         "estimated": true,
         "synthetic": false,
         "source": "NSSDCA-L1 (756 kg, ~2.3 m long body, 8 wheels)",
-        "notes": "Mass is the residual of published 756 kg minus the other estimated slots. Tub dims estimated from published length and wheel track."
+        "notes": "Mass is the residual of published 756 kg minus the other estimated slots. Tub dims estimated; published figures are 1.35 m high and 2.15 m wide, and quoted lengths vary (1.7-2.2 m), so ~2.3 m is unverified."
       },
       {
         "id": "chassis_yutu2",
         "name": "Yutu-2 body",
         "source_rover": "Yutu-2",
-        "mass_kg": 79.2,
+        "mass_kg": 84.2,
         "specs": {
           "length_m": 1.0,
           "width_m": 0.8,
@@ -95,8 +95,8 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "CNSA-CE4 (Yutu-2 rover, 135 kg, 6 wheels)",
-        "notes": "Mass is the residual of published 135 kg minus the other estimated slots. Body dims and idle load estimated."
+        "source": "CNSA-CE4 (Yutu-2 rover, 140 kg, 1.5 x 1.0 x 1.0 m, 6 wheels: https://www.planetary.org/space-missions/change-4)",
+        "notes": "Mass is the residual of published 140 kg (Planetary Society; a 135 kg figure also circulates) minus the other estimated slots. Body dims and idle load estimated."
       },
       {
         "id": "chassis_pragyan",
@@ -111,14 +111,14 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "ISRO-CH3 (Pragyan 26 kg, 0.917 x 0.75 x 0.397 m, 50 W)",
+        "source": "ISRO-CH3 (Pragyan 26 kg, 50 W: https://www.isro.gov.in/Chandrayaan3_Details.html; 0.917 x 0.75 x 0.397 m envelope not confirmed by ISRO)",
         "notes": "Mass is the residual of published 26 kg minus the other estimated slots. Body box inside published envelope; idle load estimated."
       },
       {
         "id": "chassis_syn0_000",
         "name": "Synthetic chassis 0 (chassis_pragyan x chassis_perseverance, t=0.86)",
         "source_rover": "synthetic",
-        "mass_kg": 372.57,
+        "mass_kg": 385.815,
         "specs": {
           "length_m": 1.7744,
           "width_m": 1.4111,
@@ -134,7 +134,7 @@
         "id": "chassis_syn0_001",
         "name": "Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48)",
         "source_rover": "synthetic",
-        "mass_kg": 84.226,
+        "mass_kg": 82.139,
         "specs": {
           "length_m": 1.0939,
           "width_m": 0.8373,
@@ -150,7 +150,7 @@
         "id": "chassis_syn0_002",
         "name": "Synthetic chassis 2 (chassis_lunokhod1 x chassis_sojourner, t=0.93)",
         "source_rover": "synthetic",
-        "mass_kg": 7.759,
+        "mass_kg": 6.568,
         "specs": {
           "length_m": 0.5585,
           "width_m": 0.3333,
@@ -166,7 +166,7 @@
         "id": "chassis_syn0_003",
         "name": "Synthetic chassis 3 (chassis_mer x chassis_perseverance, t=0.76)",
         "source_rover": "synthetic",
-        "mass_kg": 426.27,
+        "mass_kg": 428.536,
         "specs": {
           "length_m": 1.9664,
           "width_m": 1.2535,
@@ -182,7 +182,7 @@
         "id": "chassis_syn0_004",
         "name": "Synthetic chassis 4 (chassis_lunokhod1 x chassis_mer, t=0.43)",
         "source_rover": "synthetic",
-        "mass_kg": 264.0,
+        "mass_kg": 252.364,
         "specs": {
           "length_m": 1.701,
           "width_m": 1.1619,
@@ -214,7 +214,7 @@
         "id": "chassis_syn0_006",
         "name": "Synthetic chassis 6 (chassis_sojourner x chassis_mer, t=0.41)",
         "source_rover": "synthetic",
-        "mass_kg": 22.432,
+        "mass_kg": 19.339,
         "specs": {
           "length_m": 0.6752,
           "width_m": 0.5298,
@@ -246,7 +246,7 @@
         "id": "chassis_syn0_008",
         "name": "Synthetic chassis 8 (chassis_yutu2 x chassis_mer, t=0.83)",
         "source_rover": "synthetic",
-        "mass_kg": 103.583,
+        "mass_kg": 95.953,
         "specs": {
           "length_m": 1.0149,
           "width_m": 0.8267,
@@ -278,7 +278,7 @@
         "id": "chassis_syn0_010",
         "name": "Synthetic chassis 10 (chassis_mer x chassis_sojourner, t=0.98)",
         "source_rover": "synthetic",
-        "mass_kg": 6.377,
+        "mass_kg": 5.341,
         "specs": {
           "length_m": 0.4691,
           "width_m": 0.3594,
@@ -294,7 +294,7 @@
         "id": "chassis_syn0_011",
         "name": "Synthetic chassis 11 (chassis_curiosity x chassis_sojourner, t=0.34)",
         "source_rover": "synthetic",
-        "mass_kg": 131.921,
+        "mass_kg": 124.035,
         "specs": {
           "length_m": 1.3168,
           "width_m": 0.9995,
@@ -326,7 +326,7 @@
         "id": "chassis_syn0_013",
         "name": "Synthetic chassis 13 (chassis_perseverance x chassis_lunokhod1, t=0.71)",
         "source_rover": "synthetic",
-        "mass_kg": 528.039,
+        "mass_kg": 534.17,
         "specs": {
           "length_m": 2.0942,
           "width_m": 1.545,
@@ -342,7 +342,7 @@
         "id": "chassis_syn0_014",
         "name": "Synthetic chassis 14 (chassis_yutu2 x chassis_curiosity, t=0.53)",
         "source_rover": "synthetic",
-        "mass_kg": 209.709,
+        "mass_kg": 215.884,
         "specs": {
           "length_m": 1.2325,
           "width_m": 1.0029,
@@ -362,7 +362,7 @@
         "source_rover": "Perseverance",
         "mass_kg": 60.0,
         "specs": {
-          "wheelbase_m": 2.7,
+          "wheelbase_m": 2.2,
           "track_width_m": 2.3,
           "ground_clearance_m": 0.6,
           "rated_mass_kg": 1130.0,
@@ -372,7 +372,7 @@
         "estimated": true,
         "synthetic": false,
         "source": "JPL-M2020 (6-wheel rocker-bogie, inherited from Curiosity)",
-        "notes": "Linkage mass, wheelbase and track estimated from the 3.0 x 2.7 m envelope; clearance taken from Curiosity's published ~60 cm; rated mass = rover mass + 10%."
+        "notes": "Wheelbase 2.2 m and ~60 cm clearance taken from Curiosity (JPL PIA11422); MSL and M2020 mobility are nearly identical in size (Rankin et al. 2022, JPL). Linkage mass and track estimated; rated mass = rover mass + 10%."
       },
       {
         "id": "susp_curiosity",
@@ -380,7 +380,7 @@
         "source_rover": "Curiosity",
         "mass_kg": 55.0,
         "specs": {
-          "wheelbase_m": 2.7,
+          "wheelbase_m": 2.2,
           "track_width_m": 2.3,
           "ground_clearance_m": 0.6,
           "rated_mass_kg": 990.0,
@@ -389,8 +389,8 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MSL (6-wheel rocker-bogie, ~60 cm ground clearance)",
-        "notes": "Linkage mass, wheelbase and track estimated from envelope; rated mass = rover mass + 10%."
+        "source": "JPL-MSL (6-wheel rocker-bogie, ~60 cm ground clearance, 2.2 m wheel base: JPL PIA11422)",
+        "notes": "Wheelbase (2.2 m) and clearance (~60 cm) published (JPL PIA11422: https://www.jpl.nasa.gov/images/pia11422-next-nasa-mars-rover-gets-its-wheels); linkage mass and track estimated; rated mass = rover mass + 10%."
       },
       {
         "id": "susp_mer",
@@ -401,7 +401,7 @@
           "wheelbase_m": 1.4,
           "track_width_m": 1.2,
           "ground_clearance_m": 0.3,
-          "rated_mass_kg": 205.0,
+          "rated_mass_kg": 191.0,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -419,7 +419,7 @@
           "wheelbase_m": 0.55,
           "track_width_m": 0.4,
           "ground_clearance_m": 0.15,
-          "rated_mass_kg": 13.0,
+          "rated_mass_kg": 11.5,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -455,7 +455,7 @@
           "wheelbase_m": 1.0,
           "track_width_m": 1.0,
           "ground_clearance_m": 0.25,
-          "rated_mass_kg": 150.0,
+          "rated_mass_kg": 154.0,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -491,7 +491,7 @@
           "wheelbase_m": 0.9419,
           "track_width_m": 0.9439,
           "ground_clearance_m": 0.2591,
-          "rated_mass_kg": 134.8816,
+          "rated_mass_kg": 138.0309,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -542,10 +542,10 @@
         "source_rover": "synthetic",
         "mass_kg": 11.632,
         "specs": {
-          "wheelbase_m": 1.04,
+          "wheelbase_m": 1.0221,
           "track_width_m": 1.0011,
           "ground_clearance_m": 0.3441,
-          "rated_mass_kg": 176.8739,
+          "rated_mass_kg": 181.1864,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -563,7 +563,7 @@
           "wheelbase_m": 0.7533,
           "track_width_m": 0.8012,
           "ground_clearance_m": 0.151,
-          "rated_mass_kg": 39.4468,
+          "rated_mass_kg": 38.9931,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -599,7 +599,7 @@
           "wheelbase_m": 0.495,
           "track_width_m": 0.3776,
           "ground_clearance_m": 0.1696,
-          "rated_mass_kg": 13.8424,
+          "rated_mass_kg": 12.3129,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -614,10 +614,10 @@
         "source_rover": "synthetic",
         "mass_kg": 57.33,
         "specs": {
-          "wheelbase_m": 2.6283,
+          "wheelbase_m": 2.1704,
           "track_width_m": 2.138,
           "ground_clearance_m": 0.66,
-          "rated_mass_kg": 870.4116,
+          "rated_mass_kg": 866.4022,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -632,7 +632,7 @@
         "source_rover": "synthetic",
         "mass_kg": 9.548,
         "specs": {
-          "wheelbase_m": 1.3487,
+          "wheelbase_m": 1.2369,
           "track_width_m": 1.03,
           "ground_clearance_m": 0.2527,
           "rated_mass_kg": 145.9796,
@@ -653,7 +653,7 @@
           "wheelbase_m": 1.0683,
           "track_width_m": 0.7845,
           "ground_clearance_m": 0.2173,
-          "rated_mass_kg": 83.7647,
+          "rated_mass_kg": 83.433,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -671,7 +671,7 @@
           "wheelbase_m": 1.333,
           "track_width_m": 1.1821,
           "ground_clearance_m": 0.2678,
-          "rated_mass_kg": 191.7572,
+          "rated_mass_kg": 178.6653,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -686,10 +686,10 @@
         "source_rover": "synthetic",
         "mass_kg": 43.835,
         "specs": {
-          "wheelbase_m": 2.1895,
+          "wheelbase_m": 1.842,
           "track_width_m": 1.9217,
           "ground_clearance_m": 0.5375,
-          "rated_mass_kg": 867.9268,
+          "rated_mass_kg": 858.3893,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -707,7 +707,7 @@
           "wheelbase_m": 0.647,
           "track_width_m": 0.5006,
           "ground_clearance_m": 0.1311,
-          "rated_mass_kg": 18.9708,
+          "rated_mass_kg": 17.895,
           "kind": "rocker_bogie",
           "wheel_count": 6
         },
@@ -740,7 +740,7 @@
         "source_rover": "synthetic",
         "mass_kg": 3.278,
         "specs": {
-          "wheelbase_m": 0.7089,
+          "wheelbase_m": 0.6994,
           "track_width_m": 0.7393,
           "ground_clearance_m": 0.1304,
           "rated_mass_kg": 37.8633,
@@ -761,13 +761,13 @@
         "mass_kg": 7.0,
         "specs": {
           "diameter_m": 0.525,
-          "width_m": 0.4,
+          "width_m": 0.336,
           "grip": 0.6
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-M2020 (52.5 cm diameter aluminium wheels with titanium spokes)",
-        "notes": "Diameter published; width taken from Curiosity's 40 cm; per-wheel mass and traction coefficient estimated."
+        "source": "JPL-M2020 (52.5 cm diameter aluminium wheels with titanium spokes); width 33.6 cm per Rankin et al. 2022, JPL: https://www-robotics.jpl.nasa.gov/media/documents/fmwi-rankin-2022-0225-final.pdf",
+        "notes": "Diameter (52.5 cm) and width (33.6 cm) published; per-wheel mass and traction coefficient estimated."
       },
       {
         "id": "wheel_curiosity",
@@ -796,7 +796,7 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MER (26 cm diameter wheels)",
+        "source": "JPL-MER (26 cm diameter wheels; MER launch press kit 2003)",
         "notes": "Diameter published; width, mass and traction coefficient estimated."
       },
       {
@@ -911,7 +911,7 @@
         "mass_kg": 2.911,
         "specs": {
           "diameter_m": 0.4351,
-          "width_m": 0.2575,
+          "width_m": 0.2328,
           "grip": 0.5948
         },
         "estimated": true,
@@ -986,7 +986,7 @@
         "mass_kg": 7.203,
         "specs": {
           "diameter_m": 0.4766,
-          "width_m": 0.3999,
+          "width_m": 0.3359,
           "grip": 0.6324
         },
         "estimated": true,
@@ -1422,7 +1422,7 @@
         "id": "batt_perseverance",
         "name": "Perseverance Li-ion pair (2 x 43 Ah)",
         "source_rover": "Perseverance",
-        "mass_kg": 53.0,
+        "mass_kg": 26.5,
         "specs": {
           "capacity_wh": 2400.0,
           "rechargeable": true
@@ -1430,7 +1430,7 @@
         "estimated": true,
         "synthetic": false,
         "source": "JPL-M2020 (two 43 Ah lithium-ion batteries charged by the MMRTG)",
-        "notes": "Capacity = 2 x 43 Ah x ~28 V bus; mass estimated."
+        "notes": "Capacity = 2 x 43 Ah x ~28 V bus. Mass published: 26.5 kg total (Mars 2020 press kit, Power: https://www.jpl.nasa.gov/news/press_kits/mars_2020/launch/mission/spacecraft/power/)."
       },
       {
         "id": "batt_curiosity",
@@ -1457,8 +1457,8 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MER (two rechargeable lithium-ion batteries)",
-        "notes": "Capacity estimated as 2 x 8 Ah x ~28 V; mass estimated."
+        "source": "JPL-MER (two rechargeable 8-cell, 8 Ah lithium-ion batteries; NTRS 20090022179)",
+        "notes": "Capacity = 2 x 8 Ah (published) x ~28 V; mass estimated."
       },
       {
         "id": "batt_sojourner",
@@ -1471,7 +1471,7 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MPF (non-rechargeable lithium-thionyl chloride batteries, ~150 Wh)",
+        "source": "JPL-MPF (nine non-rechargeable LiSOCl2 D-cells, up to 150 Wh: PDS MPF rover description)",
         "notes": "Capacity is the commonly quoted ~150 Wh; mass estimated. Primary cells: cannot be recharged by the array."
       },
       {
@@ -1520,7 +1520,7 @@
         "id": "battery_syn0_000",
         "name": "Synthetic battery 0 (batt_lunokhod1 x batt_perseverance, t=0.75)",
         "source_rover": "synthetic",
-        "mass_kg": 60.543,
+        "mass_kg": 36.043,
         "specs": {
           "capacity_wh": 2442.8268,
           "rechargeable": true
@@ -1562,7 +1562,7 @@
         "id": "battery_syn0_003",
         "name": "Synthetic battery 3 (batt_perseverance x batt_mer, t=0.17)",
         "source_rover": "synthetic",
-        "mass_kg": 44.103,
+        "mass_kg": 24.863,
         "specs": {
           "capacity_wh": 1600.9525,
           "rechargeable": true
@@ -1604,7 +1604,7 @@
         "id": "battery_syn0_006",
         "name": "Synthetic battery 6 (batt_yutu2 x batt_perseverance, t=0.53)",
         "source_rover": "synthetic",
-        "mass_kg": 17.132,
+        "mass_kg": 11.879,
         "specs": {
           "capacity_wh": 969.9213,
           "rechargeable": true
@@ -1688,7 +1688,7 @@
         "id": "battery_syn0_012",
         "name": "Synthetic battery 12 (batt_curiosity x batt_perseverance, t=0.49)",
         "source_rover": "synthetic",
-        "mass_kg": 59.08,
+        "mass_kg": 42.168,
         "specs": {
           "capacity_wh": 2362.1294,
           "rechargeable": true
@@ -1741,7 +1741,7 @@
         },
         "estimated": false,
         "synthetic": false,
-        "source": "DOE-MMRTG (~110 W electric at beginning of life, ~45 kg)",
+        "source": "DOE-MMRTG (~110 W electric at beginning of life, ~45 kg: https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf)",
         "notes": "Same unit design on Curiosity and Perseverance."
       },
       {
@@ -1757,7 +1757,7 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MER (~1.3 m2 of triple-junction GaAs cells, ~140 W peak at Mars)",
+        "source": "JPL-MER launch press kit (1.3 m2 triple-junction GaInP/GaAs/Ge cells, 140 W, ~900 Wh/sol at start)",
         "notes": "Efficiency is a system figure (cells x packing x temperature) back-solved so 1.3 m2 gives ~140 W at mean Mars irradiance; mass estimated."
       },
       {
@@ -1773,7 +1773,7 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MPF (0.22 m2 array, ~16 W peak)",
+        "source": "JPL-MPF (0.22 m2 GaAs array, ~16 W peak: PDS MPF rover description; NSSDCA quotes 13 W nominal)",
         "notes": "System efficiency back-solved from 16 W peak at Mars; mass estimated."
       },
       {
@@ -2401,7 +2401,7 @@
         },
         "estimated": true,
         "synthetic": false,
-        "source": "JPL-MSL (~2.2 m arm with ~30 kg turret)",
+        "source": "JPL-MSL (~2.2 m (7 ft) arm with ~30 kg turret, MSL press kit)",
         "notes": "Reach published; mass and draw estimated."
       },
       {

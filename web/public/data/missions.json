@@ -52,7 +52,7 @@
     },
     {
       "id": "mars_global_storm_v1",
-      "name": "Survive a global dust storm (Opportunity 2018): tau ~8 from sol 1 for ~45 sols, 4 km to cover",
+      "name": "Survive a global dust storm (Opportunity 2018): tau ~10.8 from sol 1 for ~45 sols, 4 km to cover",
       "body": "mars",
       "distance_m": 4000.0,
       "drive_model": "terramechanics",
@@ -77,7 +77,8 @@
       "soil": "mars_duricrust",
       "designs": 22,
       "modes": {
-        "SUCCESS": 8,
+        "WHEEL_FAILURE": 1,
+        "SUCCESS": 7,
         "ROCK_BLOCK": 6,
         "COLD_SOAK": 5,
         "ENERGY_DEATH": 3
@@ -110,6 +111,71 @@
       "designs": 22,
       "modes": {
         "SUCCESS": 22
+      }
+    },
+    {
+      "id": "lunar_south_pole_v1",
+      "name": "Lunar south pole: grazing sun, 9-day nights, shadowed crossings",
+      "body": "moon",
+      "distance_m": 5000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "lunar",
+      "soil": "lunar_polar_regolith",
+      "designs": 22,
+      "modes": {
+        "MOTOR_FAILURE": 7,
+        "SUCCESS": 6,
+        "SLOPE_STALL": 7,
+        "ENERGY_DEATH": 2
+      }
+    },
+    {
+      "id": "europa_ice_v1",
+      "name": "Europa: 500 m on cryogenic ice under Jovian radiation",
+      "body": "europa",
+      "distance_m": 500.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "benign",
+      "soil": "water_ice",
+      "designs": 22,
+      "modes": {
+        "SUCCESS": 11,
+        "ENERGY_DEATH": 6,
+        "ROCK_BLOCK": 3,
+        "RADIATION_DOSE": 2
+      }
+    },
+    {
+      "id": "titan_dunes_v1",
+      "name": "Titan dunes: organic sand, thick cold atmosphere, no solar",
+      "body": "titan",
+      "distance_m": 3000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "benign",
+      "soil": "titan_organic_sand",
+      "designs": 22,
+      "modes": {
+        "SLOPE_STALL": 10,
+        "ENERGY_DEATH": 3,
+        "COMMS_LOSS": 5,
+        "SUCCESS": 4
+      }
+    },
+    {
+      "id": "earth_atacama_analog_v1",
+      "name": "Earth analog: Atacama desert field test, hot afternoons, 1 g",
+      "body": "earth",
+      "distance_m": 3000.0,
+      "drive_model": "terramechanics",
+      "environment_preset": "benign",
+      "soil": "mars_duricrust",
+      "designs": 22,
+      "modes": {
+        "OVERHEAT": 13,
+        "SLOPE_STALL": 3,
+        "ROCK_BLOCK": 3,
+        "SUCCESS": 2,
+        "ENERGY_DEATH": 1
       }
     }
   ]

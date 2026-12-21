@@ -9,6 +9,10 @@ export const MODE_LABEL: Record<Mode, string> = {
   COLD_SOAK: 'Cold soak',
   TIMEOUT: 'Timeout',
   WHEEL_FAILURE: 'Wheel failure',
+  OVERHEAT: 'Overheat',
+  RADIATION_DOSE: 'Radiation dose',
+  COMMS_LOSS: 'Comms loss',
+  MOTOR_FAILURE: 'Motor failure',
 }
 
 export const MODE_CODE: Record<Mode, string> = {
@@ -20,9 +24,13 @@ export const MODE_CODE: Record<Mode, string> = {
   COLD_SOAK: 'CS',
   TIMEOUT: 'TM',
   WHEEL_FAILURE: 'WF',
+  OVERHEAT: 'OH',
+  RADIATION_DOSE: 'RD',
+  COMMS_LOSS: 'CL',
+  MOTOR_FAILURE: 'MF',
 }
 
-export const MODES: Mode[] = ['SUCCESS', 'SLOPE_STALL', 'ROCK_BLOCK', 'ENERGY_DEATH', 'COLD_SOAK', 'TIP_OVER', 'WHEEL_FAILURE', 'TIMEOUT']
+export const MODES: Mode[] = ['SUCCESS', 'SLOPE_STALL', 'ROCK_BLOCK', 'ENERGY_DEATH', 'COLD_SOAK', 'TIP_OVER', 'WHEEL_FAILURE', 'MOTOR_FAILURE', 'OVERHEAT', 'RADIATION_DOSE', 'COMMS_LOSS', 'TIMEOUT']
 
 export const fmt = (v: number, d = 2) => v.toFixed(d)
 export const kg = (v: number) => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2))

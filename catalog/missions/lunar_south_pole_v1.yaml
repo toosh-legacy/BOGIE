@@ -1,0 +1,45 @@
+# Lunar south pole: sun skims the horizon, long nights, route crosses permanently shadowed ground.
+# One "sol" is a lunar synodic day; a ridge-top site is lit ~70% of it (Mazarico et al. 2011,
+# Icarus 211:1066: best polar peaks lit >80% of the year). The sun sits ~3 deg up (polar sun
+# never exceeds ~1.5 deg at the pole itself, a few degrees at 85-88 S), so tilted arrays matter.
+# Shadowed stretches (PSR margins) get no sun at all; nights and PSRs reach ~40-70 K
+# (Paige et al. 2010, Science 330:479, Diviner), taken here as -200 C.
+id: lunar_south_pole_v1
+name: "Lunar south pole: grazing sun, 9-day nights, shadowed crossings"
+body_ref: moon
+sun_profile: constant
+constant_sun_elevation_deg: 3
+daylight_hours: 500
+ambient_day_c: -50
+ambient_night_c: -200
+dust_factor: 1.0
+heater_night_duty: 0.5
+mass_cap_kg: 1000
+design_slope_deg: 20
+max_drive_hours_per_sol: 60
+max_sols: 2.5
+drive_model: terramechanics
+environment_preset: lunar
+motor_failure_threshold: 0.5
+shadow_fraction: 0.35
+shadow_corr_m: 150
+terrain:
+  kind: polar_highlands
+  distance_m: 5000
+  segment_m: 5
+  slope_mean_deg: 2
+  slope_std_deg: 6
+  slope_max_deg: 15
+  slope_corr_m: 80
+  side_slope_std_deg: 5
+  side_slope_max_deg: 20
+  rock_density_per_100m: 3
+  rock_size_scale_m: 0.12
+  rock_size_max_m: 0.7
+  rock_field_fraction: 0.25
+  rock_field_multiplier: 3
+  science_stops: 4
+  stop_duration_h: 3
+  soil: lunar_polar_regolith
+  soft_soil: ice_regolith_mix
+  soft_patch_fraction: 0.1

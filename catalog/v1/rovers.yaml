@@ -21,7 +21,7 @@
 
 - id: mer
   name: Spirit / Opportunity (MER)
-  published_mass_kg: 185
+  published_mass_kg: 174
   mass_source: "JPL-MER"
   parts: {chassis: chassis_mer, suspension: susp_mer, wheel: wheel_mer, motor: motor_mer,
           battery: batt_mer, power: power_mer_array, mast: mast_mer, arm: arm_mer,
@@ -29,7 +29,7 @@
 
 - id: sojourner
   name: Sojourner (Mars Pathfinder)
-  published_mass_kg: 11.5
+  published_mass_kg: 10.5
   mass_source: "JPL-MPF"
   parts: {chassis: chassis_sojourner, suspension: susp_sojourner, wheel: wheel_sojourner,
           motor: motor_sojourner, battery: batt_sojourner, power: power_sojourner_array,
@@ -47,7 +47,7 @@
 
 - id: yutu2
   name: Yutu-2 (Chang'e-4)
-  published_mass_kg: 135
+  published_mass_kg: 140
   mass_source: "CNSA-CE4"
   parts: {chassis: chassis_yutu2, suspension: susp_yutu2, wheel: wheel_yutu2, motor: motor_yutu2,
           battery: batt_yutu2, power: power_yutu2_array, mast: mast_yutu2, arm: arm_yutu2,

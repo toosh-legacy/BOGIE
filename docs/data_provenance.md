@@ -28,13 +28,13 @@ residual that makes the parts add up to the published vehicle mass.
 | Rover mass | 1025 kg | [NASA Perseverance rover components](https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/) | verified | |
 | Envelope L x W x H | 3.0 x 2.7 x 2.2 m | same | verified | Appears only in the chassis source string. The body box is an estimate. |
 | Wheel diameter | 0.525 m | same | verified | |
-| Wheel width | 0.40 m | same | estimated | NASA gives no width and only says the wheels are narrower than Curiosity's, so 0.40 m (Curiosity's width) is probably slightly high. |
+| Wheel width | 0.336 m | [Rankin et al. 2022, JPL](https://www-robotics.jpl.nasa.gov/media/documents/fmwi-rankin-2022-0225-final.pdf) (M2020 wheel 33.6 cm wide, 52.3 cm with grousers; MSL 40.0 / 50.0 cm) | **corrected** | Was 0.40 m, copied from Curiosity. |
 | Batteries | 2 x 43 Ah, 2400 Wh | [Mars 2020 press kit, Power](https://www.jpl.nasa.gov/news/press_kits/mars_2020/launch/mission/spacecraft/power/) | verified | Wh = 2 x 43 Ah x ~28 V bus. |
 | Battery mass | 26.5 kg | same ("weigh a total of 58.4 pounds (26.5 kilograms)") | **corrected** | Was an estimate of 53 kg. The 26.5 kg difference went into the chassis residual (642 to 668.5 kg), so the rover total is still 1025 kg. |
 | MMRTG | 110 W, 45 kg | same; [NASA MMRTG fact sheet](https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf) | verified | |
 | Top speed | 0.042 m/s (152 m/h) | rover components page | verified | |
 | Arm reach / turret | 2.1 m / 45 kg | rover components page; [Mars 2020 press kit, rover](https://www.jpl.nasa.gov/news/press_kits/mars_2020/launch/mission/spacecraft/perseverance_rover/) | verified | The total arm mass of 80 kg is an estimate. |
-| Wheelbase / track / clearance | 2.7 / 2.3 / 0.6 m | Curiosity heritage | estimated | Curiosity's published wheelbase is 2.2 m (see below). Perseverance's is not published. |
+| Wheelbase / track / clearance | 2.2 / 2.3 / 0.6 m | Curiosity heritage (JPL PIA11422); Rankin et al. 2022 say the MSL and M2020 rovers are nearly identical in size | **corrected** (wheelbase) | Wheelbase was 2.7 m. There is no separate Perseverance figure, so it uses Curiosity's. Track is an estimate. |
 | Mast height, comms rate, heater, motor torque/power | see parts.yaml | | estimated | |
 
 ### Curiosity (MSL)
@@ -47,7 +47,7 @@ residual that makes the parts add up to the published vehicle mass.
 | Batteries | 2 x 42 Ah, 2350 Wh | [Lakdawalla, Planetary Society book excerpt](https://www.planetary.org/articles/0514-book-excerpt-curiosity-mmrtg) | verified (secondary) | |
 | Top speed | 0.040 m/s | [NASA "Learn About Me: Curiosity"](https://mars.nasa.gov/multimedia/interactives/learncuriosity/index-2.html) (4 cm/s) | verified | |
 | Ground clearance | 0.60 m | [JPL PIA11422](https://www.jpl.nasa.gov/images/pia11422-next-nasa-mars-rover-gets-its-wheels) ("about 60 centimeters") | verified | |
-| Wheelbase | 2.7 m | JPL PIA11422: "wheel base is 2.2 meters" | **discrepancy** | Left at 2.7 m. See open discrepancies. |
+| Wheelbase | 2.2 m | [JPL PIA11422](https://www.jpl.nasa.gov/images/pia11422-next-nasa-mars-rover-gets-its-wheels): "The wheel base is 2.2 meters, or 7 feet." | **corrected** | Was 2.7 m. "Wheel base" is read as the distance between front and rear wheel centres, as the simulator uses it. |
 | Arm reach / turret | 2.2 m / ~30 kg | MSL press kit | verified | The total arm mass of 67 kg is an estimate. |
 | MMRTG at landing | ~114 W | Lakdawalla 2018 | verified | |
 
@@ -55,7 +55,7 @@ residual that makes the parts add up to the published vehicle mass.
 
 | Item | Value used | Source | Status | Note |
 |---|---|---|---|---|
-| Rover mass | 185 kg | NASA/JPL MER mission site | discrepancy (<10 %) | The [MER launch press kit](https://www.jpl.nasa.gov/news/press_kits/merlaunch.pdf) gives a 174 kg rover. The 185 kg figure is the later JPL web figure. Left unchanged (6 % difference). |
+| Rover mass | 174 kg | [MER launch press kit](https://www.jpl.nasa.gov/news/press_kits/merlaunch.pdf) ("174-kilogram (384-pound) rover") | **corrected** | Was 185 kg (a secondary-source figure). The chassis residual went from 110.6 to 99.6 kg and the rated mass from 205 to 191 kg. |
 | Envelope | 1.6 L x 2.3 W x 1.5 H m | MER launch press kit | verified | |
 | Wheel diameter | 0.26 m | MER launch press kit ("wheel diameter of 26 centimeters") | verified | Width is an estimate. |
 | Solar array | 1.3 m2, ~140 W | MER launch press kit (1.3 m2 triple-junction, 140 W, ~900 Wh/sol at start) | verified | The efficiency of 0.185 is back-solved, not published. |
@@ -68,7 +68,7 @@ residual that makes the parts add up to the published vehicle mass.
 
 | Item | Value used | Source | Status | Note |
 |---|---|---|---|---|
-| Rover mass | 11.5 kg | [PDS MPF rover description](https://pds.nasa.gov/data/mpfr-m-apxs-2-edr-v1.0/mprv_0001/document/insthost.htm); NASA mission docs ("constrained to 11.5 kg") | discrepancy (<10 %) | NSSDCA gives 10.5 kg and other sources give 10.6 kg (cruise configuration). 11.5 kg is the design allocation. Left unchanged (8 %). |
+| Rover mass | 10.5 kg | NSSDCA Mars Pathfinder Rover (MESURPR) | **corrected** | Was 11.5 kg, the design allocation. The chassis residual went from 6.1 to 5.1 kg and the rated mass from 13 to 11.5 kg. |
 | Envelope | 0.65 x 0.48 x 0.30 m | [JPL Robotics, Pathfinder](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/pathfinder/) | verified | PDS gives 0.63 x 0.48 x 0.28 m deployed. |
 | Wheel diameter | 0.13 m | | unverifiable | Commonly quoted, but no primary source was found. |
 | Solar array | 0.22 m2, 16 W peak | PDS MPF rover description | verified | NSSDCA gives a nominal 13 W and Wikipedia ~15 W. |
@@ -89,7 +89,7 @@ residual that makes the parts add up to the published vehicle mass.
 
 | Item | Value used | Source | Status | Note |
 |---|---|---|---|---|
-| Rover mass | 135 kg | CNSA statements as reported | discrepancy (<10 %) | [Planetary Society](https://www.planetary.org/space-missions/change-4) and most English sources give 140 kg. Left unchanged (3.6 %). |
+| Rover mass | 140 kg | [Planetary Society, Chang'e-4](https://www.planetary.org/space-missions/change-4) ("140-kilogram rover") | **corrected** | Was 135 kg. The chassis residual went from 79.2 to 84.2 kg and the rated mass from 150 to 154 kg. No CNSA primary source could be found online. |
 | Envelope | 1.5 x 1.0 x 1.0 m published | Planetary Society / Wikipedia | not used numerically | The chassis box (1.0 x 0.8 x 0.6 m) is an estimate inside the envelope. |
 | Top speed | ~200 m/h | CNSA | unverifiable | Widely quoted. |
 | Wheels (0.30 x 0.15 m), battery, arrays, RHU output | | | estimated | Yutu-class wheel papers quote about 300 x 150 mm, but this was not confirmed. |
@@ -129,7 +129,7 @@ residual that makes the parts add up to the published vehicle mass.
 | Item | Value used | Source | Status | Note |
 |---|---|---|---|---|
 | Tau climatology (`tau_base` 0.5, seasonal amplitude) | 0.5 +/- 0.2-0.4 | [Lemmon et al. 2015, Icarus 251:96-111](https://ntrs.nasa.gov/citations/20150008268) | verified (citation) | Paper title, journal and volume are correct. The quoted ranges are approximate readings of its figures. |
-| 2018 global storm | tau 10.8 on 10 Jun 2018 (sol 5111); 22 Wh/sol; MRO first detected 30 May | [JPL, Opportunity hunkers down](https://www.jpl.nasa.gov/news/opportunity-hunkers-down-during-dust-storm/); [PIA22521](https://www.jpl.nasa.gov/images/pia22521-shades-of-martian-darkness/) (">650 Wh in early May to just 22 on June 10") | verified | One NASA graphic gives tau 10.5 and 21 Wh for the same day. The preset `storm_tau_peak` of 8.0 is below the Opportunity peak and close to Curiosity's 8.5 (Guzewich et al. 2019). |
+| 2018 global storm | tau 10.8 on 10 Jun 2018 (sol 5111); 22 Wh/sol; MRO first detected 30 May | [JPL, Opportunity hunkers down](https://www.jpl.nasa.gov/news/opportunity-hunkers-down-during-dust-storm/); [PIA22521](https://www.jpl.nasa.gov/images/pia22521-shades-of-martian-darkness/) (">650 Wh in early May to just 22 on June 10") | verified | One NASA graphic gives tau 10.5 and 21 Wh for the same day. The `mars_global_storm` preset's `storm_tau_peak` is now 10.8 (**corrected** from 8.0, commit b55f0de). |
 | Guzewich et al. 2019 | | [GRL 46:71-79, doi:10.1029/2018GL080839](https://doi.org/10.1029/2018GL080839) | verified | Peak tau at Gale was 8.5. |
 | Array dust deposition | 0.22 %/sol | [Lorenz et al. 2021, PSS 207:105337](https://doi.org/10.1016/j.pss.2021.105337) (typical 0.2 %/sol, range 0.05-2 %/sol); MER ~0.25 %/sol | verified | |
 | Stella & Herman 2010, IEEE PVSC | | | unverifiable | The paper could not be found online. The citation is kept, and the claim is backed by Lorenz et al. 2021. |
@@ -147,12 +147,13 @@ residual that makes the parts add up to the published vehicle mass.
 
 ## Open discrepancies
 
-These were left unchanged for a maintainer to decide:
+All discrepancies found in the audit have been fixed except one, which is deliberate:
 
-1. **Curiosity wheelbase**: the catalog uses 2.7 m, and JPL PIA11422 says the "wheel base is 2.2 meters" (about 23 % lower). It is a geometry estimate that feeds the CAD, compatibility and physics code. Perseverance uses the same 2.7 m.
-2. **MER mass**: 185 kg in the catalog, 174 kg in the MER launch press kit (6 %).
-3. **Sojourner mass**: 11.5 kg (design allocation) against 10.5-10.6 kg flown (8-9 %).
-4. **Yutu-2 mass**: 135 kg against the widely reported 140 kg (3.6 %).
-5. **Mars drift sand**: phi 28 deg against 18 deg in Moore et al. 1987. This is deliberate and documented in code. The density is 1300 against ~1200 kg/m3.
-6. **Perseverance wheel width**: 0.40 m. NASA says the wheels are narrower than Curiosity's 0.40 m, so the value is likely high.
-7. **Global-storm preset**: `storm_tau_peak` is 8.0, while Opportunity measured 10.8 (Curiosity measured 8.5).
+- **Mars drift sand** (`src/rover_sim/terramechanics.py`): the code uses phi = 28 deg and 1300 kg/m3. Moore et al. 1987
+  give ~18 deg and ~1200 kg/m3. The 28 deg value is a documented calibration: with 18 deg, no flown
+  rover could cross level drift in this rigid-wheel model, which contradicts the real traverses.
+
+Fixed after the first audit: the Curiosity and Perseverance wheelbase (2.7 to 2.2 m), the MER mass (185 to 174 kg), the
+Sojourner mass (11.5 to 10.5 kg), the Yutu-2 mass (135 to 140 kg), the Perseverance wheel width (0.40 to 0.336 m)
+and the global-storm peak tau (8.0 to 10.8). In each rover the parts still add up to the published mass, because the
+chassis residual absorbed the change.

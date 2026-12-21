@@ -51,25 +51,25 @@ chassis:
   - id: chassis_mer
     name: MER body (WEB + payload)
     source_rover: Spirit/Opportunity
-    mass_kg: 110.6
+    mass_kg: 99.6
     length_m: 1.1
     width_m: 0.75
     height_m: 0.5
     avionics_power_w: 30
-    source: "JPL-MER (rover 1.6 m L x 2.3 m W x 1.5 m H, 185 kg)"
+    source: "JPL-MER launch press kit 2003 (rover 1.6 m L x 2.3 m W x 1.5 m H, 174 kg): https://www.jpl.nasa.gov/news/press_kits/merlaunch.pdf"
     estimated: true
-    notes: "Mass is the residual of published 185 kg minus the other estimated slots (the 2003 MER launch press kit gives 174 kg; 185 kg is the later JPL web figure). Body box sized inside the published envelope; idle load estimated."
+    notes: "Mass is the residual of published 174 kg (MER launch press kit; the 185 kg sometimes quoted is not in the press kit) minus the other estimated slots. Body box sized inside the published envelope; idle load estimated."
   - id: chassis_sojourner
     name: Sojourner body (WEB)
     source_rover: Sojourner
-    mass_kg: 6.1
+    mass_kg: 5.1
     length_m: 0.48
     width_m: 0.36
     height_m: 0.18
     avionics_power_w: 2
-    source: "JPL-MPF (rover 0.65 m L x 0.48 m W x 0.30 m H, 11.5 kg)"
+    source: "JPL-MPF (rover 0.65 m L x 0.48 m W x 0.30 m H); 10.5 kg per NSSDCA Mars Pathfinder Rover (MESURPR)"
     estimated: true
-    notes: "Mass is the residual of published 11.5 kg (design allocation; NSSDCA gives 10.5 kg, flown ~10.6 kg) minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
+    notes: "Mass is the residual of published 10.5 kg (NSSDCA; 11.5 kg was the design allocation, ~10.6 kg in cruise configuration) minus the other estimated slots. Body box inside the published envelope; idle load estimated from ~16 W peak array."
   - id: chassis_lunokhod1
     name: Lunokhod-1 pressurised tub
     source_rover: Lunokhod-1
@@ -84,14 +84,14 @@ chassis:
   - id: chassis_yutu2
     name: Yutu-2 body
     source_rover: Yutu-2
-    mass_kg: 79.2
+    mass_kg: 84.2
     length_m: 1.0
     width_m: 0.8
     height_m: 0.6
     avionics_power_w: 15
-    source: "CNSA-CE4 (Yutu-2 rover, 135 kg, 6 wheels)"
+    source: "CNSA-CE4 (Yutu-2 rover, 140 kg, 1.5 x 1.0 x 1.0 m, 6 wheels: https://www.planetary.org/space-missions/change-4)"
     estimated: true
-    notes: "Mass is the residual of published 135 kg minus the other estimated slots (many English sources, e.g. Planetary Society, give 140 kg; published envelope 1.5 x 1.0 x 1.0 m). Body dims and idle load estimated."
+    notes: "Mass is the residual of published 140 kg (Planetary Society; a 135 kg figure also circulates) minus the other estimated slots. Body dims and idle load estimated."
   - id: chassis_pragyan
     name: Pragyan body
     source_rover: Pragyan
@@ -111,26 +111,26 @@ suspension:
     mass_kg: 60
     kind: rocker_bogie
     wheel_count: 6
-    wheelbase_m: 2.7
+    wheelbase_m: 2.2
     track_width_m: 2.3
     ground_clearance_m: 0.6
     rated_mass_kg: 1130
     source: "JPL-M2020 (6-wheel rocker-bogie, inherited from Curiosity)"
     estimated: true
-    notes: "Linkage mass, wheelbase and track estimated from the 3.0 x 2.7 m envelope; clearance taken from Curiosity's published ~60 cm; rated mass = rover mass + 10%."
+    notes: "Wheelbase 2.2 m and ~60 cm clearance taken from Curiosity (JPL PIA11422); MSL and M2020 mobility are nearly identical in size (Rankin et al. 2022, JPL). Linkage mass and track estimated; rated mass = rover mass + 10%."
   - id: susp_curiosity
     name: Curiosity rocker-bogie
     source_rover: Curiosity
     mass_kg: 55
     kind: rocker_bogie
     wheel_count: 6
-    wheelbase_m: 2.7
+    wheelbase_m: 2.2
     track_width_m: 2.3
     ground_clearance_m: 0.6
     rated_mass_kg: 990
     source: "JPL-MSL (6-wheel rocker-bogie, ~60 cm ground clearance, 2.2 m wheel base: JPL PIA11422)"
     estimated: true
-    notes: "Linkage mass, wheelbase and track estimated from envelope; rated mass = rover mass + 10%. NOTE: JPL PIA11422 gives a 2.2 m wheel base; 2.7 m kept pending review (see docs/data_provenance.md)."
+    notes: "Wheelbase (2.2 m) and clearance (~60 cm) published (JPL PIA11422: https://www.jpl.nasa.gov/images/pia11422-next-nasa-mars-rover-gets-its-wheels); linkage mass and track estimated; rated mass = rover mass + 10%."
   - id: susp_mer
     name: MER rocker-bogie
     source_rover: Spirit/Opportunity
@@ -140,7 +140,7 @@ suspension:
     wheelbase_m: 1.4
     track_width_m: 1.2
     ground_clearance_m: 0.30
-    rated_mass_kg: 205
+    rated_mass_kg: 191
     source: "JPL-MER (6-wheel rocker-bogie)"
     estimated: true
     notes: "Linkage mass, wheelbase, track and ~30 cm clearance estimated from the 1.6 m vehicle length; rated mass = rover mass + 10%."
@@ -153,7 +153,7 @@ suspension:
     wheelbase_m: 0.55
     track_width_m: 0.40
     ground_clearance_m: 0.15
-    rated_mass_kg: 13
+    rated_mass_kg: 11.5
     source: "JPL-MPF (first flown rocker-bogie)"
     estimated: true
     notes: "Linkage mass, wheelbase, track and clearance estimated from the 0.65 x 0.48 m envelope; rated mass = rover mass + 10%."
@@ -179,7 +179,7 @@ suspension:
     wheelbase_m: 1.0
     track_width_m: 1.0
     ground_clearance_m: 0.25
-    rated_mass_kg: 150
+    rated_mass_kg: 154
     source: "CNSA-CE4 (6-wheel rocker-bogie, ~20 cm obstacle capability)"
     estimated: true
     notes: "Mass and geometry estimated; rated mass = rover mass + 10%."
@@ -203,11 +203,11 @@ wheel:
     source_rover: Perseverance
     mass_kg: 7.0
     diameter_m: 0.525
-    width_m: 0.40
+    width_m: 0.336
     grip: 0.60
-    source: "JPL-M2020 (52.5 cm diameter aluminium wheels with titanium spokes)"
+    source: "JPL-M2020 (52.5 cm diameter aluminium wheels with titanium spokes); width 33.6 cm per Rankin et al. 2022, JPL: https://www-robotics.jpl.nasa.gov/media/documents/fmwi-rankin-2022-0225-final.pdf"
     estimated: true
-    notes: "Diameter published; width taken from Curiosity's 40 cm (NASA says Perseverance's wheels are narrower, so likely slightly high); per-wheel mass and traction coefficient estimated."
+    notes: "Diameter (52.5 cm) and width (33.6 cm) published; per-wheel mass and traction coefficient estimated."
   - id: wheel_curiosity
     name: Curiosity aluminium wheel
     source_rover: Curiosity

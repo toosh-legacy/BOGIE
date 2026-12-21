@@ -93,6 +93,9 @@ class RoverGeometry:
             lo = min(lo, self.rtg_center[0] - self.rtg_dims_m[1] * 0.6)
         lo = min(lo, -self.array_length_m / 2)
         hi = max(hi, self.array_length_m / 2)
+        # stowed arm: the elbow (shoulder + 0.28 reach) protrudes forward on
+        # short-wheelbase rovers; same polyline as the schematic and CAD.
+        hi = max(hi, self.shoulder_x + 0.28 * self.arm_reach_m)
         return lo, hi
 
     @property

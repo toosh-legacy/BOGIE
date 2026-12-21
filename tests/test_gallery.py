@@ -60,7 +60,7 @@ def test_manifest_labels(cat, tmp_path):
     e = json.loads((tmp_path / "gallery.json").read_text())["entries"][0]
     assert e["hash"] == d.hash and e["label"] == "MER" and e["score"] == 0.42
     assert e["failure_mode"] == "SUCCESS"
-    assert e["mass_kg"] == pytest.approx(185, rel=0.01)
+    assert e["mass_kg"] == pytest.approx(174, rel=0.01)
 
 
 def test_png_contact_sheet(cat, tmp_path):

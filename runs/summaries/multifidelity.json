@@ -1,0 +1,540 @@
+{
+  "config": {
+    "n_screen": 300,
+    "ga_pop": 64,
+    "ga_generations": 20,
+    "n_candidates": 40,
+    "k": 3,
+    "verify_budget": 8,
+    "section_m": 12.0,
+    "window": "slope",
+    "holdout_seeds": [
+      101,
+      202
+    ],
+    "surrogate_members": 3,
+    "surrogate_epochs": 80
+  },
+  "missions": [
+    "mars_rocky_v1",
+    "lunar_south_pole_v1"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "summary": {
+    "runs": 6,
+    "picks_per_arm": 3,
+    "baseline_winners_failing_mujoco": 3,
+    "baseline_winners_total": 18,
+    "heldout_mujoco_pass_rate": {
+      "baseline": 0.9444444444444443,
+      "multifidelity": 1.0
+    },
+    "robust_fraction": {
+      "baseline": 0.9444444444444443,
+      "multifidelity": 1.0
+    },
+    "fast_score_mean": {
+      "baseline": 0.9586301987584124,
+      "multifidelity": 0.9557400207658827
+    },
+    "heldout_fast_score_mean": {
+      "baseline": 0.7443547381621939,
+      "multifidelity": 0.7637462665652054
+    },
+    "mean_screen_s": 7.46,
+    "mean_verify_s": 26.483333333333334,
+    "mean_verify_drives": 3.3333333333333335,
+    "mf_runs_short_of_k": 0,
+    "budget_note": "Both arms share the same fast-sim screen (equal fast-sim budget). The multi-fidelity arm adds mean_verify_s of MuJoCo wall-clock; fast sims cost ~1e-4 s each, so the baseline could not buy robustness with that time - its ranking has no rigid-body signal at all.",
+    "total_s": null,
+    "total_s_note": "host machine slept during the run; per-run screen_s/verify_s are the meaningful timings"
+  },
+  "runs": [
+    {
+      "mission": "mars_rocky_v1",
+      "seed": 0,
+      "section_start_m": 235.0,
+      "fast_sims": 340,
+      "screen_s": 7.75,
+      "verify_drives": 4,
+      "verify_s": 48.11,
+      "verify_log": [
+        {
+          "hash": "6875dfe4a3ce9abc",
+          "fast_rank": 0,
+          "fast_score": 0.96514027112326,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0001,
+          "wall_s": 10.315,
+          "max_roll_deg": 14.558,
+          "max_pitch_deg": 19.193,
+          "energy_j_per_m": 532.55
+        },
+        {
+          "hash": "66e5f6ee97d14e63",
+          "fast_rank": 1,
+          "fast_score": 0.9649520751314224,
+          "p_pass_before": 1.0,
+          "outcome": "stall",
+          "passed": false,
+          "distance_m": 5.6931,
+          "wall_s": 11.006,
+          "max_roll_deg": 12.035,
+          "max_pitch_deg": 18.973,
+          "energy_j_per_m": 724.653
+        },
+        {
+          "hash": "4e89e4488cbdb858",
+          "fast_rank": 24,
+          "fast_score": 0.9506494397938686,
+          "p_pass_before": 0.92953309298154,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0021,
+          "wall_s": 8.062,
+          "max_roll_deg": 10.534,
+          "max_pitch_deg": 19.732,
+          "energy_j_per_m": 760.621
+        },
+        {
+          "hash": "844a4f661a7f0aab",
+          "fast_rank": 29,
+          "fast_score": 0.9496693591430699,
+          "p_pass_before": 0.8932802161376213,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0039,
+          "wall_s": 11.997,
+          "max_roll_deg": 16.616,
+          "max_pitch_deg": 18.936,
+          "energy_j_per_m": 831.926
+        }
+      ],
+      "baseline_fail_in_mujoco": 2,
+      "baseline": {
+        "n": 3,
+        "hashes": [
+          "6875dfe4a3ce9abc",
+          "66e5f6ee97d14e63",
+          "6518a3046e9f4ef1"
+        ],
+        "fast_score_mean": 0.9650044776416896,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.9654665952516788
+      },
+      "multifidelity": {
+        "n": 3,
+        "hashes": [
+          "6875dfe4a3ce9abc",
+          "4e89e4488cbdb858",
+          "844a4f661a7f0aab"
+        ],
+        "fast_score_mean": 0.9551530233533995,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.9551520228084049
+      },
+      "correction_learned": true
+    },
+    {
+      "mission": "mars_rocky_v1",
+      "seed": 1,
+      "section_start_m": 1845.0,
+      "fast_sims": 340,
+      "screen_s": 3.58,
+      "verify_drives": 3,
+      "verify_s": 33.25,
+      "verify_log": [
+        {
+          "hash": "4da8c5746d8326da",
+          "fast_rank": 0,
+          "fast_score": 0.9648828781909602,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0023,
+          "wall_s": 11.409,
+          "max_roll_deg": 4.481,
+          "max_pitch_deg": 13.117,
+          "energy_j_per_m": 434.018
+        },
+        {
+          "hash": "379a1da6bea2bf31",
+          "fast_rank": 1,
+          "fast_score": 0.9641983297015315,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0069,
+          "wall_s": 11.77,
+          "max_roll_deg": 4.533,
+          "max_pitch_deg": 13.149,
+          "energy_j_per_m": 311.425
+        },
+        {
+          "hash": "e5656370dbe78955",
+          "fast_rank": 2,
+          "fast_score": 0.962554192600031,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0068,
+          "wall_s": 8.872,
+          "max_roll_deg": 4.399,
+          "max_pitch_deg": 13.152,
+          "energy_j_per_m": 354.527
+        }
+      ],
+      "baseline_fail_in_mujoco": 0,
+      "baseline": {
+        "n": 3,
+        "hashes": [
+          "4da8c5746d8326da",
+          "379a1da6bea2bf31",
+          "e5656370dbe78955"
+        ],
+        "fast_score_mean": 0.9638784668308409,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.6898503307222955
+      },
+      "multifidelity": {
+        "n": 3,
+        "hashes": [
+          "4da8c5746d8326da",
+          "379a1da6bea2bf31",
+          "e5656370dbe78955"
+        ],
+        "fast_score_mean": 0.9638784668308409,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.6898503307222955
+      },
+      "correction_learned": false
+    },
+    {
+      "mission": "mars_rocky_v1",
+      "seed": 2,
+      "section_start_m": 1775.0,
+      "fast_sims": 340,
+      "screen_s": 3.78,
+      "verify_drives": 4,
+      "verify_s": 34.37,
+      "verify_log": [
+        {
+          "hash": "37f0c230c4c86989",
+          "fast_rank": 0,
+          "fast_score": 0.9649194859450527,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0025,
+          "wall_s": 12.869,
+          "max_roll_deg": 2.626,
+          "max_pitch_deg": 16.789,
+          "energy_j_per_m": 489.039
+        },
+        {
+          "hash": "139b54416d71a9c5",
+          "fast_rank": 1,
+          "fast_score": 0.9643285989636798,
+          "p_pass_before": 1.0,
+          "outcome": "tip",
+          "passed": false,
+          "distance_m": 0.2818,
+          "wall_s": 0.518,
+          "max_roll_deg": 5.651,
+          "max_pitch_deg": 60.441,
+          "energy_j_per_m": 415.765
+        },
+        {
+          "hash": "2662561210310f42",
+          "fast_rank": 5,
+          "fast_score": 0.9554571658964517,
+          "p_pass_before": 0.996421621750241,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0003,
+          "wall_s": 9.027,
+          "max_roll_deg": 2.606,
+          "max_pitch_deg": 16.773,
+          "energy_j_per_m": 628.427
+        },
+        {
+          "hash": "d5dd7cc9b8475b25",
+          "fast_rank": 23,
+          "fast_score": 0.9467078152233922,
+          "p_pass_before": 0.9571326340838799,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0056,
+          "wall_s": 10.003,
+          "max_roll_deg": 2.624,
+          "max_pitch_deg": 16.787,
+          "energy_j_per_m": 799.212
+        }
+      ],
+      "baseline_fail_in_mujoco": 1,
+      "baseline": {
+        "n": 3,
+        "hashes": [
+          "37f0c230c4c86989",
+          "139b54416d71a9c5",
+          "819c6db1b0982df0"
+        ],
+        "fast_score_mean": 0.9631844360218539,
+        "heldout_mujoco_pass_rate": 0.6666666666666666,
+        "robust_fraction": 0.6666666666666666,
+        "heldout_fast_score_mean": 0.8289572561982294
+      },
+      "multifidelity": {
+        "n": 3,
+        "hashes": [
+          "37f0c230c4c86989",
+          "2662561210310f42",
+          "d5dd7cc9b8475b25"
+        ],
+        "fast_score_mean": 0.9556948223549656,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.9556209990595721
+      },
+      "correction_learned": true
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 0,
+      "section_start_m": 235.0,
+      "fast_sims": 340,
+      "screen_s": 11.33,
+      "verify_drives": 3,
+      "verify_s": 17.54,
+      "verify_log": [
+        {
+          "hash": "4fc15c18b1ff7251",
+          "fast_rank": 0,
+          "fast_score": 0.9597428922096258,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0069,
+          "wall_s": 6.298,
+          "max_roll_deg": 3.31,
+          "max_pitch_deg": 15.004,
+          "energy_j_per_m": 197.024
+        },
+        {
+          "hash": "09fe23b82ebef14b",
+          "fast_rank": 1,
+          "fast_score": 0.954056926800967,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0058,
+          "wall_s": 5.669,
+          "max_roll_deg": 3.31,
+          "max_pitch_deg": 15.004,
+          "energy_j_per_m": 233.989
+        },
+        {
+          "hash": "261e06880824b403",
+          "fast_rank": 2,
+          "fast_score": 0.951446621156279,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0035,
+          "wall_s": 4.925,
+          "max_roll_deg": 3.31,
+          "max_pitch_deg": 15.003,
+          "energy_j_per_m": 249.172
+        }
+      ],
+      "baseline_fail_in_mujoco": 0,
+      "baseline": {
+        "n": 3,
+        "hashes": [
+          "4fc15c18b1ff7251",
+          "09fe23b82ebef14b",
+          "261e06880824b403"
+        ],
+        "fast_score_mean": 0.9550821467222906,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.55003172997047
+      },
+      "multifidelity": {
+        "n": 3,
+        "hashes": [
+          "4fc15c18b1ff7251",
+          "09fe23b82ebef14b",
+          "261e06880824b403"
+        ],
+        "fast_score_mean": 0.9550821467222906,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.55003172997047
+      },
+      "correction_learned": false
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 1,
+      "section_start_m": 2295.0,
+      "fast_sims": 340,
+      "screen_s": 9.07,
+      "verify_drives": 3,
+      "verify_s": 12.58,
+      "verify_log": [
+        {
+          "hash": "3ac0a9e533ae49f4",
+          "fast_rank": 0,
+          "fast_score": 0.957632693976708,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0029,
+          "wall_s": 4.723,
+          "max_roll_deg": 4.764,
+          "max_pitch_deg": 19.282,
+          "energy_j_per_m": 297.586
+        },
+        {
+          "hash": "eb8993c5780c4c92",
+          "fast_rank": 1,
+          "fast_score": 0.9432379903810635,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0022,
+          "wall_s": 3.629,
+          "max_roll_deg": 1.873,
+          "max_pitch_deg": 16.139,
+          "energy_j_per_m": 440.636
+        },
+        {
+          "hash": "f19c80ab4e4e2805",
+          "fast_rank": 2,
+          "fast_score": 0.9420646099914626,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0035,
+          "wall_s": 3.564,
+          "max_roll_deg": 1.962,
+          "max_pitch_deg": 16.302,
+          "energy_j_per_m": 456.061
+        }
+      ],
+      "baseline_fail_in_mujoco": 0,
+      "baseline": {
+        "n": 3,
+        "hashes": [
+          "3ac0a9e533ae49f4",
+          "eb8993c5780c4c92",
+          "f19c80ab4e4e2805"
+        ],
+        "fast_score_mean": 0.9476450981164114,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.7170543400990589
+      },
+      "multifidelity": {
+        "n": 3,
+        "hashes": [
+          "3ac0a9e533ae49f4",
+          "eb8993c5780c4c92",
+          "f19c80ab4e4e2805"
+        ],
+        "fast_score_mean": 0.9476450981164114,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.7170543400990589
+      },
+      "correction_learned": false
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 2,
+      "section_start_m": 155.0,
+      "fast_sims": 340,
+      "screen_s": 9.25,
+      "verify_drives": 3,
+      "verify_s": 13.05,
+      "verify_log": [
+        {
+          "hash": "2662561210310f42",
+          "fast_rank": 0,
+          "fast_score": 0.9571398445342468,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0084,
+          "wall_s": 4.211,
+          "max_roll_deg": 12.49,
+          "max_pitch_deg": 14.974,
+          "energy_j_per_m": 204.028
+        },
+        {
+          "hash": "30ae5b34f22aaab4",
+          "fast_rank": 1,
+          "fast_score": 0.9569435994815966,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0064,
+          "wall_s": 4.081,
+          "max_roll_deg": 12.514,
+          "max_pitch_deg": 14.987,
+          "energy_j_per_m": 246.7
+        },
+        {
+          "hash": "826607a5a6cf6bfb",
+          "fast_rank": 2,
+          "fast_score": 0.9568762576363208,
+          "p_pass_before": 1.0,
+          "outcome": "pass",
+          "passed": true,
+          "distance_m": 12.0064,
+          "wall_s": 4.108,
+          "max_roll_deg": 12.514,
+          "max_pitch_deg": 14.987,
+          "energy_j_per_m": 246.7
+        }
+      ],
+      "baseline_fail_in_mujoco": 0,
+      "baseline": {
+        "n": 3,
+        "hashes": [
+          "2662561210310f42",
+          "30ae5b34f22aaab4",
+          "826607a5a6cf6bfb"
+        ],
+        "fast_score_mean": 0.956986567217388,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.714768176731431
+      },
+      "multifidelity": {
+        "n": 3,
+        "hashes": [
+          "2662561210310f42",
+          "30ae5b34f22aaab4",
+          "826607a5a6cf6bfb"
+        ],
+        "fast_score_mean": 0.956986567217388,
+        "heldout_mujoco_pass_rate": 1.0,
+        "robust_fraction": 1.0,
+        "heldout_fast_score_mean": 0.714768176731431
+      },
+      "correction_learned": false
+    }
+  ]
+}

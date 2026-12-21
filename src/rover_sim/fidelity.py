@@ -12,6 +12,11 @@ actual route and ask MuJoCo directly:
 A design that passes the fast simulator but fails here is a *fidelity gap*:
 the cheap model trusted something the expensive one does not. Same idea as the
 surrogate-vs-simulator check, one level up.
+
+`mujoco_verify` uses the primitive MJCF of mujoco_check.py (static, one hazard at a
+time). `drive_verify` is the dynamic tier: the CAD-built articulated rover drives the
+route's worst windows under motor control (mujoco_rover.drive_route), meeting slope,
+side slope and rocks together. multifidelity.py builds the selection loop on it.
 """
 
 from __future__ import annotations
@@ -77,3 +82,16 @@ def mujoco_verify(design: Design, cat: Catalog, mission: Mission, terrain_seed: 
 def verify_many(designs: list[Design], cat: Catalog, mission: Mission, terrain_seed: int = 0) -> list[FidelityCheck]:
     terrain = generate_terrain(mission.terrain, terrain_seed)
     return [mujoco_verify(d, cat, mission, terrain=terrain) for d in designs]
+
+
+def drive_verify(design: Design, cat: Catalog, mission: Mission, terrain_seed: int = 0, terrain: Terrain | None = None,
+                 section_m: float = 12.0, windows: tuple[str, ...] = ("mixed",)) -> dict:
+    """Dynamic MuJoCo drive over the route's hardest window(s); passed = every window passed."""
+    from .mujoco_rover import drive_route, hardest_start
+
+    terrain = terrain or generate_terrain(mission.terrain, terrain_seed)
+    drives = {}
+    for w in windows:
+        st = hardest_start(terrain, section_m, w)
+        drives[w] = drive_route(design, cat, mission, terrain, section_m, seed=terrain_seed, start_m=st).to_json()
+    return {"design_hash": design.hash, "passed": all(d["outcome"] == "pass" for d in drives.values()), "drives": drives}

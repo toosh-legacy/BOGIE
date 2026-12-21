@@ -176,5 +176,4283 @@
     "Tip: analytic CoM-over-track-line geometry agrees with the rigid-body sweep within a few degrees; MuJoCo is slightly lower (suspension/body compliance, dynamic sweep at 5 deg/s, and 'uphill wheels < 2% load' trigger).",
     "Ramp: MuJoCo has no rolling resistance; its limit sits a little below atan(mu) because of soft-contact creep and drive-torque reaction unloading wheels. Report only.",
     "Simplifications: rocker/bogie links do not collide; slopes via rotated gravity; no sinkage."
-  ]
+  ],
+  "route_drives": {
+    "summary": {
+      "drives": 63,
+      "pass_fail_agreement": 0.7777777777777778,
+      "class_agreement": 0.7777777777777778,
+      "confusion_fast_to_mujoco": {
+        "pass": {
+          "pass": 48,
+          "stall": 2,
+          "tip": 1
+        },
+        "stall": {
+          "stall": 1,
+          "pass": 5
+        },
+        "rock": {
+          "pass": 6
+        }
+      },
+      "energy_ratio_median": 0.6810696028937675,
+      "energy_ratio_iqr": [
+        0.5424979452172018,
+        0.8560836162533574
+      ],
+      "energy_ratio_n": 48,
+      "wall_s_median": 11.263,
+      "wall_s_max": 20.389,
+      "section_m": 12.0,
+      "timestep_s": 0.002,
+      "total_s": 781.2
+    },
+    "rows": [
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "perseverance",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 9131.20115591946,
+          "min_tip_margin_deg": 25.73303333139681
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0042,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 12.001,
+          "max_pitch_deg": 19.626,
+          "wheel_load_share": {
+            "wheel_L0": 0.08186,
+            "wheel_L1": 0.11157,
+            "wheel_L2": 0.21351,
+            "wheel_R0": 0.15126,
+            "wheel_R1": 0.16052,
+            "wheel_R2": 0.28126
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 18.981412,
+          "energy_j_per_m": 5692.42,
+          "sim_s": 64.25,
+          "wall_s": 16.173,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2961,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.46734975967800235,
+              0.47766732105720644,
+              0.46232863684725867,
+              0.4747838037585943,
+              0.47539997545948953
+            ],
+            "wheel_drag_nm": 11.436858651620371,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.2960553157773054,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6234031977610952
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "curiosity",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 8090.86582589107,
+          "min_tip_margin_deg": 26.555663391207673
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0083,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 14.521,
+          "max_pitch_deg": 19.529,
+          "wheel_load_share": {
+            "wheel_L0": 0.0717,
+            "wheel_L1": 0.10941,
+            "wheel_L2": 0.20356,
+            "wheel_R0": 0.16,
+            "wheel_R1": 0.16679,
+            "wheel_R2": 0.28854
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 17.111612,
+          "energy_j_per_m": 5129.936,
+          "sim_s": 69.65,
+          "wall_s": 19.244,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2889,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.4517714343554023,
+              0.4617450770219662,
+              0.44691768228568335,
+              0.45895767696664114,
+              0.4595533096108399
+            ],
+            "wheel_drag_nm": 8.648860940027777,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.28892040426387333,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6340404241513948
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "mer",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "stall",
+          "energy_j_per_m": 1571.7993506088192,
+          "min_tip_margin_deg": 29.163632834338884
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 5.7257,
+          "completed": false,
+          "stuck": true,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 15.033,
+          "max_pitch_deg": 17.716,
+          "wheel_load_share": {
+            "wheel_L0": 0.08179,
+            "wheel_L1": 0.11972,
+            "wheel_L2": 0.19823,
+            "wheel_R0": 0.16261,
+            "wheel_R1": 0.17373,
+            "wheel_R2": 0.26392
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.273919,
+          "energy_j_per_m": 1429.702,
+          "sim_s": 71.0,
+          "wall_s": 19.808,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2083,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.4284039463715022,
+              0.437861710969106,
+              0.4238012504433205,
+              0.4352184867787115,
+              0.4357833108378655
+            ],
+            "wheel_drag_nm": 0.8488582024999999,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.208343466420236,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "stall"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "sojourner",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "pass",
+          "energy_j_per_m": 92.03197745485589,
+          "min_tip_margin_deg": 32.0648542984719
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 5.3675,
+          "completed": false,
+          "stuck": true,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 14.084,
+          "max_pitch_deg": 18.138,
+          "wheel_load_share": {
+            "wheel_L0": 0.09419,
+            "wheel_L1": 0.10476,
+            "wheel_L2": 0.20042,
+            "wheel_R0": 0.1722,
+            "wheel_R1": 0.15928,
+            "wheel_R2": 0.26914
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.079411,
+          "energy_j_per_m": 53.261,
+          "sim_s": 55.3,
+          "wall_s": 12.955,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1473,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.4284039463715022,
+              0.437861710969106,
+              0.4238012504433205,
+              0.4352184867787115,
+              0.4357833108378655
+            ],
+            "wheel_drag_nm": 0.01898812781250001,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.14732107792166063,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "stall"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "lunokhod1",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 6414.944708648582,
+          "min_tip_margin_deg": 28.51460323077987
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.005,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 10.574,
+          "max_pitch_deg": 20.778,
+          "wheel_load_share": {
+            "wheel_L0": 0.05214,
+            "wheel_L1": 0.09005,
+            "wheel_L2": 0.13504,
+            "wheel_L3": 0.1921,
+            "wheel_R0": 0.07589,
+            "wheel_R1": 0.10874,
+            "wheel_R2": 0.14763,
+            "wheel_R3": 0.19841
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 11.387527,
+          "energy_j_per_m": 3414.84,
+          "sim_s": 52.55,
+          "wall_s": 12.437,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2918,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.48292808500060247,
+              0.49358956509244667,
+              0.477739591408834,
+              0.49060993055054747,
+              0.4912466413081392
+            ],
+            "wheel_drag_nm": 6.034406080499999,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.2917953049656557,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.5323257105234497
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "yutu2",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 1210.6184625460808,
+          "min_tip_margin_deg": 20.233340041378334
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 9.5303,
+          "completed": false,
+          "stuck": false,
+          "tipped": true,
+          "high_centred": false,
+          "max_roll_deg": 62.289,
+          "max_pitch_deg": 18.863,
+          "wheel_load_share": {
+            "wheel_L0": 0.05122,
+            "wheel_L1": 0.1096,
+            "wheel_L2": 0.20793,
+            "wheel_R0": 0.15358,
+            "wheel_R1": 0.17238,
+            "wheel_R2": 0.30528
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.906117,
+          "energy_j_per_m": 720.019,
+          "sim_s": 74.1,
+          "wall_s": 17.672,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2238,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.4517714343554023,
+              0.4617450770219662,
+              0.44691768228568335,
+              0.45895767696664114,
+              0.4595533096108399
+            ],
+            "wheel_drag_nm": 0.7192343407407406,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.22379678281869916,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "tip"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "slope",
+        "rover": "pragyan",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 20.000000000000036,
+          "max_side_deg": 10.629923363095827,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.2141568343998162
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "pass",
+          "energy_j_per_m": 231.00093644202124,
+          "min_tip_margin_deg": 32.9036442176629
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 5.4811,
+          "completed": false,
+          "stuck": true,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 13.196,
+          "max_pitch_deg": 18.823,
+          "wheel_load_share": {
+            "wheel_L0": 0.09377,
+            "wheel_L1": 0.12726,
+            "wheel_L2": 0.20223,
+            "wheel_R0": 0.15594,
+            "wheel_R1": 0.16471,
+            "wheel_R2": 0.2561
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.210881,
+          "energy_j_per_m": 138.506,
+          "sim_s": 49.7,
+          "wall_s": 13.351,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1734,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.4284039463715022,
+              0.437861710969106,
+              0.4238012504433205,
+              0.4352184867787115,
+              0.4357833108378655
+            ],
+            "wheel_drag_nm": 0.06821436844444445,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.173352242558324,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "stall"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "perseverance",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 814.1535461086378,
+          "min_tip_margin_deg": 39.674727536182
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.014,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.515,
+          "max_pitch_deg": 2.378,
+          "wheel_load_share": {
+            "wheel_L0": 0.19872,
+            "wheel_L1": 0.14982,
+            "wheel_L2": 0.15726,
+            "wheel_R0": 0.18798,
+            "wheel_R1": 0.15011,
+            "wheel_R2": 0.15611
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 3.297958,
+          "energy_j_per_m": 988.232,
+          "sim_s": 42.9,
+          "wall_s": 6.771,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2961,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.5824851491759759,
+              0.5689066322065048,
+              0.5773266783305825,
+              0.5620361448904696,
+              0.5630501944702423
+            ],
+            "wheel_drag_nm": 11.436858651620371,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.2960553157773054,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 1.2138152621497442
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "curiosity",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 648.330192108655,
+          "min_tip_margin_deg": 40.0428423026496
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.0004,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.51,
+          "max_pitch_deg": 2.099,
+          "wheel_load_share": {
+            "wheel_L0": 0.18007,
+            "wheel_L1": 0.15496,
+            "wheel_L2": 0.15983,
+            "wheel_R0": 0.18683,
+            "wheel_R1": 0.15838,
+            "wheel_R2": 0.15993
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.429933,
+          "energy_j_per_m": 728.955,
+          "sim_s": 42.75,
+          "wall_s": 7.287,
+          "n_rocks": 1,
+          "drive_speed_mps": 0.2889,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.5630689775367768,
+              0.5499430777996214,
+              0.558082455719563,
+              0.543301606727454,
+              0.5442818546545676
+            ],
+            "wheel_drag_nm": 8.648860940027777,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.28892040426387333,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 1.1243576326888582
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "mer",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "pass",
+          "energy_j_per_m": 122.49415619640861,
+          "min_tip_margin_deg": 37.65344281527457
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.0076,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.029,
+          "max_pitch_deg": 1.387,
+          "wheel_load_share": {
+            "wheel_L0": 0.19234,
+            "wheel_L1": 0.15985,
+            "wheel_L2": 0.16213,
+            "wheel_R0": 0.17965,
+            "wheel_R1": 0.15172,
+            "wheel_R2": 0.15432
+          },
+          "min_wheel_share": 0.1175,
+          "energy_wh": 0.38234,
+          "energy_j_per_m": 114.63,
+          "sim_s": 59.0,
+          "wall_s": 10.158,
+          "n_rocks": 1,
+          "drive_speed_mps": 0.2083,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.533944720077978,
+              0.5214977461892962,
+              0.529216121803034,
+              0.5151997994829306,
+              0.5161293449310554
+            ],
+            "wheel_drag_nm": 0.8488582024999999,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.208343466420236,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.9357997439175864
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "sojourner",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "pass",
+          "energy_j_per_m": 5.539488670958247,
+          "min_tip_margin_deg": 32.65649008980813
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.0064,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.023,
+          "max_pitch_deg": 1.39,
+          "wheel_load_share": {
+            "wheel_L0": 0.18613,
+            "wheel_L1": 0.15704,
+            "wheel_L2": 0.16528,
+            "wheel_R0": 0.17854,
+            "wheel_R1": 0.1523,
+            "wheel_R2": 0.1607
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.016208,
+          "energy_j_per_m": 4.86,
+          "sim_s": 82.35,
+          "wall_s": 12.187,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1473,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.533944720077978,
+              0.5214977461892962,
+              0.529216121803034,
+              0.5151997994829306,
+              0.5161293449310554
+            ],
+            "wheel_drag_nm": 0.01898812781250001,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.14732107792166063,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8773372938696334
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "lunokhod1",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 589.771916452076,
+          "min_tip_margin_deg": 35.26619103232207
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.0093,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.048,
+          "max_pitch_deg": 1.591,
+          "wheel_load_share": {
+            "wheel_L0": 0.12669,
+            "wheel_L1": 0.12486,
+            "wheel_L2": 0.12684,
+            "wheel_L3": 0.1289,
+            "wheel_R0": 0.14,
+            "wheel_R1": 0.12769,
+            "wheel_R2": 0.11767,
+            "wheel_R3": 0.10734
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.77478,
+          "energy_j_per_m": 532.021,
+          "sim_s": 42.25,
+          "wall_s": 6.074,
+          "n_rocks": 1,
+          "drive_speed_mps": 0.2918,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.6019013208151752,
+              0.5878701866133884,
+              0.5965709009416019,
+              0.5807706830534853,
+              0.581818534285917
+            ],
+            "wheel_drag_nm": 6.034406080499999,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.2917953049656557,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.9020792363266609
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "yutu2",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 90.185885688285,
+          "min_tip_margin_deg": 32.169788256586955
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.0011,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.027,
+          "max_pitch_deg": 1.387,
+          "wheel_load_share": {
+            "wheel_L0": 0.19416,
+            "wheel_L1": 0.16107,
+            "wheel_L2": 0.16328,
+            "wheel_R0": 0.17778,
+            "wheel_R1": 0.15066,
+            "wheel_R2": 0.15305
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.269774,
+          "energy_j_per_m": 80.925,
+          "sim_s": 55.0,
+          "wall_s": 8.22,
+          "n_rocks": 1,
+          "drive_speed_mps": 0.2238,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.5630689775367768,
+              0.5499430777996214,
+              0.558082455719563,
+              0.543301606727454,
+              0.5442818546545676
+            ],
+            "wheel_drag_nm": 0.7192343407407406,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.22379678281869916,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8973133587633217
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "rock",
+        "rover": "pragyan",
+        "start_m": 920.0,
+        "section": {
+          "start_m": 920.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 3.3861360819290076,
+          "max_side_deg": 2.6679238825159994,
+          "n_rocks": 2,
+          "max_rock_m": 0.5030523219510354,
+          "mean_slip": 0.04873173364207488
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "pass",
+          "energy_j_per_m": 14.344529559317193,
+          "min_tip_margin_deg": 44.41507129085322
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 920.0,
+          "section_m": 12.0,
+          "distance_m": 12.005,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 2.023,
+          "max_pitch_deg": 1.388,
+          "wheel_load_share": {
+            "wheel_L0": 0.18536,
+            "wheel_L1": 0.16312,
+            "wheel_L2": 0.16344,
+            "wheel_R0": 0.17481,
+            "wheel_R1": 0.15647,
+            "wheel_R2": 0.15679
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.041456,
+          "energy_j_per_m": 12.432,
+          "sim_s": 70.1,
+          "wall_s": 11.289,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1734,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.533944720077978,
+              0.5214977461892962,
+              0.529216121803034,
+              0.5151997994829306,
+              0.5161293449310554
+            ],
+            "wheel_drag_nm": 0.06821436844444445,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.173352242558324,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8666718520528303
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "perseverance",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 876.7061702505201,
+          "min_tip_margin_deg": 34.900035315617984
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.0067,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 12.952,
+          "max_pitch_deg": 3.459,
+          "wheel_load_share": {
+            "wheel_L0": 0.23871,
+            "wheel_L1": 0.18383,
+            "wheel_L2": 0.17735,
+            "wheel_R0": 0.14937,
+            "wheel_R1": 0.12735,
+            "wheel_R2": 0.12339
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.714765,
+          "energy_j_per_m": 514.145,
+          "sim_s": 41.35,
+          "wall_s": 6.77,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2961,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.5164153867513445,
+              0.5123703753102234,
+              0.5110886949233601,
+              0.5085875406056456,
+              0.5377529105168862
+            ],
+            "wheel_drag_nm": 11.436858651620371,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.2960553157773054,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.5864507601823793
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "curiosity",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 696.1382912799328,
+          "min_tip_margin_deg": 35.230578185529296
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.0081,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 12.947,
+          "max_pitch_deg": 3.467,
+          "wheel_load_share": {
+            "wheel_L0": 0.23457,
+            "wheel_L1": 0.18621,
+            "wheel_L2": 0.179,
+            "wheel_R0": 0.14439,
+            "wheel_R1": 0.12944,
+            "wheel_R2": 0.1264
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.369132,
+          "energy_j_per_m": 410.462,
+          "sim_s": 42.25,
+          "wall_s": 8.428,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2889,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.4992015405262996,
+              0.4952913627998827,
+              0.4940524050925814,
+              0.49163462258545737,
+              0.5198278134996567
+            ],
+            "wheel_drag_nm": 8.648860940027777,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.28892040426387333,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.5896270972902768
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "mer",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "pass",
+          "energy_j_per_m": 131.39208671259448,
+          "min_tip_margin_deg": 31.571867825897062
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.0006,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 12.86,
+          "max_pitch_deg": 3.789,
+          "wheel_load_share": {
+            "wheel_L0": 0.24355,
+            "wheel_L1": 0.18578,
+            "wheel_L2": 0.18166,
+            "wheel_R0": 0.14368,
+            "wheel_R1": 0.12437,
+            "wheel_R2": 0.12095
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.214719,
+          "energy_j_per_m": 64.412,
+          "sim_s": 58.7,
+          "wall_s": 11.796,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2083,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.47338077118873245,
+              0.4696728440343716,
+              0.4684979703464135,
+              0.4662052455551751,
+              0.49294016797381246
+            ],
+            "wheel_drag_nm": 0.8488582024999999,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.208343466420236,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.49022739201101256
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "sojourner",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "pass",
+          "energy_j_per_m": 5.8795589004271385,
+          "min_tip_margin_deg": 23.699393641199155
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.006,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 13.036,
+          "max_pitch_deg": 3.43,
+          "wheel_load_share": {
+            "wheel_L0": 0.239,
+            "wheel_L1": 0.18813,
+            "wheel_L2": 0.19038,
+            "wheel_R0": 0.13506,
+            "wheel_R1": 0.12209,
+            "wheel_R2": 0.12535
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.008162,
+          "energy_j_per_m": 2.447,
+          "sim_s": 82.0,
+          "wall_s": 15.19,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.1473,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.47338077118873245,
+              0.4696728440343716,
+              0.4684979703464135,
+              0.4662052455551751,
+              0.49294016797381246
+            ],
+            "wheel_drag_nm": 0.01898812781250001,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.14732107792166063,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.4161876837091011
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "lunokhod1",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 634.9064011585283,
+          "min_tip_margin_deg": 31.453654848807062
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.013,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 13.201,
+          "max_pitch_deg": 3.721,
+          "wheel_load_share": {
+            "wheel_L0": 0.14799,
+            "wheel_L1": 0.14442,
+            "wheel_L2": 0.13774,
+            "wheel_L3": 0.13095,
+            "wheel_R0": 0.12347,
+            "wheel_R1": 0.11774,
+            "wheel_R2": 0.10604,
+            "wheel_R3": 0.09163
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.203609,
+          "energy_j_per_m": 360.692,
+          "sim_s": 41.95,
+          "wall_s": 6.365,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2918,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.5336292329763893,
+              0.5294493878205643,
+              0.5281249847541388,
+              0.5255404586258338,
+              0.5556780075341158
+            ],
+            "wheel_drag_nm": 6.034406080499999,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.2917953049656557,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.5681026358244885
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "yutu2",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 96.48723137328211,
+          "min_tip_margin_deg": 26.433038844244862
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.0026,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 12.941,
+          "max_pitch_deg": 3.73,
+          "wheel_load_share": {
+            "wheel_L0": 0.25424,
+            "wheel_L1": 0.19353,
+            "wheel_L2": 0.18702,
+            "wheel_R0": 0.13366,
+            "wheel_R1": 0.11694,
+            "wheel_R2": 0.1146
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.190431,
+          "energy_j_per_m": 57.117,
+          "sim_s": 55.0,
+          "wall_s": 10.216,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2238,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.4992015405262996,
+              0.4952913627998827,
+              0.4940524050925814,
+              0.49163462258545737,
+              0.5198278134996567
+            ],
+            "wheel_drag_nm": 0.7192343407407406,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.22379678281869916,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.5919643375301162
+      },
+      {
+        "mission": "mars_rocky_v1",
+        "window": "side",
+        "rover": "pragyan",
+        "start_m": 995.0,
+        "section": {
+          "start_m": 995.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 13.058333995544062,
+          "n_rocks": 2,
+          "max_rock_m": 0.12550500546408366,
+          "mean_slip": 0.13792836396418004
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "pass",
+          "energy_j_per_m": 15.25408128029809,
+          "min_tip_margin_deg": 35.144050725470905
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "mars_rocky_v1",
+          "start_m": 995.0,
+          "section_m": 12.0,
+          "distance_m": 12.0004,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 13.023,
+          "max_pitch_deg": 3.447,
+          "wheel_load_share": {
+            "wheel_L0": 0.22494,
+            "wheel_L1": 0.1861,
+            "wheel_L2": 0.18099,
+            "wheel_R0": 0.14369,
+            "wheel_R1": 0.13449,
+            "wheel_R2": 0.12979
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.021745,
+          "energy_j_per_m": 6.523,
+          "sim_s": 69.75,
+          "wall_s": 15.995,
+          "n_rocks": 1,
+          "drive_speed_mps": 0.1734,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.47338077118873245,
+              0.4696728440343716,
+              0.4684979703464135,
+              0.4662052455551751,
+              0.49294016797381246
+            ],
+            "wheel_drag_nm": 0.06821436844444445,
+            "contact_model": "empirical",
+            "drive_speed_mps": 0.173352242558324,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.42762326226916036
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "perseverance",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 5922.832147485977,
+          "min_tip_margin_deg": 29.73303333139681
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0107,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.163,
+          "max_pitch_deg": 15.951,
+          "wheel_load_share": {
+            "wheel_L0": 0.12679,
+            "wheel_L1": 0.13859,
+            "wheel_L2": 0.19725,
+            "wheel_R0": 0.15945,
+            "wheel_R1": 0.15935,
+            "wheel_R2": 0.21857
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 13.696538,
+          "energy_j_per_m": 4105.309,
+          "sim_s": 47.45,
+          "wall_s": 8.605,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2961,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.6482810630286449,
+              0.6482810630286449,
+              0.70021875960611,
+              0.6482810630286449,
+              0.6482810630286449
+            ],
+            "wheel_drag_nm": 26.952958384467063,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.2960553157773054,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6931327611137101
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "curiosity",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 5272.287028146177,
+          "min_tip_margin_deg": 30.555663391207673
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0034,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.163,
+          "max_pitch_deg": 15.953,
+          "wheel_load_share": {
+            "wheel_L0": 0.12206,
+            "wheel_L1": 0.14228,
+            "wheel_L2": 0.2003,
+            "wheel_R0": 0.15329,
+            "wheel_R1": 0.16184,
+            "wheel_R2": 0.22023
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 11.760615,
+          "energy_j_per_m": 3527.194,
+          "sim_s": 47.85,
+          "wall_s": 10.162,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2889,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6402888533795832,
+              0.6402888533795832,
+              0.6909244210399293,
+              0.6402888533795832,
+              0.6402888533795832
+            ],
+            "wheel_drag_nm": 21.41000793324333,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.28892040426387333,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6690064446738249
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "mer",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "pass",
+          "energy_j_per_m": 3179.9324080170495,
+          "min_tip_margin_deg": 33.163632834338884
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0044,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.146,
+          "max_pitch_deg": 15.962,
+          "wheel_load_share": {
+            "wheel_L0": 0.12361,
+            "wheel_L1": 0.14349,
+            "wheel_L2": 0.19197,
+            "wheel_R0": 0.15988,
+            "wheel_R1": 0.1664,
+            "wheel_R2": 0.21465
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.478033,
+          "energy_j_per_m": 743.139,
+          "sim_s": 68.5,
+          "wall_s": 14.165,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2083,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.6299609451074898,
+              0.6299609451074898,
+              0.6786898426403504,
+              0.6299609451074898,
+              0.6299609451074898
+            ],
+            "wheel_drag_nm": 2.5800334410393435,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.208343466420236,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.23369647673216065
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "sojourner",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "pass",
+          "energy_j_per_m": 378.7363357902666,
+          "min_tip_margin_deg": 36.0648542984719
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0059,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.147,
+          "max_pitch_deg": 15.966,
+          "wheel_load_share": {
+            "wheel_L0": 0.12889,
+            "wheel_L1": 0.13484,
+            "wheel_L2": 0.19662,
+            "wheel_R0": 0.16367,
+            "wheel_R1": 0.15678,
+            "wheel_R2": 0.2192
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.134133,
+          "energy_j_per_m": 40.22,
+          "sim_s": 90.25,
+          "wall_s": 16.014,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1473,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.8499320945163731,
+              0.8499320945163731,
+              0.9055477811256937,
+              0.8499320945163731,
+              0.8499320945163731
+            ],
+            "wheel_drag_nm": 0.06241342285096446,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.14732107792166063,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.10619525036085445
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "lunokhod1",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 4265.8457922434945,
+          "min_tip_margin_deg": 32.51460323077987
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0026,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.348,
+          "max_pitch_deg": 16.802,
+          "wheel_load_share": {
+            "wheel_L0": 0.08341,
+            "wheel_L1": 0.10733,
+            "wheel_L2": 0.13233,
+            "wheel_L3": 0.16011,
+            "wheel_R0": 0.09525,
+            "wheel_R1": 0.1167,
+            "wheel_R2": 0.14023,
+            "wheel_R3": 0.16464
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 10.041625,
+          "energy_j_per_m": 3011.831,
+          "sim_s": 49.0,
+          "wall_s": 9.037,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2918,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.6726274634867552,
+              0.6726274634867552,
+              0.7263805210326985,
+              0.6726274634867552,
+              0.6726274634867552
+            ],
+            "wheel_drag_nm": 14.419212677646875,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.2917953049656557,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.7060337261783711
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "yutu2",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 1155.7421288677374,
+          "min_tip_margin_deg": 24.233340041378334
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0022,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.153,
+          "max_pitch_deg": 15.975,
+          "wheel_load_share": {
+            "wheel_L0": 0.10469,
+            "wheel_L1": 0.14197,
+            "wheel_L2": 0.20706,
+            "wheel_R0": 0.14518,
+            "wheel_R1": 0.16798,
+            "wheel_R2": 0.23312
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.851541,
+          "energy_j_per_m": 555.358,
+          "sim_s": 65.35,
+          "wall_s": 11.041,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2238,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6810164992547414,
+              0.6810164992547414,
+              0.7329273475673986,
+              0.6810164992547414,
+              0.6810164992547414
+            ],
+            "wheel_drag_nm": 2.0680440768759816,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.22379678281869916,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.48052068547858123
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "slope",
+        "rover": "pragyan",
+        "start_m": 260.0,
+        "section": {
+          "start_m": 260.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.999999999999995,
+          "max_side_deg": 7.5122409077580565,
+          "n_rocks": 0,
+          "max_rock_m": 0.0,
+          "mean_slip": 0.16260201015459708
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "pass",
+          "energy_j_per_m": 413.8894204732963,
+          "min_tip_margin_deg": 36.9036442176629
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 260.0,
+          "section_m": 12.0,
+          "distance_m": 12.0044,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.136,
+          "max_pitch_deg": 15.967,
+          "wheel_load_share": {
+            "wheel_L0": 0.12861,
+            "wheel_L1": 0.14548,
+            "wheel_L2": 0.19262,
+            "wheel_R0": 0.15795,
+            "wheel_R1": 0.16407,
+            "wheel_R2": 0.21127
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.333172,
+          "energy_j_per_m": 99.915,
+          "sim_s": 77.55,
+          "wall_s": 16.304,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1734,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.7568827278308745,
+              0.7568827278308745,
+              0.8095893121000122,
+              0.7568827278308745,
+              0.7568827278308745
+            ],
+            "wheel_drag_nm": 0.21599509803092318,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.173352242558324,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.2414050590753054
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "perseverance",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 3817.856758452457,
+          "min_tip_margin_deg": 38.097656588869285
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.0067,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.094,
+          "max_pitch_deg": 7.986,
+          "wheel_load_share": {
+            "wheel_L0": 0.17192,
+            "wheel_L1": 0.14772,
+            "wheel_L2": 0.18357,
+            "wheel_R0": 0.16558,
+            "wheel_R1": 0.1479,
+            "wheel_R2": 0.18332
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 10.505544,
+          "energy_j_per_m": 3149.905,
+          "sim_s": 46.05,
+          "wall_s": 7.958,
+          "n_rocks": 4,
+          "drive_speed_mps": 0.2961,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.70021875960611,
+              0.6482810630286449,
+              0.70021875960611,
+              0.70021875960611,
+              0.70021875960611
+            ],
+            "wheel_drag_nm": 27.052276051477506,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.2960553157773054,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8250453590293402
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "curiosity",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 3288.7610360309613,
+          "min_tip_margin_deg": 38.92028664868015
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.008,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.985,
+          "max_pitch_deg": 7.986,
+          "wheel_load_share": {
+            "wheel_L0": 0.167,
+            "wheel_L1": 0.15167,
+            "wheel_L2": 0.18839,
+            "wheel_R0": 0.15731,
+            "wheel_R1": 0.14958,
+            "wheel_R2": 0.18605
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 9.101033,
+          "energy_j_per_m": 2728.489,
+          "sim_s": 46.9,
+          "wall_s": 8.569,
+          "n_rocks": 4,
+          "drive_speed_mps": 0.2889,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6909244210399293,
+              0.6402888533795832,
+              0.6909244210399293,
+              0.6909244210399293,
+              0.6909244210399293
+            ],
+            "wheel_drag_nm": 21.492168659282452,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.28892040426387333,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8296403934816969
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "mer",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "pass",
+          "energy_j_per_m": 1186.5227454190415,
+          "min_tip_margin_deg": 34.91521402371167
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.0076,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.472,
+          "max_pitch_deg": 8.241,
+          "wheel_load_share": {
+            "wheel_L0": 0.16444,
+            "wheel_L1": 0.15484,
+            "wheel_L2": 0.17982,
+            "wheel_R0": 0.16387,
+            "wheel_R1": 0.15455,
+            "wheel_R2": 0.18248
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.877169,
+          "energy_j_per_m": 562.796,
+          "sim_s": 65.35,
+          "wall_s": 10.895,
+          "n_rocks": 3,
+          "drive_speed_mps": 0.2083,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.6786898426403504,
+              0.6299609451074898,
+              0.6786898426403504,
+              0.6786898426403504,
+              0.6786898426403504
+            ],
+            "wheel_drag_nm": 2.602899138043038,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.208343466420236,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.4743238190526543
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "sojourner",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "rock",
+          "energy_j_per_m": 121.48783506944073,
+          "min_tip_margin_deg": 29.918261298245227
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.0041,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.486,
+          "max_pitch_deg": 7.974,
+          "wheel_load_share": {
+            "wheel_L0": 0.16367,
+            "wheel_L1": 0.14917,
+            "wheel_L2": 0.18485,
+            "wheel_R0": 0.16579,
+            "wheel_R1": 0.15081,
+            "wheel_R2": 0.1857
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.094444,
+          "energy_j_per_m": 28.324,
+          "sim_s": 86.65,
+          "wall_s": 12.972,
+          "n_rocks": 4,
+          "drive_speed_mps": 0.1473,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.9055477811256937,
+              0.8499320945163731,
+              0.9055477811256937,
+              0.9055477811256937,
+              0.9055477811256937
+            ],
+            "wheel_drag_nm": 0.06265812870606022,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.14732107792166063,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "lunokhod1",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 2783.936964115847,
+          "min_tip_margin_deg": 32.527962240759166
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.0115,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.367,
+          "max_pitch_deg": 9.398,
+          "wheel_load_share": {
+            "wheel_L0": 0.12329,
+            "wheel_L1": 0.12421,
+            "wheel_L2": 0.12983,
+            "wheel_L3": 0.12842,
+            "wheel_R0": 0.09622,
+            "wheel_R1": 0.11218,
+            "wheel_R2": 0.13434,
+            "wheel_R3": 0.15151
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 7.47861,
+          "energy_j_per_m": 2241.426,
+          "sim_s": 46.65,
+          "wall_s": 5.668,
+          "n_rocks": 3,
+          "drive_speed_mps": 0.2918,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.7263805210326985,
+              0.6726274634867552,
+              0.7263805210326985,
+              0.7263805210326985,
+              0.7263805210326985
+            ],
+            "wheel_drag_nm": 14.472514621452438,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.2917953049656557,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8051281436653709
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "yutu2",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 635.4558104881063,
+          "min_tip_margin_deg": 29.431559465024055
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.0083,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.446,
+          "max_pitch_deg": 8.008,
+          "wheel_load_share": {
+            "wheel_L0": 0.15453,
+            "wheel_L1": 0.15602,
+            "wheel_L2": 0.18779,
+            "wheel_R0": 0.15548,
+            "wheel_R1": 0.15534,
+            "wheel_R2": 0.19085
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 1.344736,
+          "energy_j_per_m": 403.142,
+          "sim_s": 61.35,
+          "wall_s": 9.153,
+          "n_rocks": 3,
+          "drive_speed_mps": 0.2238,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.7329273475673986,
+              0.6810164992547414,
+              0.7329273475673986,
+              0.7329273475673986,
+              0.7329273475673986
+            ],
+            "wheel_drag_nm": 2.075767300719199,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.22379678281869916,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6344139015588489
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "rock",
+        "rover": "pragyan",
+        "start_m": 875.0,
+        "section": {
+          "start_m": 875.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 8.578808649485923,
+          "max_side_deg": 5.439542491117091,
+          "n_rocks": 5,
+          "max_rock_m": 0.47582308393497125,
+          "mean_slip": 0.14760844407987925
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "rock",
+          "energy_j_per_m": 171.52745050515466,
+          "min_tip_margin_deg": 41.676842499290316
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 875.0,
+          "section_m": 12.0,
+          "distance_m": 12.001,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.487,
+          "max_pitch_deg": 8.014,
+          "wheel_load_share": {
+            "wheel_L0": 0.16049,
+            "wheel_L1": 0.15646,
+            "wheel_L2": 0.18028,
+            "wheel_R0": 0.16298,
+            "wheel_R1": 0.15804,
+            "wheel_R2": 0.18175
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.235711,
+          "energy_j_per_m": 70.708,
+          "sim_s": 74.25,
+          "wall_s": 13.043,
+          "n_rocks": 4,
+          "drive_speed_mps": 0.1734,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.8095893121000122,
+              0.7568827278308745,
+              0.8095893121000122,
+              0.8095893121000122,
+              0.8095893121000122
+            ],
+            "wheel_drag_nm": 0.2168382717277422,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.173352242558324,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "perseverance",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 983.783302895023,
+          "min_tip_margin_deg": 28.569845407109483
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0071,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.543,
+          "max_pitch_deg": 6.299,
+          "wheel_load_share": {
+            "wheel_L0": 0.15356,
+            "wheel_L1": 0.12174,
+            "wheel_L2": 0.10074,
+            "wheel_R0": 0.26391,
+            "wheel_R1": 0.19134,
+            "wheel_R2": 0.16871
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.894658,
+          "energy_j_per_m": 867.884,
+          "sim_s": 41.85,
+          "wall_s": 9.556,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2961,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.70021875960611,
+              0.70021875960611,
+              0.70021875960611,
+              0.70021875960611,
+              0.70021875960611
+            ],
+            "wheel_drag_nm": 27.300570219003614,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.2960553157773054,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8821902114480283
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "curiosity",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 747.1860783359667,
+          "min_tip_margin_deg": 28.900388277020795
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0001,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.539,
+          "max_pitch_deg": 6.306,
+          "wheel_load_share": {
+            "wheel_L0": 0.14968,
+            "wheel_L1": 0.12503,
+            "wheel_L2": 0.10478,
+            "wheel_R0": 0.25731,
+            "wheel_R1": 0.19279,
+            "wheel_R2": 0.1704
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.280176,
+          "energy_j_per_m": 684.05,
+          "sim_s": 42.65,
+          "wall_s": 10.938,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2889,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6909244210399293,
+              0.6909244210399293,
+              0.6909244210399293,
+              0.6909244210399293,
+              0.6909244210399293
+            ],
+            "wheel_drag_nm": 21.697570474380253,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.28892040426387333,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.9155015327954517
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "mer",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "pass",
+          "energy_j_per_m": 270.3980643800536,
+          "min_tip_margin_deg": 23.689191688974248
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0042,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.564,
+          "max_pitch_deg": 6.299,
+          "wheel_load_share": {
+            "wheel_L0": 0.14461,
+            "wheel_L1": 0.11797,
+            "wheel_L2": 0.10215,
+            "wheel_R0": 0.26464,
+            "wheel_R1": 0.19378,
+            "wheel_R2": 0.17684
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.661106,
+          "energy_j_per_m": 198.262,
+          "sim_s": 60.15,
+          "wall_s": 14.074,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2083,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.6786898426403504,
+              0.6786898426403504,
+              0.6786898426403504,
+              0.6786898426403504,
+              0.6786898426403504
+            ],
+            "wheel_drag_nm": 2.660063380552275,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.208343466420236,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.7332227042917588
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "sojourner",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "rock",
+          "energy_j_per_m": 9.177986033062751,
+          "min_tip_margin_deg": 18.692238963507805
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0032,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.57,
+          "max_pitch_deg": 6.337,
+          "wheel_load_share": {
+            "wheel_L0": 0.13595,
+            "wheel_L1": 0.11862,
+            "wheel_L2": 0.10585,
+            "wheel_R0": 0.2598,
+            "wheel_R1": 0.1974,
+            "wheel_R2": 0.18237
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.022813,
+          "energy_j_per_m": 6.842,
+          "sim_s": 82.9,
+          "wall_s": 15.428,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1473,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.9055477811256937,
+              0.9055477811256937,
+              0.9055477811256937,
+              0.9055477811256937,
+              0.9055477811256937
+            ],
+            "wheel_drag_nm": 0.06326989334379961,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.14732107792166063,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "lunokhod1",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 715.1843092315958,
+          "min_tip_margin_deg": 21.604054763800214
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0132,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.875,
+          "max_pitch_deg": 6.809,
+          "wheel_load_share": {
+            "wheel_L0": 0.13702,
+            "wheel_L1": 0.11821,
+            "wheel_L2": 0.09928,
+            "wheel_L3": 0.0718,
+            "wheel_R0": 0.16155,
+            "wheel_R1": 0.1501,
+            "wheel_R2": 0.13979,
+            "wheel_R3": 0.12223
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.119672,
+          "energy_j_per_m": 635.202,
+          "sim_s": 42.65,
+          "wall_s": 7.286,
+          "n_rocks": 2,
+          "drive_speed_mps": 0.2918,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.7263805210326985,
+              0.7263805210326985,
+              0.7263805210326985,
+              0.7263805210326985,
+              0.7263805210326985
+            ],
+            "wheel_drag_nm": 14.605769480966346,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.2917953049656557,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8881654586109
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "yutu2",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 135.3808619649201,
+          "min_tip_margin_deg": 18.20553713028663
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0059,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.567,
+          "max_pitch_deg": 6.319,
+          "wheel_load_share": {
+            "wheel_L0": 0.14205,
+            "wheel_L1": 0.11209,
+            "wheel_L2": 0.08862,
+            "wheel_R0": 0.28128,
+            "wheel_R1": 0.20028,
+            "wheel_R2": 0.17568
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.369015,
+          "energy_j_per_m": 110.651,
+          "sim_s": 55.7,
+          "wall_s": 10.213,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.2238,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.7329273475673986,
+              0.7329273475673986,
+              0.7329273475673986,
+              0.7329273475673986,
+              0.7329273475673986
+            ],
+            "wheel_drag_nm": 2.095075360327242,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.22379678281869916,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8173311825173037
+      },
+      {
+        "mission": "mars_jezero_delta_v1",
+        "window": "side",
+        "rover": "pragyan",
+        "start_m": 540.0,
+        "section": {
+          "start_m": 540.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 0.0,
+          "max_side_deg": 16.622032049684407,
+          "n_rocks": 2,
+          "max_rock_m": 0.2718120166858081,
+          "mean_slip": 0.10539794183431003
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "rock",
+          "energy_j_per_m": 22.218585894867886,
+          "min_tip_margin_deg": 30.450820164552894
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "mars_jezero_delta_v1",
+          "start_m": 540.0,
+          "section_m": 12.0,
+          "distance_m": 12.0044,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 16.57,
+          "max_pitch_deg": 6.325,
+          "wheel_load_share": {
+            "wheel_L0": 0.14837,
+            "wheel_L1": 0.1313,
+            "wheel_L2": 0.11253,
+            "wheel_R0": 0.24353,
+            "wheel_R1": 0.19199,
+            "wheel_R2": 0.17228
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.057865,
+          "energy_j_per_m": 17.353,
+          "sim_s": 70.65,
+          "wall_s": 15.652,
+          "n_rocks": 0,
+          "drive_speed_mps": 0.1734,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.8095893121000122,
+              0.8095893121000122,
+              0.8095893121000122,
+              0.8095893121000122,
+              0.8095893121000122
+            ],
+            "wheel_drag_nm": 0.21894620596978975,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.173352242558324,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "perseverance",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 2361.4442175698773,
+          "min_tip_margin_deg": 30.73303333139681
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0021,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.297,
+          "max_pitch_deg": 15.011,
+          "wheel_load_share": {
+            "wheel_L0": 0.15115,
+            "wheel_L1": 0.15243,
+            "wheel_L2": 0.20965,
+            "wheel_R0": 0.1392,
+            "wheel_R1": 0.14538,
+            "wheel_R2": 0.20218
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 4.97742,
+          "energy_j_per_m": 1492.965,
+          "sim_s": 65.75,
+          "wall_s": 8.603,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1956,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.8196221275313733,
+              0.8196221275313733,
+              0.6442530754680765,
+              0.8196221275313733,
+              0.8196221275313733
+            ],
+            "wheel_drag_nm": 7.991028418151555,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19563358607355744,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6322253936349109
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "curiosity",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 2354.622880589334,
+          "min_tip_margin_deg": 31.555663391207673
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0019,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.301,
+          "max_pitch_deg": 15.01,
+          "wheel_load_share": {
+            "wheel_L0": 0.14876,
+            "wheel_L1": 0.15824,
+            "wheel_L2": 0.21465,
+            "wheel_R0": 0.1302,
+            "wheel_R1": 0.1463,
+            "wheel_R2": 0.20184
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 4.285216,
+          "energy_j_per_m": 1285.362,
+          "sim_s": 67.0,
+          "wall_s": 9.497,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1909,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.8590816035114678,
+              0.8590816035114678,
+              0.6256558575169628,
+              0.8590816035114678,
+              0.8590816035114678
+            ],
+            "wheel_drag_nm": 6.319186862338203,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19091883092036782,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.5458886901151192
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "mer",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "stall",
+          "energy_j_per_m": 223.06293096887745,
+          "min_tip_margin_deg": 34.163632834338884
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0044,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.911,
+          "max_pitch_deg": 15.011,
+          "wheel_load_share": {
+            "wheel_L0": 0.14781,
+            "wheel_L1": 0.15622,
+            "wheel_L2": 0.20208,
+            "wheel_R0": 0.14162,
+            "wheel_R1": 0.15258,
+            "wheel_R2": 0.19969
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.884905,
+          "energy_j_per_m": 265.375,
+          "sim_s": 93.9,
+          "wall_s": 13.37,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1377,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.9248497294879123,
+              0.9248497294879123,
+              0.5981012121717078,
+              0.9248497294879123,
+              0.9248497294879123
+            ],
+            "wheel_drag_nm": 0.738243128678242,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.13767352686700518,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "sojourner",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "stall",
+          "energy_j_per_m": 12.36071159676051,
+          "min_tip_margin_deg": 37.0648542984719
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0046,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.254,
+          "max_pitch_deg": 15.01,
+          "wheel_load_share": {
+            "wheel_L0": 0.1537,
+            "wheel_L1": 0.14752,
+            "wheel_L2": 0.20953,
+            "wheel_R0": 0.14425,
+            "wheel_R1": 0.14137,
+            "wheel_R2": 0.20364
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.048991,
+          "energy_j_per_m": 14.692,
+          "sim_s": 129.85,
+          "wall_s": 17.836,
+          "n_rocks": 5,
+          "drive_speed_mps": 0.0973,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              1.5,
+              1.5,
+              0.644514523348309,
+              1.5,
+              1.5
+            ],
+            "wheel_drag_nm": 0.01831222845452923,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.0973498844375277,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "lunokhod1",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 1661.5323966020223,
+          "min_tip_margin_deg": 33.51460323077987
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0035,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.283,
+          "max_pitch_deg": 15.819,
+          "wheel_load_share": {
+            "wheel_L0": 0.10517,
+            "wheel_L1": 0.11758,
+            "wheel_L2": 0.1314,
+            "wheel_L3": 0.14744,
+            "wheel_R0": 0.07794,
+            "wheel_R1": 0.10776,
+            "wheel_R2": 0.13949,
+            "wheel_R3": 0.17323
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 3.644964,
+          "energy_j_per_m": 1093.169,
+          "sim_s": 67.0,
+          "wall_s": 7.987,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1928,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.8597857822235354,
+              0.8597857822235354,
+              0.6663030229196651,
+              0.8597857822235354,
+              0.8597857822235354
+            ],
+            "wheel_drag_nm": 4.270277045085136,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19281856757065693,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6579281886020552
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "yutu2",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "stall",
+          "energy_j_per_m": 164.29566612438123,
+          "min_tip_margin_deg": 25.233340041378334
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0073,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 4.004,
+          "max_pitch_deg": 15.018,
+          "wheel_load_share": {
+            "wheel_L0": 0.1334,
+            "wheel_L1": 0.15644,
+            "wheel_L2": 0.22009,
+            "wheel_R0": 0.12374,
+            "wheel_R1": 0.15073,
+            "wheel_R2": 0.2156
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.679398,
+          "energy_j_per_m": 203.696,
+          "sim_s": 88.35,
+          "wall_s": 11.13,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1479,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              1.056605617661358,
+              1.056605617661358,
+              0.6342495866183466,
+              1.056605617661358,
+              1.056605617661358
+            ],
+            "wheel_drag_nm": 0.6113620273430472,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.14788509052639484,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "slope",
+        "rover": "pragyan",
+        "start_m": 235.0,
+        "section": {
+          "start_m": 235.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 15.000000000000012,
+          "max_side_deg": 5.721955934372042,
+          "n_rocks": 6,
+          "max_rock_m": 0.1103754482971877,
+          "mean_slip": 0.14083446637068184
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "stall",
+          "energy_j_per_m": 30.408814838473436,
+          "min_tip_margin_deg": 37.9036442176629
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 235.0,
+          "section_m": 12.0,
+          "distance_m": 12.0041,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 3.964,
+          "max_pitch_deg": 17.768,
+          "wheel_load_share": {
+            "wheel_L0": 0.15116,
+            "wheel_L1": 0.15761,
+            "wheel_L2": 0.20299,
+            "wheel_R0": 0.14001,
+            "wheel_R1": 0.15058,
+            "wheel_R2": 0.19765
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.123716,
+          "energy_j_per_m": 37.102,
+          "sim_s": 111.3,
+          "wall_s": 17.602,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1146,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              1.5,
+              1.5,
+              0.6248881467719762,
+              1.5,
+              1.5
+            ],
+            "wheel_drag_nm": 0.0634586706709054,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.11455129855222071,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "perseverance",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 1775.399258083941,
+          "min_tip_margin_deg": 33.99744895608897
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.0078,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 7.146,
+          "max_pitch_deg": 14.244,
+          "wheel_load_share": {
+            "wheel_L0": 0.14279,
+            "wheel_L1": 0.13657,
+            "wheel_L2": 0.17736,
+            "wheel_R0": 0.18243,
+            "wheel_R1": 0.16198,
+            "wheel_R2": 0.19886
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 5.068951,
+          "energy_j_per_m": 1519.7,
+          "sim_s": 67.05,
+          "wall_s": 8.247,
+          "n_rocks": 27,
+          "drive_speed_mps": 0.1956,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.6442530754680765,
+              0.6442530754680765,
+              0.6442530754680765,
+              0.6442530754680765,
+              0.6442530754680765
+            ],
+            "wheel_drag_nm": 10.989170454873415,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19563358607355744,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8559764757590929
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "curiosity",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 1597.836078705991,
+          "min_tip_margin_deg": 34.82007901589983
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.0093,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.981,
+          "max_pitch_deg": 14.236,
+          "wheel_load_share": {
+            "wheel_L0": 0.13999,
+            "wheel_L1": 0.13986,
+            "wheel_L2": 0.18068,
+            "wheel_R0": 0.17546,
+            "wheel_R1": 0.16295,
+            "wheel_R2": 0.20107
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 4.445162,
+          "energy_j_per_m": 1332.517,
+          "sim_s": 68.95,
+          "wall_s": 11.263,
+          "n_rocks": 27,
+          "drive_speed_mps": 0.1909,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6256558575169628,
+              0.6256558575169628,
+              0.6256558575169628,
+              0.6256558575169628,
+              0.6256558575169628
+            ],
+            "wheel_drag_nm": 8.708641913644366,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19091883092036782,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8339510027080751
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "mer",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "rock",
+          "energy_j_per_m": 356.74030526028776,
+          "min_tip_margin_deg": 36.87521706626178
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.0068,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 9.791,
+          "max_pitch_deg": 17.053,
+          "wheel_load_share": {
+            "wheel_L0": 0.15053,
+            "wheel_L1": 0.14828,
+            "wheel_L2": 0.17826,
+            "wheel_R0": 0.16686,
+            "wheel_R1": 0.15938,
+            "wheel_R2": 0.19669
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.917909,
+          "energy_j_per_m": 275.217,
+          "sim_s": 97.1,
+          "wall_s": 15.424,
+          "n_rocks": 28,
+          "drive_speed_mps": 0.1377,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.5981012121717078,
+              0.5981012121717078,
+              0.5981012121717078,
+              0.5981012121717078,
+              0.5981012121717078
+            ],
+            "wheel_drag_nm": 1.009897646010037,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.13767352686700518,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "sojourner",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "stall",
+          "energy_j_per_m": 10.838061842620379,
+          "min_tip_margin_deg": 36.94838947348032
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.0022,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 7.759,
+          "max_pitch_deg": 13.861,
+          "wheel_load_share": {
+            "wheel_L0": 0.14806,
+            "wheel_L1": 0.14,
+            "wheel_L2": 0.18273,
+            "wheel_R0": 0.17526,
+            "wheel_R1": 0.1556,
+            "wheel_R2": 0.19834
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.044613,
+          "energy_j_per_m": 13.381,
+          "sim_s": 129.25,
+          "wall_s": 20.389,
+          "n_rocks": 28,
+          "drive_speed_mps": 0.0973,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.644514523348309,
+              0.644514523348309,
+              0.644514523348309,
+              0.644514523348309,
+              0.644514523348309
+            ],
+            "wheel_drag_nm": 0.025326587954254017,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.0973498844375277,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "lunokhod1",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 1285.964189033517,
+          "min_tip_margin_deg": 26.937657432948022
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.0026,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 10.081,
+          "max_pitch_deg": 16.844,
+          "wheel_load_share": {
+            "wheel_L0": 0.10709,
+            "wheel_L1": 0.11855,
+            "wheel_L2": 0.12262,
+            "wheel_L3": 0.12383,
+            "wheel_R0": 0.10024,
+            "wheel_R1": 0.11473,
+            "wheel_R2": 0.14335,
+            "wheel_R3": 0.16959
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 3.614503,
+          "energy_j_per_m": 1084.119,
+          "sim_s": 68.05,
+          "wall_s": 7.591,
+          "n_rocks": 27,
+          "drive_speed_mps": 0.1928,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.6663030229196651,
+              0.6663030229196651,
+              0.6663030229196651,
+              0.6663030229196651,
+              0.6663030229196651
+            ],
+            "wheel_drag_nm": 5.876630593026149,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19281856757065693,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8430398056533623
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "yutu2",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 439.0530620302405,
+          "min_tip_margin_deg": 28.200207782150073
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.0043,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 10.16,
+          "max_pitch_deg": 18.742,
+          "wheel_load_share": {
+            "wheel_L0": 0.13625,
+            "wheel_L1": 0.14664,
+            "wheel_L2": 0.18807,
+            "wheel_R0": 0.15868,
+            "wheel_R1": 0.15909,
+            "wheel_R2": 0.21126
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.681457,
+          "energy_j_per_m": 204.364,
+          "sim_s": 90.05,
+          "wall_s": 11.346,
+          "n_rocks": 27,
+          "drive_speed_mps": 0.1479,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6342495866183466,
+              0.6342495866183466,
+              0.6342495866183466,
+              0.6342495866183466,
+              0.6342495866183466
+            ],
+            "wheel_drag_nm": 0.8421901786477689,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.14788509052639484,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.46546537918445063
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "rock",
+        "rover": "pragyan",
+        "start_m": 2160.0,
+        "section": {
+          "start_m": 2160.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 11.448895826759937,
+          "max_side_deg": 6.7119509675115285,
+          "n_rocks": 28,
+          "max_rock_m": 0.6597964700879718,
+          "mean_slip": 0.09154936348027702
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "rock",
+          "energy_j_per_m": 82.40010071331086,
+          "min_tip_margin_deg": 41.454748390902935
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 2160.0,
+          "section_m": 12.0,
+          "distance_m": 12.003,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 6.734,
+          "max_pitch_deg": 14.468,
+          "wheel_load_share": {
+            "wheel_L0": 0.14412,
+            "wheel_L1": 0.14693,
+            "wheel_L2": 0.17907,
+            "wheel_R0": 0.1715,
+            "wheel_R1": 0.16531,
+            "wheel_R2": 0.19307
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.113994,
+          "energy_j_per_m": 34.19,
+          "sim_s": 110.4,
+          "wall_s": 19.644,
+          "n_rocks": 28,
+          "drive_speed_mps": 0.1146,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.6248881467719762,
+              0.6248881467719762,
+              0.6248881467719762,
+              0.6248881467719762,
+              0.6248881467719762
+            ],
+            "wheel_drag_nm": 0.08769511755537039,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.11455129855222071,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": false,
+        "agree_class": false,
+        "energy_ratio": null
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "perseverance",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "d659566bc6bb7671",
+          "outcome": "pass",
+          "energy_j_per_m": 1199.6332981830526,
+          "min_tip_margin_deg": 28.93360276321744
+        },
+        "mujoco": {
+          "design_hash": "d659566bc6bb7671",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.0028,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 18.483,
+          "max_pitch_deg": 3.605,
+          "wheel_load_share": {
+            "wheel_L0": 0.12951,
+            "wheel_L1": 0.12239,
+            "wheel_L2": 0.14673,
+            "wheel_R0": 0.22438,
+            "wheel_R1": 0.18432,
+            "wheel_R2": 0.19267
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 3.425374,
+          "energy_j_per_m": 1027.372,
+          "sim_s": 63.85,
+          "wall_s": 8.895,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1956,
+          "mu": {
+            "wheel_grip": 0.6,
+            "segment_mu": [
+              0.6442530754680765,
+              0.6442530754680765,
+              0.6442530754680765,
+              0.6442530754680765,
+              0.6442530754680765
+            ],
+            "wheel_drag_nm": 10.989170454873415,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19563358607355744,
+            "stall_torque_nm": 250.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8564050377361507
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "curiosity",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "7e8f348029ab5fb2",
+          "outcome": "pass",
+          "energy_j_per_m": 1019.9770472801014,
+          "min_tip_margin_deg": 29.264145633128752
+        },
+        "mujoco": {
+          "design_hash": "7e8f348029ab5fb2",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.0004,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 18.472,
+          "max_pitch_deg": 3.639,
+          "wheel_load_share": {
+            "wheel_L0": 0.12691,
+            "wheel_L1": 0.12509,
+            "wheel_L2": 0.1482,
+            "wheel_R0": 0.21862,
+            "wheel_R1": 0.18615,
+            "wheel_R2": 0.19503
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.930696,
+          "energy_j_per_m": 879.18,
+          "sim_s": 65.25,
+          "wall_s": 10.111,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1909,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6256558575169628,
+              0.6256558575169628,
+              0.6256558575169628,
+              0.6256558575169628,
+              0.6256558575169628
+            ],
+            "wheel_drag_nm": 8.708641913644366,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19091883092036782,
+            "stall_torque_nm": 230.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.8619605728819539
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "mer",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "c4d81aaf551e7f52",
+          "outcome": "pass",
+          "energy_j_per_m": 300.8165530001236,
+          "min_tip_margin_deg": 27.152528368289992
+        },
+        "mujoco": {
+          "design_hash": "c4d81aaf551e7f52",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.001,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 18.52,
+          "max_pitch_deg": 5.399,
+          "wheel_load_share": {
+            "wheel_L0": 0.12595,
+            "wheel_L1": 0.12494,
+            "wheel_L2": 0.14069,
+            "wheel_R0": 0.22202,
+            "wheel_R1": 0.186,
+            "wheel_R2": 0.20041
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.625451,
+          "energy_j_per_m": 187.62,
+          "sim_s": 91.2,
+          "wall_s": 13.947,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1377,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.5981012121717078,
+              0.5981012121717078,
+              0.5981012121717078,
+              0.5981012121717078,
+              0.5981012121717078
+            ],
+            "wheel_drag_nm": 1.009897646010037,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.13767352686700518,
+            "stall_torque_nm": 20.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.6237023798352045
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "sojourner",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "580d1e95da518785",
+          "outcome": "pass",
+          "energy_j_per_m": 30.79442920444282,
+          "min_tip_margin_deg": 24.236855173083498
+        },
+        "mujoco": {
+          "design_hash": "580d1e95da518785",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.0039,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 19.683,
+          "max_pitch_deg": 6.427,
+          "wheel_load_share": {
+            "wheel_L0": 0.12128,
+            "wheel_L1": 0.11851,
+            "wheel_L2": 0.14368,
+            "wheel_R0": 0.22359,
+            "wheel_R1": 0.18459,
+            "wheel_R2": 0.20836
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.032578,
+          "energy_j_per_m": 9.77,
+          "sim_s": 126.55,
+          "wall_s": 17.886,
+          "n_rocks": 4,
+          "drive_speed_mps": 0.0973,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.644514523348309,
+              0.644514523348309,
+              0.644514523348309,
+              0.644514523348309,
+              0.644514523348309
+            ],
+            "wheel_drag_nm": 0.025326587954254017,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.0973498844375277,
+            "stall_torque_nm": 1.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.3172651759556059
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "lunokhod1",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "d5b4135edf87007a",
+          "outcome": "pass",
+          "energy_j_per_m": 877.8617044254692,
+          "min_tip_margin_deg": 23.715243137972585
+        },
+        "mujoco": {
+          "design_hash": "d5b4135edf87007a",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.009,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 18.958,
+          "max_pitch_deg": 2.915,
+          "wheel_load_share": {
+            "wheel_L0": 0.0795,
+            "wheel_L1": 0.09101,
+            "wheel_L2": 0.1046,
+            "wheel_L3": 0.12258,
+            "wheel_R0": 0.17222,
+            "wheel_R1": 0.14777,
+            "wheel_R2": 0.13645,
+            "wheel_R3": 0.14587
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 2.390339,
+          "energy_j_per_m": 716.562,
+          "sim_s": 64.65,
+          "wall_s": 8.183,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1928,
+          "mu": {
+            "wheel_grip": 0.62,
+            "segment_mu": [
+              0.6663030229196651,
+              0.6663030229196651,
+              0.6663030229196651,
+              0.6663030229196651,
+              0.6663030229196651
+            ],
+            "wheel_drag_nm": 5.876630593026149,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.19281856757065693,
+            "stall_torque_nm": 120.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.816258411077364
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "yutu2",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "3752259d8cede936",
+          "outcome": "pass",
+          "energy_j_per_m": 192.31725415563105,
+          "min_tip_margin_deg": 22.610959992555912
+        },
+        "mujoco": {
+          "design_hash": "3752259d8cede936",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.0026,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 18.795,
+          "max_pitch_deg": 6.357,
+          "wheel_load_share": {
+            "wheel_L0": 0.11415,
+            "wheel_L1": 0.12032,
+            "wheel_L2": 0.14025,
+            "wheel_R0": 0.22416,
+            "wheel_R1": 0.19051,
+            "wheel_R2": 0.21061
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.461693,
+          "energy_j_per_m": 138.477,
+          "sim_s": 85.3,
+          "wall_s": 11.541,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1479,
+          "mu": {
+            "wheel_grip": 0.58,
+            "segment_mu": [
+              0.6342495866183466,
+              0.6342495866183466,
+              0.6342495866183466,
+              0.6342495866183466,
+              0.6342495866183466
+            ],
+            "wheel_drag_nm": 0.8421901786477689,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.14788509052639484,
+            "stall_torque_nm": 15.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.7200445982238219
+      },
+      {
+        "mission": "lunar_south_pole_v1",
+        "window": "side",
+        "rover": "pragyan",
+        "start_m": 745.0,
+        "section": {
+          "start_m": 745.0,
+          "length_m": 12.0,
+          "max_uphill_deg": 2.9158086563879175,
+          "max_side_deg": 19.517161726240246,
+          "n_rocks": 6,
+          "max_rock_m": 0.10413274257154366,
+          "mean_slip": 0.07499398625190137
+        },
+        "fast": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "outcome": "pass",
+          "energy_j_per_m": 48.76387416599902,
+          "min_tip_margin_deg": 32.03944608775264
+        },
+        "mujoco": {
+          "design_hash": "0fa2c302ad7f4a33",
+          "mission_id": "lunar_south_pole_v1",
+          "start_m": 745.0,
+          "section_m": 12.0,
+          "distance_m": 12.0032,
+          "completed": true,
+          "stuck": false,
+          "tipped": false,
+          "high_centred": false,
+          "max_roll_deg": 19.008,
+          "max_pitch_deg": 2.925,
+          "wheel_load_share": {
+            "wheel_L0": 0.12899,
+            "wheel_L1": 0.1317,
+            "wheel_L2": 0.14576,
+            "wheel_R0": 0.21186,
+            "wheel_R1": 0.18497,
+            "wheel_R2": 0.19672
+          },
+          "min_wheel_share": 0.0,
+          "energy_wh": 0.078175,
+          "energy_j_per_m": 23.446,
+          "sim_s": 107.25,
+          "wall_s": 17.811,
+          "n_rocks": 6,
+          "drive_speed_mps": 0.1146,
+          "mu": {
+            "wheel_grip": 0.55,
+            "segment_mu": [
+              0.6248881467719762,
+              0.6248881467719762,
+              0.6248881467719762,
+              0.6248881467719762,
+              0.6248881467719762
+            ],
+            "wheel_drag_nm": 0.08769511755537039,
+            "contact_model": "terramechanics",
+            "drive_speed_mps": 0.11455129855222071,
+            "stall_torque_nm": 3.0
+          },
+          "outcome": "pass"
+        },
+        "agree_pass": true,
+        "agree_class": true,
+        "energy_ratio": 0.48080675297017117
+      }
+    ],
+    "notes": [
+      "MuJoCo: CAD-derived articulated rover on a rigid heightfield of the route section; friction = grip x (1 - soil slip) per segment; no sinkage, so terramechanics-only failures (soft-soil stall) can only show up in the fast sim.",
+      "Fast sim: first fatal hazard in the section's segments (simulator.segment_hazards); energy excludes idle draw.",
+      "Oversize isolated rocks are removed before the MuJoCo drive (planner detour), as in the fast simulator."
+    ]
+  }
 }

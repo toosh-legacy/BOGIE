@@ -14,14 +14,14 @@ or from the corpus card `runs/corpus/c2/card.json`.
 | Surrogates | PyTorch MLP ensemble and a graph network over the parts-assembly graph; split, normalized and Mondrian conformal intervals; temperature scaling |
 | Generative | Conditional VAE over designs, guided by the surrogate; latent-space search and few-shot adaptation to new missions |
 | Search and loop | GA with repair, BoTorch knob tuning, active-learning closed loop, experience log, warm start, verified repair, optional LLM critic |
-| Fidelity tiers | MuJoCo checks of the closed-form limits; OpenCascade CAD rovers built into articulated MuJoCo models that drive real route sections; a multi-fidelity loop |
+| Fidelity tiers | MuJoCo checks of the closed-form limits; OpenCascade CAD rovers built into articulated MuJoCo models that drive real route sections; a multi-fidelity loop; a generate → CAD → MuJoCo pipeline with CAD feasibility checks and STEP/GLB export for generated designs |
 | Data | Corpus c2: 659,988 simulations, 14 missions × 3 terrain seeds, 7 sampling strategies (`runs/corpus/c2`, gitignored, rebuildable); real-terrain importers |
 | Viewer | Vite + React + three.js: 14 missions, route strips, a 3D drive-along with rocks, CAD models, a MuJoCo drive and a results page |
 | Code | `src/rover_sim/` split into 8 subpackages (`docs/architecture.md`); ruff lint and format clean; docstrings on every public module, class and function |
 
 ## Tests
 
-449 tests pass and 1 is skipped, across 42 test files (`pytest`, about 2 minutes on CPU).
+465 tests pass and 1 is skipped, across 44 test files (`pytest`, about 2 minutes on CPU).
 
 ## Headline results
 
@@ -37,6 +37,7 @@ Catalog v2 / corpus c2 results:
 - **Calibration** (`calibration_c2.json`): the ensemble's ±2σ band covers 55.8% of true scores (target 95%). Split conformal covers 94.9%, and normalized conformal 95.4% with intervals 16% narrower (width 0.565 vs 0.671). On missions held out of training, coverage falls to 62–80%.
 - **Generative** (`generative_eval_c2.json`): cVAE + surrogate ranking gives robust success (finishing on all 3 terrain seeds) of 0.88 / 1.00 / 0.97 / 0.63 on Jezero delta, global storm, Europa and lunar south pole, against 0.13 / 0.30 / 0.14 / 0.02 for random designs. On held-out Titan the GA still wins (0.59 vs 0.43).
 - **Multi-fidelity** (`multifidelity.json`): over 6 runs, 3 of 18 fast-simulator winners failed in MuJoCo. Multi-fidelity picks passed 100% of held-out MuJoCo drives, against 94.4% for the baseline, at about 26 s of MuJoCo per run.
+- **Generate → CAD → MuJoCo** (`generative_cad.json`): over 3 missions × 40 designs, 99.2% of guided cVAE proposals pass the CAD checks (84.2% of random valid designs). Of the guided designs that pass the fast simulator and CAD, 34 of 45 driven also pass MuJoCo on the hardest window; end-to-end survival is 61% against 4% for random designs.
 - **CAD rovers in MuJoCo** (`physics_validation.json`): over 63 route-section drives, the fast simulator and MuJoCo agree on pass/fail 78% of the time. MuJoCo's tractive energy is a median 0.68× the fast simulator's, because it has no sinkage.
 
 ## Waiting on a decision

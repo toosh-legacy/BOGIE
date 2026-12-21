@@ -20,6 +20,7 @@ the repository root with the project venv (`pip install -e .` first). Tracked re
 | `ml/gnn_vs_mlp.py` | Graph network vs MLP on designs built from unseen parts | `summaries/gnn_vs_mlp.{json,png}` | `ml` |
 | `ml/calibration_eval.py` | Conformal intervals and temperature scaling: coverage, width, ECE (`--corpus c2`) | `summaries/calibration[_c2].{json,png}` | `ml` |
 | `ml/generative_eval.py` | CVAE generator vs random, GA and surrogate baselines at equal simulator budget; `--upgrades` adds latent search and few-shot adaptation | `summaries/generative_eval[_c2].{json,png}`, `runs/models/generative/` | `ml` |
+| `ml/generative_cad_eval.py` | Generated designs through every tier: fast sim, OpenCascade CAD feasibility, MuJoCo drive on the hardest window; random vs guided cVAE vs guided cVAE with the CAD filter; leave-one-mission-out CAD classifier | `summaries/generative_cad.{json,png}`, STEP/GLB in `runs/<ts>-generative_cad-*/` | `ml`, `physics`, `cad` |
 | **data/** | *Training data and real-world inputs* | | |
 | `data/build_corpus.py` | `build`: the sharded, resumable training corpus; `value`: what the corpus is worth to the MLP and GNN | `runs/corpus/<version>/`, `summaries/corpus_value[_<version>].{json,png}` | `ml` |
 | `data/fetch_external.py` | Lists, checks or downloads the datasets in `catalog/external/manifest.yaml` (needs `--yes`); builds `catalog/routes/` | `runs/external/`, `catalog/routes/*.json` | |
@@ -32,7 +33,8 @@ the repository root with the project venv (`pip install -e .` first). Tracked re
 | `bench/bench_accel.py` | JAX vs NumPy physics, surrogate on the available device, JAX gradients vs finite differences | `summaries/bench_accel.json` | `ml`, `jax` |
 | `bench/bench_gpu.py` | Surrogate training on CPU vs the local GPU (CUDA, ROCm, MPS, DirectML) | `summaries/bench_gpu.json` | `ml` + GPU backend |
 | **web/** | | | |
-| `web/export_web.py` | Exports catalog, missions, terrains, galleries, runs and repairs for the viewer | `web/public/data/` | `ml` |
+| `web/export_studio.py` | Design Studio replays: per mission x scenario, the iteration sequence (`search.iterate`) and a recorded MuJoCo drive of every step over the route's hardest 40 m window; plus the past-missions summary | `web/public/data/studio/` | `ml`, `physics`, `cad` (drives skipped with `--no-drives`) |
+| `web/export_web.py` | Exports catalog, missions, terrains, galleries, runs and repairs for the viewer; with `cad`/`physics` extras, generated designs also get CAD checks, compact GLBs and up to 3 MuJoCo drives per mission | `web/public/data/` (GLBs in `cad/`) | `ml` (`cad`, `physics` optional) |
 
 `summaries/` means `runs/summaries/`. Each script's docstring gives its usage and, for long runs, a
 rough duration. No script was removed in the reorganisation, because each one produces a tracked

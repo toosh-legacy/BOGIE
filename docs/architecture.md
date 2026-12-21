@@ -1,7 +1,8 @@
 # Architecture
 
 BOGIE is one Python package, `rover_sim` (in `src/`), plus YAML data in `catalog/`, run output
-in `runs/`, and a static web viewer in `web/` that reads exported JSON. There is no server.
+in `runs/`, and a web viewer in `web/` that reads exported JSON. The viewer is static; the one
+optional server, `rover-sim serve` (`server.py`, loopback only), streams live Design Studio runs.
 
 ## The loop and its data flow
 
@@ -30,6 +31,11 @@ in `runs/`, and a static web viewer in `web/` that reads exported JSON. There is
                                                                          ▼
                               search.genetic ◄── search.experiments (Run A vs Run B) ── search.bo (knobs)
                                     │                    ml.generative (CVAE proposals)
+                                    │                         │
+                                    │                         ▼
+                                    │         fidelity.design_pipeline: fast sim ──► geometry.cad (B-rep +
+                                    │         feasibility) ──► fidelity.mujoco_rover drive ──► STEP/GLB
+                                    │         (CadFeasibilityFilter feeds back into generate: reject + resample)
                                     ▼
                          winners re-simulated ──► failed? search.fixing (diagnose, repair, re-simulate)
                                                           └── search.llm (optional critic, checked)
@@ -55,12 +61,16 @@ Three rules hold everywhere:
 |---|---|---|---|
 | `catalog` | Typed part schemas and catalog loading; designs and their encoding; compatibility rules; missions and planetary bodies; synthetic part variants; the fixed experiment catalog | `load_catalog`, `Design`, `DesignEncoder`, `check_compatibility`, `load_mission`, `experiment_catalog` | core |
 | `sim` | Seeded terrain (procedural or real DTM routes); Bekker–Wong terramechanics; per-sol weather and ageing; vectorized drive, energy, thermal and stability physics; the mission runner; a JAX port of the physics | `generate_terrain`, `simulate_batch`, `simulate`, `drive_segments`, `jax_physics.drive_segments` | core (`jax` extra for `jax_physics`) |
-| `geometry` | Part layout and CoM; SVG side/top schematics; OpenCascade B-rep solids, fit checks and STEP/STL/GLB export | `layout`, `render_side`, `render_top`, `build_rover_solid`, `run_checks` | core (`cad` extra for `cad`) |
-| `fidelity` | MuJoCo cross-checks of the closed-form limits; CAD-built articulated rovers driving route sections; re-checking winners; the multi-fidelity design loop | `mujoco_check.max_step_height`, `mujoco_rover.drive_route`, `verify.mujoco_verify`, `multifidelity.run_loop` | `physics` and `cad` extras |
+| `geometry` | Part layout and CoM; SVG side/top schematics; OpenCascade B-rep solids, fit checks, the go/no-go `feasibility` check (interference, ground contact, suspension swing, mass properties) and STEP/STL/GLB export | `layout`, `render_side`, `render_top`, `build_rover_solid`, `run_checks`, `feasibility` | core (`cad` extra for `cad`) |
+| `fidelity` | MuJoCo cross-checks of the closed-form limits; CAD-built articulated rovers driving route sections; re-checking winners; the multi-fidelity design loop; the generate → CAD → MuJoCo pipeline and CAD-feasibility filters for generated designs | `mujoco_check.max_step_height`, `mujoco_rover.drive_route`, `verify.mujoco_verify`, `multifidelity.run_loop`, `design_pipeline.run_pipeline`, `design_pipeline.CadFeasibilityFilter` | `physics` and `cad` extras |
 | `ml` | Datasets; MLP ensemble and graph-network surrogates; conformal intervals and temperature scaling; the conditional VAE generator; accelerator selection | `generate_dataset`, `Ensemble`, `GraphEnsemble`, `Calibrator`, `DesignGenerator`, `torch_device` | `ml` extra |
 | `search` | Genetic search with repair; BoTorch knob tuning; the Run A / Run B experiment; warm start and active learning; diagnose-and-repair; LLM proposer/critic | `GeneticSearch`, `optimize_knobs`, `run_a`, `run_b`, `repair_loop`, `critic_suggestions` | core (`ml`, `bo` extras for some) |
 | `data` | Training-corpus builder (sampling strategies, sharded, resumable); experience log; real-world data importers (PDS DTMs, traverses); versioned run folders | `build_corpus`, `corpus_catalog`, `ExperienceLog`, `dtm_to_terrain`, `new_run` | core |
 | `viz` | Matplotlib figures; schematic galleries; web-app JSON export | `export_gallery`, `export_all` | core (`png` extra for PNG sheets) |
+| `search.iterate` | Design Studio loop: diagnose, collect single changes from the repair / surrogate / generative proposers, verify by simulation, keep the best | `iter_steps`, `iterate_design`, `load_models`, `start_design` | core (`ml` for the learned proposers) |
+| `fidelity.trajectory` | Records a MuJoCo route drive frame by frame (chassis pose, linkage and wheel angles) plus the terrain patch, for animated replay | `record_drive` | `physics`, `cad` |
+| `viz.studio` | Design Studio JSON: route profile, steps with geometry and schematics, recorded drives | `stream_scenario` | core |
+| `server` | `rover-sim serve`: stdlib HTTP + Server-Sent Events for the Studio's live mode, 127.0.0.1 only | `make_server`, `serve` | core |
 | `cli` | The `rover-sim` command | `main` | core |
 | `paths` | Repository locations (`CATALOG_DIR`, `RUNS_DIR`, ...) | | core |
 | `_legacy` | Import aliases for the old flat module paths (`rover_sim.parts` → `rover_sim.catalog.parts`) so old pickles and scripts keep working | `install` | core |
@@ -70,7 +80,26 @@ imports both (the physics reads `geometry.layout`). The one upward call, `Missio
 reaching into `sim.environment`, imports inside the method. Above the base the graph is shared
 rather than layered: `ml.generative` reuses `search.genetic.repair`, `search` writes figures and
 galleries through `viz`, `data.datagen` uses `ml` for uncertainty sampling, and `fidelity` imports
-`ml` and `search` inside `multifidelity.run_loop`.
+`ml` and `search` inside `multifidelity.run_loop` and `design_pipeline.run_pipeline`. `ml.generative`
+does not import `fidelity`: CAD feedback enters `generate()` as an `accept` callable.
+
+## Generate → CAD → physics
+
+`fidelity.design_pipeline.run_pipeline` carries any list of designs (usually `ml.generative.generate`
+output) through every tier and returns a `PipelineReport` with one `DesignReport` per design:
+
+1. fast simulator on several terrain seeds (`ml.generative.verify`);
+2. `geometry.cad.build_rover_solid` and `geometry.cad.feasibility` (wheel and moving-part
+   interference, ground contact at rest, rocker/bogie swing, CAD vs layout mass properties);
+3. `fidelity.mujoco_rover.drive_route` on the route's hardest window, only for designs that passed
+   1 and 2 (optionally capped);
+4. STEP and GLB files for survivors.
+
+`CadFeasibilityFilter` wraps step 2 as `generate(..., accept=...)`, which rejects infeasible
+proposals and samples more; `LearnedCadFilter` is a logistic screen on layout features fitted to
+CAD verdicts. Entry points: `rover-sim generate --cad [--cad-filter] [--mujoco] --out DIR`,
+`scripts/ml/generative_cad_eval.py`, and `viz.webexport.generated_fidelity` (CAD verdict, GLB and a
+few MuJoCo drives for the generated designs in the web gallery).
 
 ## Where things live outside the package
 
@@ -83,7 +112,7 @@ galleries through `viz`, `data.datagen` uses `ml` for uncertainty sampling, and 
 | `catalog/external/manifest.yaml` | Real-world datasets: URLs, sizes, checksums, licences |
 | `runs/` | Run folders, corpus shards, trained models (gitignored); `runs/summaries/` holds the tracked result files |
 | `scripts/` | Experiments, evaluations, benchmarks and exports; see [`scripts/README.md`](../scripts/README.md) |
-| `web/` | Vite + React + three.js viewer of `web/public/data/` |
+| `web/` | Vite + React + three.js viewer of `web/public/data/`. Landing view: the Design Studio for the current mission (`components/Studio*.tsx`); then Past missions; Gallery, Results, Repairs, Runs and Catalog under "More". See [`learning/design_studio.md`](learning/design_studio.md) |
 
 ## Extension points
 

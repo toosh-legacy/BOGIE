@@ -60,14 +60,32 @@ rover-sim simulate --mission mars_global_storm_v1       # every flown rover thro
 rover-sim search --mission mars_jezero_delta_v1 --seed 0
 rover-sim repair --crippled                             # diagnose + repair demo, writes an HTML gallery
 rover-sim generate --mission europa_ice_v1 --guided     # CVAE proposals, simulator-verified (needs a trained model)
+rover-sim generate --mission mars_jezero_real_v1 --guided --cad --mujoco --out runs/gen   # + CAD checks, MuJoCo drive, STEP/GLB
 rover-sim simulate --log runs/experience.sqlite && rover-sim report
 ```
 
 Web viewer:
 
 ```bash
-python scripts/web/export_web.py && cd web && npm install && npm run dev
+python scripts/web/export_web.py && python scripts/web/export_studio.py
+cd web && npm install && npm run dev
 ```
+
+### Design Studio
+
+The viewer opens on the **Design Studio** for the current mission: a starting design drives the
+route, fails, and the loop changes one part at a time (proposed by the rule-based repair, the
+surrogate or the CVAE, always verified by the simulator) until it finishes, then improves it. Each
+step shows the change, why it was chosen, the surrogate's prediction with its 90% interval, the
+simulated result, and an animated MuJoCo replay of the CAD-built rover on the route's hardest
+40 m window, with the rockers and bogies articulating. Auto-play steps through the whole sequence.
+Replays are precomputed for four missions. To run any mission live:
+
+```bash
+rover-sim serve        # 127.0.0.1:8765 only; the Studio's "Live" button appears when it is running
+```
+
+See [`docs/learning/design_studio.md`](docs/learning/design_studio.md).
 
 ## Missions
 
@@ -235,6 +253,22 @@ Both arms share the same fast-simulator screen; the multi-fidelity arm also driv
 
 3 of the baseline's 18 picks failed in MuJoCo; the multi-fidelity loop swapped them for designs with almost the same fast-sim score. See `docs/learning/cad_physics.md`.
 
+### 12. Generated designs, built in CAD and driven in MuJoCo
+
+Each generated design now goes through every tier: the fast simulator on 3 seeds, an OpenCascade B-rep with go/no-go checks (wheel and moving-part collisions, ground contact, suspension swing, mass properties), a MuJoCo drive over the route's hardest 12 m window, then STEP/GLB export (`generative_cad.json`; Jezero real route, steep traverse, lunar south pole; 40 designs per arm and mission; at most 15 drives per arm and mission):
+
+| | Random valid designs | cVAE + surrogate ranking | + CAD filter |
+|---|---|---|---|
+| Fast sim: robust success | 7.5% | 85.0% | 85.0% |
+| CAD feasible | 84.2% | 99.2% | 100% |
+| Fast-sim successes failing CAD | 2 / 9 | 1 / 102 | 0 / 102 |
+| MuJoCo pass, hardest window | 5 / 7 | 34 / 45 | 34 / 45 |
+| End-to-end survival | 4.2% | 61.0% | 61.4% |
+
+![Generate, CAD, MuJoCo](runs/summaries/generative_cad.png)
+
+The cVAE almost always proposes buildable layouts, so the CAD filter costs about one check per design and changes little. MuJoCo is the tier that removes designs: 11 of 45 guided designs that passed the fast simulator and CAD high-centred or tipped. The web gallery's generated designs now carry their CAD verdict, a 3D CAD model and, for three per mission, a MuJoCo drive. See `docs/learning/cad_physics.md`.
+
 ## Physics models and where they stop
 
 | Model | Implementation | Not modelled |
@@ -290,6 +324,7 @@ python scripts/ml/generative_eval.py --corpus c2          # result 6
 python scripts/physics/validate_physics.py --static --drives   # result 9 (needs [physics,cad])
 python scripts/ml/calibration_eval.py --corpus c2         # result 10
 python scripts/physics/multifidelity_run.py               # result 11 (needs [physics,cad])
+python scripts/ml/generative_cad_eval.py                  # result 12 (needs [ml,physics,cad], ~12 min)
 ```
 
 ## Roadmap

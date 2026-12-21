@@ -55,6 +55,30 @@ export interface GalleryEntry {
   side_svg: string
   top_svg: string
   geometry: Geometry
+  /** OpenCascade feasibility checks (generated designs, when build123d was available at export). */
+  cad?: CadCheck
+  /** MuJoCo drive of the CAD-built rover over the route's hardest window (a few generated designs per mission). */
+  mujoco?: MujocoDrive
+}
+
+export interface CadCheck {
+  passed: boolean
+  failures: Record<string, string>
+  warnings: Record<string, string>
+  body_ground_m: number
+  min_wheel_gap_m: number | null
+  com_delta_m: number
+  free_swing_deg: number | null
+}
+
+export interface MujocoDrive {
+  outcome: 'pass' | 'stall' | 'tip' | 'high_centre'
+  passed: boolean
+  distance_m: number
+  section_m: number
+  start_m: number
+  max_roll_deg: number
+  max_pitch_deg: number
 }
 
 /** rover_sim.geometry.RoverGeometry (x forward, y left, z up, metres). */
@@ -312,4 +336,106 @@ export interface Results {
   generative: { source: string; budget: number; reps: number; holdout: string; model: string; summary: Record<string, Record<string, Record<string, MS>>>; upgrades: { holdout: string[]; reps: number | null; summary: Record<string, Record<string, Record<string, MS>>> } } | null
   multifidelity: { source: string; missions: string[]; seeds: number[]; gif: string | null; summary: Record<string, number | Record<string, number>>; runs: { mission: string; seed: number; baseline_fail_in_mujoco: number; verify_drives: number; verify_s: number; screen_s: number; baseline_pass: number; mf_pass: number }[] } | null
   bench: { source: string[]; physics?: { n_designs: number; n_segments: number; backend: string; missions: Record<string, { numpy_s: number; jax_s: number; speedup: number; max_rel_err_power: number; drive_model: string }> }; surrogate_cpu?: Record<string, number>; gpu?: { device: string; rows: number; predict_rows: number; results: { model: string; device: string; fit_s: number; predict_s: number }[] } } | null
+}
+
+/* ---- Design Studio (scripts/web/export_studio.py, rover-sim serve) ---- */
+
+export type Proposer = 'repair' | 'surrogate' | 'generative'
+
+export type StudioChange =
+  | { kind: 'part'; slot: string; old: string; new: string; old_name: string; new_name: string }
+  | { kind: 'knob'; name: string; old: number; new: number }
+
+export interface StudioPrediction { mean: number; lo: number; hi: number; p_success: number; calibrated: boolean }
+
+export interface StudioConsidered {
+  change: StudioChange
+  label: string
+  proposers: Proposer[]
+  pred: StudioPrediction | null
+  sim: { mode: Mode; score: number; distance_m: number } | null
+}
+
+export interface DriveSummary { outcome: 'pass' | 'stall' | 'tip' | 'high_centre'; distance_m: number; max_roll_deg: number; max_pitch_deg: number; energy_wh: number; sim_s: number }
+
+export interface StudioStep {
+  index: number
+  phase: 'start' | 'repair' | 'improve'
+  hash: string
+  design: DesignJSON
+  part_names?: Record<string, string>
+  change: StudioChange | null
+  proposer: Proposer | null
+  diagnosis: { mode: Mode; subsystems: string[]; evidence: string[] } | null
+  prediction: StudioPrediction | null
+  result: ResultSummary & { distance_m: number }
+  trace: [number, number, number][] // x_m, t_h, soc
+  considered: StudioConsidered[]
+  rationale: string
+  mass_kg: number
+  drive_file?: string
+  drive_summary?: DriveSummary
+  drive?: StudioDrive // live mode embeds it
+  geometry: Geometry
+  side_svg?: string
+  /** a CAD GLB exists at data/cad/<hash>.glb */
+  cad_glb?: boolean
+}
+
+export interface StudioRigBody { name: string; parent: string | null; pos: [number, number, number]; joint: 'free' | 'hinge' | 'slide' | 'none' | 'other' }
+
+export interface StudioDrive {
+  rig: StudioRigBody[]
+  joints: string[]
+  t: number[]
+  pose: number[][] // x y z qw qx qy qz
+  q: number[][]
+  terrain: { x0: number; dx: number; nx: number; y0: number; dy: number; ny: number; corridor_half_m?: number; z_mm: number[]; rocks: [number, number, number][] }
+  result: DriveSummary & { completed: boolean; stuck: boolean; tipped: boolean; high_centred: boolean; drive_speed_mps: number; start_m: number; section_m: number }
+  wheel_radius_m: number
+  wheel_width_m: number
+  section: Record<string, number>
+}
+
+export interface StudioRoute {
+  segment_m: number
+  length_m: number
+  x_m: number[]
+  elevation_m: number[]
+  window: { start_m: number; length_m: number }
+  real_route: boolean
+  route_id: string | null
+  max_rock_m: number
+  max_slope_deg: number
+}
+
+export interface StudioScenario {
+  mission: { id: string; name: string; body: string; gravity: number }
+  scenario: string
+  scenario_label: string
+  route: StudioRoute
+  proposers: Proposer[]
+  model_notes: string[]
+  steps: StudioStep[]
+}
+
+export interface StudioIndex {
+  seed: number
+  window_m: number
+  catalog: string
+  proposers: Proposer[]
+  missions: { id: string; name: string; body: string; scenarios: { id: string; label: string; file: string; n_steps: number; start_mode: Mode; final_mode: Mode; start_score: number; final_score: number; bytes: number }[] }[]
+  past?: PastMission[]
+}
+
+export interface PastMission {
+  id: string
+  name: string
+  body: string
+  distance_m: number
+  real_route: boolean
+  designs: number
+  success_rate: number
+  key_hazard: Mode | null
+  best: { label: string; score: number; mode: Mode; mass_kg: number } | null
 }

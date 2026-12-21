@@ -173,6 +173,11 @@ def cmd_generate(args) -> int:
             sys.exit(f"--guided needs a surrogate under {path}/surrogate*/")
         guide = G.SurrogateGuidance(Ensemble.load(sur[0].parent), cat, k=args.k)
     seeds = tuple(range(args.verify_seeds))
+    filt = None
+    if args.cad_filter:
+        from rover_sim.fidelity.design_pipeline import CadFeasibilityFilter
+
+        filt = CadFeasibilityFilter()
     r = G.generate(
         gen,
         m,
@@ -183,7 +188,10 @@ def cmd_generate(args) -> int:
         seed=args.seed,
         verify_seeds=seeds,
         novel_parts="wheel" if args.novel_wheels else None,
+        accept=filt,
     )
+    if args.cad or args.mujoco or args.out:
+        return _generate_pipeline(args, gen, m, r, seeds, filt)
     if args.json:
         print(
             json.dumps(
@@ -203,6 +211,62 @@ def cmd_generate(args) -> int:
         print(
             f"  {row['hash']}  score {row['mean_score']:.3f}  {'ROBUST' if row['robust_success'] else '/'.join(row['modes'])}"
         )
+    return 0
+
+
+def _generate_pipeline(args, gen, m, r, seeds, filt) -> int:
+    """``generate --cad/--mujoco/--out``: carry the verified designs through CAD and MuJoCo, write files."""
+    from rover_sim.fidelity.design_pipeline import run_pipeline
+
+    out = Path(args.out) if args.out else None
+    rep = run_pipeline(
+        r.designs,
+        m,
+        r.catalog,
+        sim_seeds=seeds,
+        cad=args.cad or args.mujoco,
+        mujoco=args.mujoco,
+        out_dir=out,
+        max_drives=args.max_drives,
+        sim=(r.scores, r.success, r.modes),
+        log=None if args.json else print,
+    )
+    doc = {
+        "model": gen.version,
+        "mission": m.id,
+        "generation": r.metrics,
+        "cad_filter": filt.stats() if filt else None,
+        **rep.to_json(),
+    }
+    if out is not None:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "report.json").write_text(json.dumps(doc, indent=1, default=str), encoding="utf-8")
+    if args.json:
+        print(json.dumps(doc, indent=1, default=str))
+        return 0
+    s = rep.summary()
+
+    def pct(v):
+        return "n/a" if v is None else f"{v:.0%}"
+
+    print(f"generator {gen.version}  mission {m.id}  {s['n']} designs")
+    print(
+        f"fast-sim robust {pct(s['fast_robust_rate'])}  CAD feasible {pct(s['cad_feasible_rate'])} "
+        f"(CAD failures among fast-sim passes {pct(s['cad_fail_given_fast_pass'])})  "
+        f"MuJoCo pass {pct(s['mujoco_pass_rate'])} of {s['n_driven']}  survive {pct(s['survival_rate'])}"
+    )
+    if s["cad_failure_modes"]:
+        print("CAD failure modes:", ", ".join(f"{k} {v}" for k, v in sorted(s["cad_failure_modes"].items())))
+    if out is not None:
+        print(f"wrote {out / 'report.json'} and STEP/GLB for {s['n_survivors']} survivor(s)")
+    return 0
+
+
+def cmd_serve(args) -> int:
+    """``rover-sim serve``: stream live design iterations to the web Design Studio (see ``rover_sim.server``)."""
+    from rover_sim.server import serve
+
+    serve(args.host, args.port)
     return 0
 
 
@@ -263,8 +327,18 @@ def build_parser() -> argparse.ArgumentParser:
     gn.add_argument("--novel-wheels", action="store_true", help="also invent new wheel parts")
     gn.add_argument("--verify-seeds", type=int, default=3)
     gn.add_argument("--top", type=int, default=5)
+    gn.add_argument("--cad", action="store_true", help="build OpenCascade solids and run CAD feasibility checks")
+    gn.add_argument("--cad-filter", action="store_true", help="reject CAD-infeasible proposals and resample")
+    gn.add_argument("--mujoco", action="store_true", help="drive CAD-feasible fast-sim successes in MuJoCo")
+    gn.add_argument("--max-drives", type=int, default=None, help="cap on MuJoCo drives (~10 s each)")
+    gn.add_argument("--out", help="write report.json plus STEP/GLB of survivors to this folder")
     gn.add_argument("--json", action="store_true")
     gn.set_defaults(fn=cmd_generate)
+
+    sv = sub.add_parser("serve", help="local server for the web Design Studio's live mode (127.0.0.1 only)")
+    sv.add_argument("--host", default="127.0.0.1", help="loopback address to bind (non-loopback is refused)")
+    sv.add_argument("--port", type=int, default=8765)
+    sv.set_defaults(fn=cmd_serve)
     return p
 
 

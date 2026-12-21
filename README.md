@@ -17,7 +17,10 @@ BOGIE builds planetary rovers from a catalog of real flown parts and drives them
   - A PyTorch ensemble predicts the score, the margins and the failure mode, with uncertainty.
   - A genetic algorithm searches part combinations; BoTorch tunes the continuous settings.
 - **Closed loop:** an experience log, warm starts, active learning, and automatic diagnose-and-repair of failed designs.
-- **Engineering drawings:** SVG side and top schematics, plus a web viewer that draws each rover's traverse up to where it stopped.
+- **Graph network surrogate:** message passing over the parts-assembly graph, so it scores designs containing parts it never saw in training.
+- **JAX physics:** the same physics as the NumPy simulator, compiled with jit/vmap and differentiable with autodiff. It is 19–43× faster on CPU and GPU-ready, with a Colab notebook for the NVIDIA path.
+- **OpenCascade CAD:** B-rep solids of every design via build123d, exported as STEP, STL and GLB. Interference, clearance and mass-property checks catch parts that don't physically fit.
+- **Engineering drawings and three.js:** SVG side and top schematics, plus a web viewer with route strips and a 3D view. The 3D view can drive the rover along its route or show the CAD model.
 
 ## The loop
 
@@ -41,7 +44,7 @@ BOGIE builds planetary rovers from a catalog of real flown parts and drives them
 ```bash
 git clone https://github.com/toosh-legacy/BOGIE.git && cd BOGIE
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -e ".[ml,dev]"                              # add [bo] for BoTorch, [physics] for MuJoCo
+pip install -e ".[ml,dev]"                              # extras: [bo] BoTorch, [physics] MuJoCo, [cad] OpenCascade, [jax] JAX
 pytest                                                  # ~1 min on a laptop CPU
 python scripts/demo.py                                  # gallery + repair + A-vs-B, ~30 s
 ```
@@ -77,7 +80,26 @@ On the four tough missions, 11–51% of random valid designs succeed, and the fa
 
 ## Results
 
-### 1. Trusting the surrogate is a mirage when simulations are scarce
+### 1. Trusting the surrogate is a mirage, and sometimes a collapse
+
+**Full-extent run:** 5 missions × 4 budgets × 10 seeds = 200 matched A/B pairs, with every winner re-checked in MuJoCo (`scripts/full_run.py`, `runs/summaries/full_run_report.json`).
+
+| Budget (sims) | B better calibrated | Optimism gap A → B | Winner success A / B | Runs where A's winners collapsed |
+|---|---|---|---|---|
+| 104 | 48 / 50 | 0.098 → 0.018 | 95.3% / 99.5% | 4 |
+| 166 | 45 / 50 | 0.072 → 0.022 | 98.0% / 99.0% | 1 |
+| 286 | 38 / 50 | 0.058 → 0.039 | 100% / 99.0% | 0 |
+| 566 | 37 / 50 | 0.069 → 0.044 | 98.4% / 99.9% | 1 |
+
+Overall, the closed loop was better calibrated in 168 of 200 runs. In 6 runs the naive search's "winners" collapsed in the simulator:
+- In one Jezero run, 0 of 16 winners finished.
+- In one rocky run, 1 of 16 did.
+
+In every one of those 6 runs, the closed loop's winners all finished. MuJoCo passed 98–100% of the winners from both runs, so the failures come from the surrogate, not from the fast physics being too generous.
+
+![Optimism gap vs budget, all missions](docs/img/full_run_gap_vs_budget.png)
+
+**First sweep (3 seeds):**
 
 Both runs get the same simulator budget:
 - **Run A** trains the surrogate once and lets the search exploit it.
@@ -108,7 +130,27 @@ A Perseverance fitted with Sojourner's battery dies of `ENERGY_DEATH`. The repai
 
 ![Before and after repairs](docs/img/repairs.png)
 
-### 4. The fast physics, checked against MuJoCo
+### 4. A graph network generalizes to parts it has never seen
+
+The one-hot MLP cannot represent a new part. The graph network reads each part's attributes and passes messages along mechanical and electrical connections. The table gives mean absolute error on the predicted score.
+
+| | MLP | Graph network |
+|---|---|---|
+| Rocky, designs with unseen parts | 0.184 | **0.073** |
+| Jezero, designs with unseen parts | 0.162 | **0.072** |
+| Random split (both missions) | 0.12–0.13 | **0.07–0.08** |
+
+![GNN vs MLP](docs/img/gnn_vs_mlp.png)
+
+Caveats: single seed, and the held-out parts interpolate between known parts. Neither ensemble's uncertainty is calibrated yet: 2σ coverage is 0.71–0.81. See `docs/learning/gnn.md`.
+
+### 5. JAX: fast and differentiable physics
+
+On CPU, 10,000 designs × 1,000 segments took 0.08 s in JAX against 1.6 s in NumPy on the simple drive model (19×). On the soil model it was 2.8 s against 119 s (43×), with results matching NumPy to 1e-15.
+
+`jax.grad` gives design sensitivities directly. On Jezero, Perseverance's drive energy is about twice as sensitive to wheel diameter (elasticity −0.53) as to drive speed (−0.34). Gradients are checked against finite differences (`scripts/bench_accel.py`). There is no NVIDIA GPU on the dev machine; `notebooks/bogie_gpu_colab.ipynb` runs the GPU path.
+
+### 6. The fast physics, checked against MuJoCo
 
 ![Analytic vs MuJoCo](docs/img/physics_validation.png)
 
@@ -135,7 +177,10 @@ A design that wins here can still lose on Mars. The point of BOGIE is the *loop*
 | Path | What |
 |---|---|
 | `catalog/` | Parts (cited, estimates flagged), flown-rover reconstructions, missions |
-| `src/rover_sim/` | parts · compat · geometry · schematic · terrain · terramechanics · environment · physics · simulator · surrogate · search · experiments · bo · experience · learning · fixing · llm · mujoco_check · cli |
+| `src/rover_sim/` | parts · compat · geometry · schematic · cad · terrain · terramechanics · environment · physics · jax_physics · simulator · fidelity · mujoco_check · surrogate · gnn · device · search · experiments · bo · experience · learning · fixing · llm · cli |
+| `notebooks/` | GPU (Colab) notebook |
+| `docs/exploration_hazards.md` | Everything that can stop a rover, what BOGIE models, how the simulation works |
+| `docs/data_provenance.md` | Every physical number: source, verified / corrected / estimated |
 | `scripts/` | demo, sweeps, transfer, repair, physics validation, web export |
 | `docs/learning/` | Per-phase guides: concepts, decisions, where each part breaks |
 | `web/` | Vite + React viewer |
@@ -155,6 +200,8 @@ python scripts/validate_physics.py       # MuJoCo cross-check (needs [physics])
 
 ## Roadmap
 
+- Generalize beyond Mars: a catalog of bodies (lunar poles, Europa, Titan, Earth analogs, asteroids); new failure modes for overheating, radiation dose, comms loss and actuator failure; legged, tracked and hopping locomotion. See `docs/exploration_hazards.md`.
+- Resolve the data discrepancies in `docs/data_provenance.md`, such as Curiosity's wheelbase.
 - Slip–sinkage coupling and grouser geometry in terramechanics, and validation against published single-wheel test data.
 - A MuJoCo rocker-bogie tuned to real step-climbing tests, then used as a high-fidelity tier in the loop.
 - Multi-fidelity search that sends promising designs from the fast simulator to MuJoCo.

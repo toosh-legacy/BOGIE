@@ -17,8 +17,9 @@ BOGIE builds planetary rovers from a catalog of real flown parts and drives them
   - A PyTorch ensemble predicts the score, the margins and the failure mode, with uncertainty.
   - A genetic algorithm searches part combinations; BoTorch tunes the continuous settings.
 - **Closed loop:** an experience log, warm starts, active learning, and automatic diagnose-and-repair of failed designs.
+- **Generative design:** a mission-conditioned VAE proposes new rover designs (optionally with invented wheels); the simulator verifies every one before it is returned (`rover-sim generate`).
 - **Graph network surrogate:** message passing over the parts-assembly graph, so it scores designs containing parts it never saw in training.
-- **JAX physics:** the same physics as the NumPy simulator, compiled with jit/vmap and differentiable with autodiff. It is 19–43× faster on CPU and GPU-ready, with a Colab notebook for the NVIDIA path.
+- **JAX physics:** the same physics as the NumPy simulator, compiled with jit/vmap and differentiable with autodiff. It is 19–43× faster on CPU. PyTorch models run on NVIDIA/AMD (CUDA/ROCm), Apple (MPS) or any DirectX 12 GPU via DirectML; a Colab notebook covers the NVIDIA path.
 - **OpenCascade CAD:** B-rep solids of every design via build123d, exported as STEP, STL and GLB. Interference, clearance and mass-property checks catch parts that don't physically fit.
 - **Beyond Mars:** a cited body catalog (gravity, sunlight, atmosphere, temperature, radiation) and opt-in hazards: overheating, radiation dose, comms loss and blackouts, motor failure, terrain shadow, thick-atmosphere cooling, ice and Titan soils.
 - **Training corpus:** 660,000 simulations across 11 missions, chosen by space-filling, uncertainty, boundary and failure-targeted sampling. Importers turn real HiRISE/MOLA elevation and rover drive paths into routes.
@@ -158,7 +159,28 @@ On CPU, 10,000 designs × 1,000 segments took 0.08 s in JAX against 1.6 s in Num
 
 `jax.grad` gives design sensitivities directly. On Jezero, Perseverance's drive energy is about twice as sensitive to wheel diameter (elasticity −0.53) as to drive speed (−0.34). Gradients are checked against finite differences (`scripts/bench_accel.py`). There is no NVIDIA GPU on the dev machine; `notebooks/bogie_gpu_colab.ipynb` runs the GPU path.
 
-### 6. More data beats cleverer data, but cleverer data finds the boundary
+### 6. A generative model proposes designs that survive
+
+A conditional VAE trained on 200k corpus designs proposes designs for a named mission. The table gives robust success: the share of 200 simulated designs that finish on all 3 terrain seeds, mean over 3 seeds.
+
+| Mission | Random | cVAE | cVAE + surrogate ranking | GA |
+|---|---|---|---|---|
+| Mars Jezero delta | 0.11 | 0.56 | **0.88** | 0.10 |
+| Mars global storm | 0.33 | 0.74 | **1.00** | 0.67 |
+| Europa ice | 0.50 | 0.92 | **1.00** | 0.80 |
+| Lunar south pole | 0.25 | 0.48 | **0.62** | 0.41 |
+| Titan dunes (held out of training) | 0.23 | 0.31 | 0.25 | **0.56** |
+
+![Generative design evaluation](docs/img/generative_eval.png)
+
+- **Validity:** 77–89% of raw samples pass every compatibility rule, against 3–6% of random designs.
+- **Conditioning works:** asked for failures, the model's robust success drops to 0.07–0.29.
+- **Where it fails:** on a mission it never trained on, it barely beats random, and the simulator-driven GA wins.
+- **Credit where due:** surrogate ranking of *random* designs matches cVAE + ranking on 3 of 4 trained missions; the cVAE's own gain is clearest on Jezero (0.51 → 0.88).
+
+See `docs/learning/generative.md`.
+
+### 7. More data beats cleverer data, but cleverer data finds the boundary
 
 The corpus (`scripts/build_corpus.py`, `docs/data_corpus.md`) has 660,000 simulations: 11 missions, 3 terrain seeds per design, all 12 outcome modes except tip-over. Tested on fresh designs:
 
@@ -172,7 +194,19 @@ The corpus (`scripts/build_corpus.py`, `docs/data_corpus.md`) has 660,000 simula
 
 At equal size, smart sampling trades typical-case accuracy for boundary accuracy. Volume is the bigger lever.
 
-### 7. The fast physics, checked against MuJoCo
+### 8. Training on a laptop's integrated GPU
+
+DirectML runs the PyTorch models on an AMD Radeon 860M (integrated). Surrogate training on 20k rows, against 16 CPU cores (`scripts/bench_gpu.py`):
+
+| Model | CPU | Radeon 860M |
+|---|---|---|
+| Default (128 wide, batch 128) | 37 s | 327 s |
+| Wide (512 × 4, batch 1024) | 59 s | 56 s |
+| Large (1024 × 4, batch 4096) | 185 s | **67 s** |
+
+Per-step overhead swamps small models, so DirectML is opt-in (`BOGIE_DEVICE=dml`, in a separate venv because `torch-directml` pins torch 2.4.1). It pays off only for large models. JAX has no AMD-on-Windows backend and stays on CPU.
+
+### 9. The fast physics, checked against MuJoCo
 
 ![Analytic vs MuJoCo](docs/img/physics_validation.png)
 
@@ -225,7 +259,7 @@ python scripts/validate_physics.py       # MuJoCo cross-check (needs [physics])
 ## Roadmap
 
 - Real routes: download the HiRISE elevation models and drive Perseverance's and Curiosity's actual paths (importers and parsers are done; `scripts/fetch_external.py`).
-- A learned generative model over designs, conditioned on the mission.
+- Generative model: latent-space optimisation with the surrogate, and generalisation to unseen missions (currently weak).
 - Calibrated uncertainty (conformal prediction); both ensembles currently under-cover.
 - Use the MuJoCo tier inside search (multi-fidelity), not only as a re-check of winners.
 - Legged, tracked and hopping locomotion; Titan weather; localization failures.

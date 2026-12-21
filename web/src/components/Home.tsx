@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import type { StudioDrive, StudioStep } from '../types'
 import { shortName } from '../format'
-import { getDrive, getRun, listRuns, type RunDetail, type RunEntry } from '../runs'
+import { getDrive, getMissions, getRun, listRuns, type RunDetail, type RunEntry } from '../runs'
 
 /* Home: what BOGIE does, the loop, a small looping example drive, and two subsections
  * (headline results, the parts catalog). */
@@ -24,9 +24,12 @@ function Example() {
 
   useEffect(() => {
     let ok = true
-    listRuns({}, false)
-      .then((l) => {
-        const r = [...l.runs].sort((a, b) => (b.best_score ?? 0) - (b.start_score ?? 0) - ((a.best_score ?? 0) - (a.start_score ?? 0)))[0] // the biggest improvement
+    Promise.all([listRuns({}, false), getMissions(false).catch(() => [])])
+      .then(([l, ms]) => {
+        // show the most terrain: among runs that clearly improved, the mission with the most hazard coverage (rocks, slopes, sand)
+        const rich = (id: string) => (ms.find((m) => m.id === id)?.suspects ?? []).filter((s) => s.share < 0.99).reduce((a, s) => a + s.share, 0)
+        const gain = (r: (typeof l.runs)[number]) => (r.best_score ?? 0) - (r.start_score ?? 0)
+        const r = [...l.runs].sort((a, b) => Number(gain(b) > 0.3) - Number(gain(a) > 0.3) || rich(b.mission) - rich(a.mission) || gain(b) - gain(a))[0]
         return r ? getRun(r.id, false) : null
       })
       .then((r) => {
@@ -71,7 +74,6 @@ export default function Home({ tab, results, catalog }: { tab: HomeTab; results:
         <>
           <div className="hero">
             <div className="hero-t">
-              <p className="kicker">BOGIE · rover design loop</p>
               <h1>Design a planetary rover one part at a time, and watch each choice drive.</h1>
               <p className="lede">
                 BOGIE starts from a random rover on a real mission route, then lets a trained surrogate network and a diagnosis-driven critic

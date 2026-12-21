@@ -158,6 +158,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <header className="topbar">
         <a className="wordmark" href="#/">
           <svg viewBox="0 0 32 20" width="32" height="20" aria-hidden="true">
@@ -182,7 +183,7 @@ export default function App() {
           </select>
         </label>
       </header>
-      <main className="main">
+      <main className="main" id="main" tabIndex={-1}>
         {route.view === 'home' && (
           <Home tab={route.tab} results={withData('results', (d) => <ResultsView results={d.results} />)} catalog={withData('the catalog', (d) => <CatalogView data={d} />)} />
         )}

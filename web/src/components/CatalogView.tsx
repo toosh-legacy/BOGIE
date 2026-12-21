@@ -4,7 +4,11 @@ import { SLOT_LABEL, kg } from '../format'
 
 type Key = 'name' | 'source_rover' | 'mass_kg'
 
-const specLabel = (k: string) => k.replace(/_/g, ' ').replace(/ (m|kg|w|wh|nm|mps|m2|kbps|deg)$/i, (u) => ` (${u.trim()})`)
+const UNIT: Record<string, string> = { m: 'm', kg: 'kg', w: 'W', wh: 'Wh', nm: 'N·m', mps: 'm/s', m2: 'm²', kbps: 'kbit/s', deg: '°' }
+const specLabel = (k: string) => {
+  const t = k.replace(/_/g, ' ').replace(/ (m|kg|w|wh|nm|mps|m2|kbps|deg)$/i, (u) => ` (${UNIT[u.trim().toLowerCase()] ?? u.trim()})`)
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
 
 export function CatalogView({ data }: { data: AppData }) {
   const slots = Object.keys(data.catalog.slots)

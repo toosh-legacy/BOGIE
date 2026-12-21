@@ -16,7 +16,9 @@ Standard library only (`http.server`), bound to the loopback interface. Endpoint
     GET  /api/runs/<id>/drive/<idx>/<role>   one stored trajectory
     GET  /api/iterate?...                the older Design Studio stream (`viz.studio.stream_scenario`)
 
-Runs are written to SQLite (`data.run_store`, runs/studio.sqlite) as they progress. There is
+Runs are written to SQLite (`data.run_store`, runs/studio.sqlite) as they progress; status goes
+searching -> recording (MuJoCo drives, recorded in parallel on a shared process pool) -> done,
+and runs a stopped server left unfinished are marked incomplete at the next start. There is
 no authentication, so the server refuses to bind anything but a loopback address, and it only
 answers cross-origin requests from localhost pages (the Vite dev / preview servers).
 """
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import multiprocessing
 import random
 import re
 import threading
@@ -68,6 +71,47 @@ class _State:
         self._store = None
         self.jobs: dict[str, _Job] = {}
         self._suspects: dict[str, list[dict]] = {}
+        self._pool = None
+
+    @property
+    def pool(self):
+        """Process pool for MuJoCo drive recording, shared by all runs (None: stream_run's threads)."""
+        if not self.drives:
+            return None
+        with self._lock:
+            if self._pool is None:
+                from concurrent.futures import ProcessPoolExecutor
+
+                from rover_sim.viz.studio import default_drive_workers, exit_with_parent
+
+                try:
+                    self._pool = ProcessPoolExecutor(
+                        default_drive_workers(),
+                        mp_context=multiprocessing.get_context("spawn"),
+                        initializer=exit_with_parent,
+                    )
+                except (OSError, ValueError, NotImplementedError):  # pragma: no cover - no subprocesses here
+                    self._pool = False
+            return self._pool or None
+
+    def warm(self) -> None:
+        """Load catalog and models, and start the drive workers (they import MuJoCo once)."""
+        self.get()
+        pool = self.pool
+        if pool is not None:
+            from rover_sim.viz.studio import warm_worker
+
+            try:
+                for f in [pool.submit(warm_worker) for _ in range(pool._max_workers)]:
+                    f.result(timeout=120)
+            except Exception:  # noqa: BLE001 - runs fall back to threads if the pool is unusable
+                with self._lock:
+                    self._pool = False
+
+    def close(self) -> None:
+        """Stop the drive workers."""
+        if self._pool:
+            self._pool.shutdown(wait=False, cancel_futures=True)
 
     def get(self):
         """(catalog, StudioModels)."""
@@ -119,7 +163,9 @@ class _State:
     def _run(self, rid: str, job: _Job, mission_id: str, seed: int, max_iter: int, n_seeds: int, drives: bool):
         try:
             cat, models = self.get()
-            execute_run(self.store, rid, mission_id, cat, models, seed, max_iter, n_seeds, drives, job.push)
+            execute_run(
+                self.store, rid, mission_id, cat, models, seed, max_iter, n_seeds, drives, job.push, pool=self.pool
+            )
         except Exception as e:  # noqa: BLE001 - report to the page (execute_run marked the run failed)
             job.push("error", {"error": f"{type(e).__name__}: {e}"}, final=True)
             return
@@ -129,16 +175,29 @@ class _State:
 
 
 def execute_run(
-    store, rid: str, mission_id: str, cat, models, seed: int, max_iter: int, n_seeds: int, drives: bool, emit=None
+    store,
+    rid: str,
+    mission_id: str,
+    cat,
+    models,
+    seed: int,
+    max_iter: int,
+    n_seeds: int,
+    drives: bool,
+    emit=None,
+    pool=None,
 ) -> None:
     """Run `viz.studio.stream_run` and persist every event to `store` under run `rid`.
 
-    emit(kind, obj): optional callback per event (the server's live stream)."""
+    Status: 'searching' until the summary, then 'recording' while drives are recorded, and
+    'done' only after the last drive is stored. emit(kind, obj): optional callback per event
+    (the server's live stream); pool: executor for the drives."""
     from rover_sim.catalog.mission import load_mission
     from rover_sim.viz.studio import stream_run
 
     try:
-        for kind, obj in stream_run(load_mission(mission_id), cat, models, seed, max_iter, n_seeds, drives):
+        events = stream_run(load_mission(mission_id), cat, models, seed, max_iter, n_seeds, drives, pool=pool)
+        for kind, obj in events:
             if kind == "header":
                 obj = {**obj, "run_id": rid}
                 store.set_header(rid, obj)
@@ -147,6 +206,8 @@ def execute_run(
             elif kind == "drive":
                 store.set_drive(rid, obj["idx"], obj["role"], obj["drive"])
             elif kind == "summary":
+                store.finish_search(rid, obj, recording=drives)
+            elif kind == "done":
                 store.finish_run(rid, obj)
             if emit is not None:
                 emit(kind, obj)
@@ -390,9 +451,11 @@ def make_server(
     if host != "localhost" and not ipaddress.ip_address(host).is_loopback:
         raise ValueError(f"refusing to bind {host}: the studio server has no auth, use 127.0.0.1")
     state = _State(load_models, db_path, drives)
+    state.store.mark_incomplete()  # runs a previous server left searching / recording
     srv = ThreadingHTTPServer((host, port), make_handler(state))
     srv.daemon_threads = True
-    threading.Thread(target=state.get, daemon=True).start()  # load catalog and models in the background
+    srv.state = state
+    threading.Thread(target=state.warm, daemon=True).start()  # catalog, models, drive workers
     return srv
 
 
@@ -406,6 +469,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765, db_path: Path | str | None 
         pass
     finally:
         srv.server_close()
+        srv.state.close()
 
 
 __all__ = ["make_server", "serve", "replay_events", "execute_run"]

@@ -70,7 +70,7 @@ export interface RunRow {
   n_seeds: number
   created_at: string
   finished_at: string | null
-  status: 'running' | 'done' | 'error'
+  status: RunStatus
   n_iterations: number
   stop_reason: string | null
   start_score: number | null
@@ -126,13 +126,43 @@ export const STOP_TEXT: Record<string, string> = {
   max_iterations: 'Stopped at the iteration limit',
   no_proposals: 'No untried change left',
 }
+/** runs.status: searching -> recording (MuJoCo drives) -> done; 'incomplete' when the server
+ * stopped mid-run; 'running' in older databases. */
+export type RunStatus = 'searching' | 'recording' | 'done' | 'error' | 'incomplete' | 'running'
+const STATUS_LABEL: Record<string, string> = {
+  searching: 'Searching…',
+  running: 'Running…',
+  recording: 'Recording drives…',
+  incomplete: 'Incomplete (server stopped)',
+  error: 'Failed',
+}
+/** Short status of a saved run for tables: the stop reason once done. */
+export const runStatusText = (r: { status: string; stop_reason: string | null }) =>
+  r.status === 'done' ? STOP_TEXT[r.stop_reason ?? '']?.split(':')[0] ?? r.stop_reason ?? 'Done' : STATUS_LABEL[r.status] ?? r.status
+
 export const ROLE_LABEL: Record<Role, string> = { start: 'Random start', surrogate: 'Surrogate', critic: 'Critic' }
 
-export const API = (() => {
+const DEFAULT_API = 'http://127.0.0.1:8765'
+/** The server has no auth and binds loopback only, so the page only ever talks to a loopback URL. */
+export const loopbackApi = (raw: string | null | undefined): string | null => {
+  if (!raw) return null
   try {
-    return localStorage.getItem('bogie-api') || 'http://127.0.0.1:8765'
+    const u = new URL(raw)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)) return null
+    return u.origin
   } catch {
-    return 'http://127.0.0.1:8765'
+    return null
+  }
+}
+/** rover-sim serve URL: ?api= (remembered), then localStorage bogie-api, then VITE_BOGIE_API, then :8765. */
+export const API = (() => {
+  const q = typeof location !== 'undefined' ? loopbackApi(new URLSearchParams(location.search).get('api')) : null
+  try {
+    if (q) localStorage.setItem('bogie-api', q)
+    return q ?? loopbackApi(localStorage.getItem('bogie-api')) ?? loopbackApi(import.meta.env.VITE_BOGIE_API) ?? DEFAULT_API
+  } catch {
+    return q ?? loopbackApi(import.meta.env.VITE_BOGIE_API) ?? DEFAULT_API
   }
 })()
 const SNAP = './data/runs_snapshot'
@@ -249,12 +279,14 @@ export async function getDrive(id: string, idx: number, role: Role, live: boolea
   return getJSON<StudioDrive>(`${SNAP}/drives/${encodeURIComponent(id)}/${idx}-${role}.json`)
 }
 
-/** Start a run on the server; resolves to its id. text/plain avoids a CORS preflight. */
-export async function startRun(mission: string, seed?: number): Promise<string> {
+/** text/plain avoids a CORS preflight. */
+export const ITER_CHOICES = [3, 5, 10] as const
+/** Start a run on the server (max_iter is capped at 10 there too); resolves to its id. */
+export async function startRun(mission: string, seed?: number, maxIter = 10): Promise<string> {
   const r = await fetch(`${API}/api/runs`, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ mission, seed, max_iter: 10 }),
+    body: JSON.stringify({ mission, seed, max_iter: Math.max(1, Math.min(maxIter, 10)) }),
   })
   const j = await r.json()
   if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`)

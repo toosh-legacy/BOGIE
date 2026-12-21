@@ -60,3 +60,6 @@ export const SOIL_LABEL: Record<string, string> = {
 }
 export const humanize = (s: string) => SOIL_LABEL[s] ?? s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 export const shortName = (name: string) => name.split(':')[0].replace(/\s*\(.*\)$/, '').replace(/ v\d+$/, '')
+/** Synthetic parts carry their recipe in parentheses ("Synthetic motor 8 (motor_a x motor_b, t=0.92)"):
+ * show the short name, keep the full one for title=. Real parts keep their notes ("Sojourner body (WEB)"). */
+export const partName = (name: string) => name.replace(/\s*\([^()]*\bt=[\d.]+\)\s*$/, '')

@@ -1,5 +1,5 @@
 import type { AppData, RepairCase } from '../types'
-import { MODE_LABEL, SLOT_LABEL, fmt, short } from '../format'
+import { MODE_LABEL, SLOT_LABEL, fmt, partName, short } from '../format'
 import { TraverseStrip } from './TraverseStrip'
 
 function Half({ c, k, data }: { c: RepairCase; k: 'before' | 'after'; data: AppData }) {
@@ -18,8 +18,21 @@ function Half({ c, k, data }: { c: RepairCase; k: 'before' | 'after'; data: AppD
   )
 }
 
+const MODE_RE = new RegExp(`\\b(${Object.keys(MODE_LABEL).join('|')})\\b`, 'g')
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
 export function RepairsView({ data }: { data: AppData }) {
   const { summary, cases } = data.repairs
+  const names: Record<string, string> = Object.fromEntries(Object.values(data.catalog.slots).flat().map((p) => [p.id, partName(p.name)]))
+  const ids = new RegExp(`\\b(${Object.keys(names).sort((x, y) => y.length - x.length).join('|') || '(?!)'})\\b`, 'g') // part ids are [a-z0-9_]
+  /** "battery: batt_sojourner -> battery_syn0_013 (ENERGY_DEATH: …)" in catalog names and plain words */
+  const readable = (t: string) =>
+    cap(
+      t.replace(/^(\w+): /, (_, slot: string) => `${SLOT_LABEL[slot] ?? slot}: `)
+        .replace(ids, (id) => names[id] ?? id)
+        .replace(/ -> /g, ' → ')
+        .replace(MODE_RE, (m) => MODE_LABEL[m as keyof typeof MODE_LABEL].toLowerCase()),
+    )
   if (!summary) {
     return (
       <section className="work">
@@ -69,7 +82,7 @@ export function RepairsView({ data }: { data: AppData }) {
           <li key={c.before.hash}>
             <article className="case" aria-label={c.label}>
               <header className="case-head">
-                <h2>{c.label.replace(/\(([A-Z_]+)\)/, (_, m: string) => `· ${MODE_LABEL[m as keyof typeof MODE_LABEL]?.toLowerCase() ?? m}`)}</h2>
+                <h2>{cap(c.label.replace(/\(([A-Z_]+)\)/, (_, m: string) => `· ${MODE_LABEL[m as keyof typeof MODE_LABEL]?.toLowerCase() ?? m}`))}</h2>
                 {c.sims_used != null && <span className="muted">{c.sims_used} simulator {c.sims_used === 1 ? "run" : "runs"}</span>}
               </header>
               <div className="pair">
@@ -84,7 +97,7 @@ export function RepairsView({ data }: { data: AppData }) {
                   <h3>Changed</h3>
                   <ul className="diff">
                     {Object.entries(c.diff.parts).map(([slot, [a, b]]) => (
-                      <li key={slot}><span className="slot">{SLOT_LABEL[slot] ?? slot}</span> <del className="code">{a}</del> → <ins className="code">{b}</ins></li>
+                      <li key={slot}><span className="slot">{SLOT_LABEL[slot] ?? slot}</span> <del title={a}>{names[a] ?? a}</del> → <ins title={b}>{names[b] ?? b}</ins></li>
                     ))}
                     {Object.entries(c.diff.knobs).map(([k, [a, b]]) => (
                       <li key={k}><span className="slot">{k.replace(/_/g, ' ')}</span> <del>{fmt(a, 2)}</del> → <ins>{fmt(b, 2)}</ins></li>
@@ -93,11 +106,11 @@ export function RepairsView({ data }: { data: AppData }) {
                 </div>
                 <div>
                   <h3>Diagnosis</h3>
-                  <ul className="why">{c.evidence.map((e, i) => <li key={i}>{e}</li>)}</ul>
+                  <ul className="why">{c.evidence.map((e, i) => <li key={i}>{readable(e)}</li>)}</ul>
                 </div>
                 <div>
                   <h3>Steps</h3>
-                  <ol className="why">{c.why.map((e, i) => <li key={i}>{e}</li>)}</ol>
+                  <ol className="why">{c.why.map((e, i) => <li key={i}>{readable(e)}</li>)}</ol>
                 </div>
               </div>
               {c.stale && <p className="fine">Recorded with an earlier parts catalog; shown as stored, not re-simulated.</p>}

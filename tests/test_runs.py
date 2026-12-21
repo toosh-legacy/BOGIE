@@ -267,3 +267,82 @@ def test_server_run_post_stream_and_filters(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ----------------------------------------------------------------------------- run status lifecycle
+def test_status_searching_recording_done_and_incomplete(tmp_path, monkeypatch, cat):
+    """Status is 'searching' until the summary, 'recording' until the last drive, then 'done';
+    runs a stopped server left unfinished become 'incomplete' at the next start."""
+    import rover_sim.viz.studio as studio
+    from rover_sim.server import execute_run, make_server
+
+    final = {"done": True, "stop_reason": "converged", "n_iterations": 0, "best_score": 0.5}
+    entry = {
+        "role": "start",
+        "hash": "h0",
+        "design": {"parts": {"wheel": "w"}},
+        "sim": {"mode": "SUCCESS", "score": 0.5},
+        "kept": True,
+        "won": True,
+    }
+
+    def fake_stream(*a, **k):
+        yield "header", {"mission": {"id": "mars_rocky_v1"}}
+        yield "iteration", {"idx": 0, "entries": [entry]}
+        yield "summary", final
+        yield "drive", {"idx": 0, "role": "start", "drive": {"t": [0, 1]}}
+        yield "done", final
+
+    monkeypatch.setattr(studio, "stream_run", fake_stream)
+    st = RunStore(tmp_path / "s.sqlite")
+    rid = st.create_run("mars_rocky_v1", 0, 3, 3)
+    seen = []
+    execute_run(
+        st, rid, "mars_rocky_v1", cat, None, 0, 3, 3, True, lambda k, o: seen.append((k, st.get_run(rid)["status"]))
+    )
+    assert seen == [
+        ("header", "searching"),
+        ("iteration", "searching"),
+        ("summary", "recording"),
+        ("drive", "recording"),
+        ("done", "done"),
+    ]
+    assert st.get_drive(rid, 0, "start") == {"t": [0, 1]}
+    # without drives the summary finishes the run
+    rid2 = st.create_run("mars_rocky_v1", 0, 3, 3)
+    st.finish_search(rid2, final, recording=False)
+    assert st.get_run(rid2)["status"] == "done"
+    # a run left recording by a server that stopped
+    rid3 = st.create_run("mars_rocky_v1", 0, 3, 3)
+    st.finish_search(rid3, final, recording=True)
+    st.close()
+    srv = make_server("127.0.0.1", 0, load_models=False, db_path=tmp_path / "s.sqlite", drives=False)
+    try:
+        st2 = RunStore(tmp_path / "s.sqlite")
+        assert {r["id"]: r["status"] for r in st2.list_runs()} == {rid: "done", rid2: "done", rid3: "incomplete"}
+        st2.close()
+    finally:
+        srv.server_close()
+
+
+@pytest.mark.slow
+def test_stream_run_records_drives_in_parallel(cat):
+    """Every simulated design gets a drive (recorded on a pool, sent as each finishes), and
+    'done' comes last."""
+    from rover_sim.viz.studio import stream_run
+
+    ev = list(
+        stream_run(load_mission("titan_dunes_v1"), cat, _no_models(), seed=3, max_iter=1, predict=fake_predict(cat))
+    )
+    kinds = [k for k, _ in ev]
+    assert kinds[0] == "header" and kinds[-1] == "done" and "summary" in kinds
+    entries = {(o["idx"], e["role"]) for k, o in ev if k == "iteration" for e in o["entries"]}
+    drives = {(o["idx"], o["role"]) for k, o in ev if k in ("drive", "drive_error")}
+    assert drives == entries
+    assert all(o["drive"]["t"] for k, o in ev if k == "drive")
+
+
+def _no_models():
+    from rover_sim.search.iterate import StudioModels
+
+    return StudioModels(notes=["test"])

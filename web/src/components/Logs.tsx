@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Catalog, Mode } from '../types'
-import { MODE_LABEL, MODES, shortName, SLOT_LABEL } from '../format'
-import { getJSON, getMissions, listRuns, ROLE_LABEL, serverUp, STOP_TEXT, type Filters, type MissionInfo, type RunList } from '../runs'
+import { MODE_LABEL, MODES, partName, shortName, SLOT_LABEL } from '../format'
+import { getJSON, getMissions, listRuns, ROLE_LABEL, runStatusText, serverUp, type Filters, type IterRow, type MissionInfo, type RunList } from '../runs'
 
 /* Logs: every saved simulation, filtered by mission, by the terrain the design failed on (the
  * mission's "suspects"), and by part used / not used. Subsection: the A/B experiment runs. */
@@ -23,12 +23,18 @@ const readFilters = (q: string): Filters => {
 function WinBar({ s }: { s: RunList['stats'] }) {
   const t = Math.max(s.rounds, 1)
   return (
-    <div className="winbar" role="img" aria-label={`Surrogate won ${s.surrogate} of ${s.rounds} rounds, critic ${s.critic}, ties ${s.tie}`}>
-      <span className="w-s" style={{ width: `${(100 * s.surrogate) / t}%` }} />
-      <span className="w-c" style={{ width: `${(100 * s.critic) / t}%` }} />
+    <div className="winbar-wrap">
+      <div className="winbar" role="img" aria-label={`Surrogate won ${s.surrogate} of ${s.rounds} rounds, critic ${s.critic}, ties ${s.tie}`}>
+        <span className="w-s" style={{ width: `${(100 * s.surrogate) / t}%` }} />
+        <span className="w-c" style={{ width: `${(100 * s.critic) / t}%` }} />
+      </div>
+      <p className="rp-key fine" aria-hidden="true"><i className="k-ws" /> surrogate won <i className="k-wc" /> critic won <i className="k-wt" /> tie (neither improved)</p>
     </div>
   )
 }
+
+const PAGE = 50
+const FILTER_LABEL: Record<string, string> = { mission: 'Mission', suspect: 'Failed on', part: 'Part', mode: 'Outcome', proposer_won: 'Won by' }
 
 export default function Logs({ tab, query, experiments }: { tab: LogsTab; query: string; experiments: ReactNode }) {
   const f = useMemo(() => readFilters(query), [query])
@@ -39,6 +45,8 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
   const [names, setNames] = useState<Record<string, string>>({})
   const [err, setErr] = useState<string | null>(null)
   const [show, setShow] = useState<'runs' | 'iterations'>('runs')
+  const [page, setPage] = useState(0)
+  useEffect(() => setPage(0), [query, show])
 
   useEffect(() => { serverUp().then(setLive) }, [])
   useEffect(() => {
@@ -82,6 +90,41 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
   const mname = (id: string) => shortName(missions.find((m) => m.id === id)?.name ?? id)
   const label = (c: string) => suspects.find(([k]) => k === c)?.[1] ?? c.replace(/_/g, ' ')
   const runLink = (mid: string, rid: string) => `#/mission/${mid}/run/${rid}`
+  const pname = (id: string) => partName(names[id] ?? id)
+  const chipText = (k: string, v: string): string =>
+    k === 'mission' ? mname(v)
+      : k === 'suspect' ? label(v)
+        : k === 'part' ? `${pname(v)}${f.used === 'false' ? ' (not used)' : ''}`
+          : k === 'mode' ? MODE_LABEL[v as Mode] ?? v
+            : k === 'proposer_won' ? (v === 'tie' ? 'Tie' : ROLE_LABEL[v as 'surrogate' | 'critic'] ?? v) : v
+  const active = (Object.keys(FILTER_LABEL) as (keyof Filters)[]).filter((k) => f[k])
+
+  // simulations grouped by run; a page holds PAGE rows, groups never repeat the mission per row
+  const groups = useMemo(() => {
+    const rows = list?.iterations ?? []
+    const out: { run: string; mission: string; seed: number; rows: IterRow[] }[] = []
+    for (const r of rows) {
+      const g = out[out.length - 1]
+      if (g && g.run === r.run_id) g.rows.push(r)
+      else out.push({ run: r.run_id, mission: r.mission, seed: r.seed, rows: [r] })
+    }
+    return out
+  }, [list])
+  const nRows = list?.iterations.length ?? 0
+  const pages = Math.max(1, Math.ceil(nRows / PAGE))
+  const pageGroups = useMemo(() => {
+    const lo = page * PAGE, hi = lo + PAGE
+    let at = 0
+    const out: typeof groups = []
+    for (const g of groups) {
+      const a = Math.max(lo - at, 0), b = Math.min(hi - at, g.rows.length)
+      if (b > a) out.push({ ...g, rows: g.rows.slice(a, b) })
+      at += g.rows.length
+      if (at >= hi) break
+    }
+    return out
+  }, [groups, page])
+  const runOf = (id: string) => list?.runs.find((r) => r.id === id) ?? all?.runs.find((r) => r.id === id)
 
   return (
     <section className="work logs">
@@ -107,7 +150,7 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
               </select>
             </label>
             <label className="field">
-              <span>Suspect (failed on)</span>
+              <span>Terrain failed on</span>
               <select value={f.suspect ?? ''} onChange={(e) => set('suspect', e.target.value)}>
                 <option value="">Any terrain</option>
                 {suspects.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -117,10 +160,10 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
               <span>Part</span>
               <select value={f.part ?? ''} onChange={(e) => set('part', e.target.value)}>
                 <option value="">Any part</option>
-                {f.part && !parts.some(([, ids]) => ids.has(f.part ?? '')) && <option value={f.part}>{names[f.part] ?? f.part}</option>}
+                {f.part && !parts.some(([, ids]) => ids.has(f.part ?? '')) && <option value={f.part}>{pname(f.part)}</option>}
                 {parts.map(([slot, ids]) => (
                   <optgroup key={slot} label={SLOT_LABEL[slot] ?? slot}>
-                    {[...ids].sort().map((id) => <option key={id} value={id}>{names[id] ?? id}</option>)}
+                    {[...ids].sort().map((id) => <option key={id} value={id} title={names[id]}>{pname(id)}</option>)}
                   </optgroup>
                 ))}
               </select>
@@ -147,8 +190,20 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
                 <option value="tie">Tie</option>
               </select>
             </label>
-            {query && <a className="btn" href="#/logs">Clear</a>}
           </div>
+          {active.length > 0 && (
+            <ul className="fchips" aria-label="Active filters">
+              {active.map((k) => (
+                <li key={k}>
+                  <button type="button" className="fchip" onClick={() => set(k, '')} aria-label={`Remove filter ${FILTER_LABEL[k]}: ${chipText(k, f[k] ?? '')}`}>
+                    <span className="muted">{FILTER_LABEL[k]}</span> {chipText(k, f[k] ?? '')}
+                    <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                  </button>
+                </li>
+              ))}
+              {active.length > 1 && <li><a className="fchip-clear" href="#/logs">Clear all</a></li>}
+            </ul>
+          )}
 
           {err && <div className="empty" role="alert"><p><strong>Couldn’t load the logs.</strong> {err}</p><p>Run <code>python scripts/web/seed_runs.py</code> or start <code>rover-sim serve</code>.</p></div>}
           {!list && !err && <p className="loading" aria-live="polite">Loading runs…</p>}
@@ -156,9 +211,8 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
             <>
               <div className="log-stats">
                 <dl className="margins">
-                  <div><dt>Runs</dt><dd>{list.runs.length}</dd></div>
-                  <div><dt>Simulated designs</dt><dd>{list.iterations.length}</dd></div>
                   <div><dt>Rounds</dt><dd>{list.stats.rounds}</dd></div>
+                  <div><dt>Ties</dt><dd>{list.stats.tie} <small>{pct(list.stats.tie, list.stats.rounds)}</small></dd></div>
                   <div><dt>Surrogate won</dt><dd>{list.stats.surrogate} <small>{pct(list.stats.surrogate, list.stats.rounds)}</small></dd></div>
                   <div><dt>Critic won</dt><dd>{list.stats.critic} <small>{pct(list.stats.critic, list.stats.rounds)}</small></dd></div>
                   <div><dt>Kept (improved)</dt><dd>{list.stats.kept}</dd></div>
@@ -180,7 +234,7 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
                           <td>{mname(r.mission)}</td>
                           <td className="num">{r.seed}</td>
                           <td className="num">{r.n_iterations}</td>
-                          <td>{r.status === 'done' ? (STOP_TEXT[r.stop_reason ?? '']?.split(':')[0] ?? r.stop_reason) : r.status}</td>
+                          <td className={r.status === 'done' ? undefined : `st-${r.status}`}>{runStatusText(r)}</td>
                           <td className="num code">{r.start_score?.toFixed(2)} → {r.best_score?.toFixed(2)}</td>
                           <td>{r.best_mode && <span className={`mode m-${r.best_mode}`}>{MODE_LABEL[r.best_mode]}</span>}</td>
                         </tr>
@@ -193,24 +247,41 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
               {show === 'iterations' && (
                 <div className="table-wrap">
                   <table className="past iters-t">
-                    <thead><tr><th>Mission · run</th><th className="num">#</th><th>Proposer</th><th>Change</th><th className="num">Pred.</th><th className="num">Score</th><th>Outcome</th><th>Failed on</th></tr></thead>
-                    <tbody>
-                      {list.iterations.slice(0, 400).map((r) => (
-                        <tr key={`${r.run_id}-${r.idx}-${r.role}`} className={`click${r.won && r.idx > 0 ? ' won' : ''}`} onClick={() => { location.hash = runLink(r.mission, r.run_id) }}>
-                          <th><a href={runLink(r.mission, r.run_id)}>{mname(r.mission)}</a> <small className="muted">seed {r.seed}</small></th>
-                          <td className="num">{r.idx}</td>
-                          <td><span className={`st-badge p-${r.role}`}>{ROLE_LABEL[r.role]}</span>{r.kept && r.idx > 0 && <span className="rp-tag kept">kept</span>}</td>
-                          <td className="chg">{r.change_slot ? <><b>{SLOT_LABEL[r.change_slot] ?? r.change_slot}</b> {names[r.change_new ?? ''] ?? r.change_new}</> : 'Random start'}</td>
-                          <td className="num code">{r.pred_mean?.toFixed(2) ?? '–'}</td>
-                          <td className="num code">{r.score.toFixed(3)}</td>
-                          <td><span className={`mode m-${r.sim_mode}`}>{MODE_LABEL[r.sim_mode]}</span></td>
-                          <td>{r.fail_terrain.map(label).join(', ')}</td>
-                        </tr>
-                      ))}
-                    </tbody>
+                    <thead><tr><th className="num">#</th><th>Proposer</th><th>Change</th><th className="num">Pred.</th><th className="num">Score</th><th>Outcome</th><th>Failed on</th></tr></thead>
+                    {pageGroups.map((g) => {
+                      const run = runOf(g.run)
+                      return (
+                        <tbody key={g.run}>
+                          <tr className="grp">
+                            <th colSpan={7} scope="rowgroup">
+                              <a href={runLink(g.mission, g.run)}>{mname(g.mission)}</a>
+                              <span className="muted"> · seed {g.seed}{run ? ` · ${when(run.created_at)}` : ''}</span>
+                              {run?.start_score != null && run.best_score != null && <span className="code muted"> · {run.start_score.toFixed(2)} → {run.best_score.toFixed(2)}</span>}
+                            </th>
+                          </tr>
+                          {g.rows.map((r) => (
+                            <tr key={`${r.run_id}-${r.idx}-${r.role}`} className={`click${r.won && r.idx > 0 ? ' won' : ''}`} onClick={() => { location.hash = runLink(r.mission, r.run_id) }}>
+                              <td className="num">{r.idx}</td>
+                              <td><span className={`st-badge p-${r.role}`}>{ROLE_LABEL[r.role]}</span>{r.kept && r.idx > 0 && <span className="rp-tag kept">kept</span>}</td>
+                              <td className="chg" title={r.change_new ? names[r.change_new] ?? r.change_new : undefined}>{r.change_slot ? <><b>{SLOT_LABEL[r.change_slot] ?? r.change_slot}</b> {r.change_new ? pname(r.change_new) : ''}</> : 'Random start'}</td>
+                              <td className="num code">{r.pred_mean?.toFixed(2) ?? '–'}</td>
+                              <td className="num code">{r.score.toFixed(3)}</td>
+                              <td><span className={`mode m-${r.sim_mode}`}>{MODE_LABEL[r.sim_mode]}</span></td>
+                              <td>{r.fail_terrain.map(label).join(', ')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      )
+                    })}
                   </table>
-                  {list.iterations.length > 400 && <p className="fine">Showing the first 400 of {list.iterations.length}; narrow the filters.</p>}
-                  {!list.iterations.length && <p className="fine">No simulations match these filters.</p>}
+                  {!nRows && <p className="fine">No simulations match these filters.</p>}
+                  {pages > 1 && (
+                    <nav className="pager" aria-label="Simulation pages">
+                      <button type="button" className="btn" onClick={() => setPage((p) => p - 1)} disabled={page === 0}>Previous</button>
+                      <span className="fine">Rows {page * PAGE + 1}–{Math.min((page + 1) * PAGE, nRows)} of {nRows}</span>
+                      <button type="button" className="btn" onClick={() => setPage((p) => p + 1)} disabled={page >= pages - 1}>Next</button>
+                    </nav>
+                  )}
                 </div>
               )}
             </>

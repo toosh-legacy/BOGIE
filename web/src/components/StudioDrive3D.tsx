@@ -43,6 +43,7 @@ const readPal = (): Pal => {
   }
 }
 
+const isDark = (P: Pal) => P.paper.r + P.paper.g + P.paper.b < 0.9
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const SPEEDS = [0.5, 1, 2, 4, 8]
 
@@ -194,9 +195,11 @@ function buildTerrain(drive: StudioDrive, P: Pal): THREE.Group {
   const col = new Float32Array(T.nx * T.ny * 3)
   let zmin = Infinity, zmax = -Infinity
   for (const v of T.z_mm) { zmin = Math.min(zmin, v); zmax = Math.max(zmax, v) }
-  const low = P.paper.clone().lerp(P.contour, 0.35)
-  const high = P.paper.clone().lerp(P.ochre, 0.15)
-  const outside = P.paper.clone().lerp(P.ink2, 0.08)
+  // dark theme (colours lerp in linear space, so ochre stays a trace): a lifted slate ground with a hint of ochre, so the relief reads instead of muddy brown
+  const dark = isDark(P)
+  const low = dark ? P.sheet.clone().lerp(P.ink, 0.05).lerp(P.ochre, 0.01) : P.paper.clone().lerp(P.contour, 0.35)
+  const high = dark ? low.clone().lerp(P.ochre, 0.035).lerp(P.ink, 0.05) : P.paper.clone().lerp(P.ochre, 0.15)
+  const outside = dark ? P.paper.clone().lerp(P.sheet, 0.6) : P.paper.clone().lerp(P.ink2, 0.08)
   const half = T.corridor_half_m ?? Infinity
   for (let i = 0; i < T.nx; i++) {
     for (let j = 0; j < T.ny; j++) {
@@ -226,11 +229,12 @@ function buildTerrain(drive: StudioDrive, P: Pal): THREE.Group {
   // 10 cm contours, every fifth one heavier: drawn per pixel so they stay crisp at any zoom.
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uInk = { value: ink }
+    sh.uniforms.uK = { value: dark ? 0.6 : 1 }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZ = position.z;')
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vZ;\nuniform vec3 uInk;')
+      .replace('#include <common>', '#include <common>\nvarying float vZ;\nuniform vec3 uInk;\nuniform float uK;')
       .replace(
         '#include <dithering_fragment>',
         `#include <dithering_fragment>
@@ -238,7 +242,7 @@ function buildTerrain(drive: StudioDrive, P: Pal): THREE.Group {
         float l = 1.0 - smoothstep(0.0, fw * 1.2, abs(fract(s - 0.5) - 0.5));
         float s5 = vZ / 0.5; float fw5 = fwidth(s5);
         float l5 = 1.0 - smoothstep(0.0, fw5 * 1.6, abs(fract(s5 - 0.5) - 0.5));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uInk, max(l * 0.35, l5 * 0.7));`,
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uInk, uK * max(l * 0.35, l5 * 0.7));`,
       )
   }
   g.add(new THREE.Mesh(geo, mat))
@@ -256,7 +260,7 @@ function buildTerrain(drive: StudioDrive, P: Pal): THREE.Group {
   }
   // rocks: ellipsoids exactly as the MuJoCo model places them
   const rockGeo = new THREE.IcosahedronGeometry(1, 1)
-  const rockFill = P.paper.clone().lerp(P.basalt, 0.55)
+  const rockFill = dark ? P.basalt.clone().lerp(P.paper, 0.25) : P.paper.clone().lerp(P.basalt, 0.55)
   for (const [x, y, h] of T.rocks) {
     const rk = part(rockGeo.clone(), rockFill, P, 30)
     rk.scale.set(1.2 * h, h, h)
@@ -395,7 +399,12 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
     controls.maxPolarAngle = Math.PI * 0.49
     controls.minDistance = 1.5
     controls.maxDistance = 60
-    scene.add(new THREE.HemisphereLight(0xffffff, P.contour.getHex(), 1.6))
+    // the Home page's example slowly circles the rover so more of the terrain shows
+    controls.autoRotate = !!compact && !reducedMotion()
+    controls.autoRotateSpeed = 0.5
+    // dark theme: a neutral slate bounce light; the warm contour-brown one turns the ground to mud
+    const hemi = new THREE.HemisphereLight(0xffffff, (isDark(P) ? P.basalt : P.contour).getHex(), 1.6)
+    scene.add(hemi)
     const sun = new THREE.DirectionalLight(0xffffff, 1.4)
     sun.position.set(-8, 14, 6)
     scene.add(sun)
@@ -540,6 +549,7 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
     // theme changes (explicit or following the system): rebuild with the new palette
     const rebuild = () => {
       P = readPal()
+      hemi.groundColor.copy(isDark(P) ? P.basalt : P.contour)
       scene.background = P.paper.clone()
       ;(scene.fog as THREE.Fog).color = P.paper.clone()
       const vis = outcome.visible

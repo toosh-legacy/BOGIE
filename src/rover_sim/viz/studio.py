@@ -9,7 +9,9 @@ designs are compared on identical ground.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
+from concurrent.futures import Executor, Future, ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 
 import numpy as np
@@ -174,6 +176,44 @@ def run_header(
     }
 
 
+def record_drive_json(
+    design, cat, mission, terrain, start_m: float, window_m: float, seed: int, frame_dt: float
+) -> dict:
+    """One MuJoCo drive as JSON. Module-level so a process pool can run it (picklable args)."""
+    from rover_sim.fidelity.trajectory import record_drive
+
+    return record_drive(design, cat, mission, terrain, start_m, window_m, seed, frame_dt).to_json()
+
+
+def exit_with_parent() -> None:
+    """Pool-worker initializer: exit when the parent process dies (a killed `rover-sim serve`
+    would otherwise leave its spawned workers waiting on the call queue forever on Windows)."""
+    import multiprocessing
+    import threading
+
+    parent = multiprocessing.parent_process()
+    if parent is None:
+        return
+
+    def watch() -> None:
+        parent.join()
+        os._exit(0)
+
+    threading.Thread(target=watch, daemon=True, name="parent-watch").start()
+
+
+def warm_worker() -> bool:
+    """Import MuJoCo and the drive code in a pool worker ahead of the first run."""
+    import rover_sim.fidelity.trajectory  # noqa: F401
+
+    return True
+
+
+def default_drive_workers() -> int:
+    """Drive recording parallelism: one worker per core but one, at most 12."""
+    return max(1, min((os.cpu_count() or 2) - 1, 12))
+
+
 def stream_run(
     mission: Mission,
     cat: Catalog,
@@ -186,13 +226,19 @@ def stream_run(
     frame_dt: float = RUN_FRAME_DT_S,
     llm=None,
     predict=None,
+    pool: Executor | None = None,
 ) -> Iterator[tuple[str, dict]]:
     """A mission run (`search.run_loop.run_iterations`) as events for the web app:
 
     ("header", {...}); ("iteration", rec) per round as soon as it is simulated (entries carry
-    `geometry` and `cad_glb`); ("summary", final) once the decisions are made; then, when
-    `drives`, ("drive", {idx, role, drive}) per simulated design, the kept path first;
-    finally ("done", final). Decisions take a few seconds; drives 2-13 s each."""
+    `geometry` and `cad_glb`); ("summary", final) once the decisions are made; ("drive",
+    {idx, role, drive}) per simulated design; finally ("done", final).
+
+    Drives are recorded in parallel on `pool` (the server passes a warm process pool; default:
+    a thread pool, about 2x faster than serial since MuJoCo releases the GIL only in part).
+    Each design's drive is submitted as soon as its iteration is simulated, the kept / winning
+    design of a round first, and is sent when it finishes, so drive events can come before the
+    summary and out of iteration order. Decisions take a few seconds; one drive takes ~5-10 s."""
     from rover_sim.search.run_loop import run_iterations
 
     terrain = generate_terrain(mission.terrain, seed)
@@ -204,38 +250,64 @@ def stream_run(
         start_m, drives = 0.0, False
     critic = getattr(llm, "name", "rule") if llm is not None else "rule"
     yield "header", run_header(mission, terrain, start_m, models, seed, max_iter, n_seeds, window_m, critic)
-    designs, pending, final = {}, [], {}
-    for rec in run_iterations(mission, cat, seed, max_iter, n_seeds, predict=predict, models=models, llm=llm):
-        if rec.get("done"):
-            final = rec
-            break
-        objs = rec.pop("_designs")
-        for e in rec["entries"]:
-            d = objs[e["role"]]
-            designs[(rec["idx"], e["role"])] = d
-            e["geometry"] = geometry_payload(d, cat)
-            e["cad_glb"] = (CAD_WEB_DIR / f"{d.hash}.glb").exists()
-            pending.append((rec["idx"], not (e["kept"] or e["won"]), e["role"]))
-        yield "iteration", rec
-    yield "summary", final
-    if drives:
-        from rover_sim.fidelity.trajectory import record_drive
 
-        for idx, _, role in sorted(pending):
+    own = None
+    if drives and pool is None:
+        own = pool = ThreadPoolExecutor(default_drive_workers(), thread_name_prefix="drive")
+    futs: dict[Future, tuple[int, str]] = {}
+
+    def submit(idx: int, role: str, d) -> None:
+        try:
+            f = pool.submit(record_drive_json, d, cat, mission, terrain, start_m, window_m, seed, frame_dt)
+        except Exception as e:  # noqa: BLE001 - a broken pool: fall back to recording here
+            f = Future()
             try:
-                tr = record_drive(designs[(idx, role)], cat, mission, terrain, start_m, window_m, seed, frame_dt)
-                dr = tr.to_json()
+                f.set_result(record_drive_json(d, cat, mission, terrain, start_m, window_m, seed, frame_dt))
+            except Exception as e2:  # noqa: BLE001
+                f.set_exception(e2 if e2 else e)
+        futs[f] = (idx, role)
+
+    def ready(block: bool) -> Iterator[tuple[str, dict]]:
+        done = as_completed(list(futs)) if block else [f for f in futs if f.done()]
+        for f in done:
+            idx, role = futs.pop(f)
+            try:
+                yield "drive", {"idx": idx, "role": role, "drive": f.result()}
             except Exception as e:  # noqa: BLE001 - one failed drive must not end the run
-                dr = None
                 yield "drive_error", {"idx": idx, "role": role, "error": f"{type(e).__name__}: {e}"}
-            if dr is not None:
-                yield "drive", {"idx": idx, "role": role, "drive": dr}
+
+    final: dict = {}
+    try:
+        for rec in run_iterations(mission, cat, seed, max_iter, n_seeds, predict=predict, models=models, llm=llm):
+            if rec.get("done"):
+                final = rec
+                break
+            objs = rec.pop("_designs")
+            for e in rec["entries"]:
+                d = objs[e["role"]]
+                e["geometry"] = geometry_payload(d, cat)
+                e["cad_glb"] = (CAD_WEB_DIR / f"{d.hash}.glb").exists()
+            yield "iteration", rec
+            if drives:
+                for e in sorted(rec["entries"], key=lambda e: not (e["kept"] or e["won"])):
+                    submit(rec["idx"], e["role"], objs[e["role"]])
+                yield from ready(block=False)
+        yield "summary", final
+        if drives:
+            yield from ready(block=True)
+    finally:
+        for f in futs:
+            f.cancel()
+        if own is not None:
+            own.shutdown(wait=False, cancel_futures=True)
     yield "done", final
 
 
 __all__ = [
     "run_header",
     "stream_run",
+    "record_drive_json",
+    "default_drive_workers",
     "RUN_WINDOW_M",
     "geometry_payload",
     "route_payload",

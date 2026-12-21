@@ -3,7 +3,8 @@
 Tables (schema version in `schema_version`; `CREATE ... IF NOT EXISTS`, so opening an older
 file adds what is missing):
 
-    runs              one row per run: mission, seed, status (running | done | error), number
+    runs              one row per run: mission, seed, status (searching | recording | done |
+                      error | incomplete; 'running' in older files), number
                       of iterations, stop reason, best score / design / mode, catalog and score
                       versions, and the run header (route, suspects, proposers) as JSON.
     iterations        one row per simulated design: (run_id, idx, role) with role start |
@@ -196,12 +197,12 @@ class RunStore:
         score_version: str = "",
         run_id: str | None = None,
     ) -> str:
-        """Insert a run in status 'running'; returns its id."""
+        """Insert a run in status 'searching'; returns its id."""
         rid = run_id or f"{datetime.now(UTC):%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
         with self._lock, self.con:
             self.con.execute(
                 "INSERT INTO runs (id, mission, seed, max_iter, n_seeds, created_at, status, catalog_version, score_version)"
-                " VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?)",
+                " VALUES (?, ?, ?, ?, ?, ?, 'searching', ?, ?)",
                 (rid, mission, seed, max_iter, n_seeds, _now(), catalog_version, score_version),
             )
         return rid
@@ -280,6 +281,36 @@ class RunStore:
                 "UPDATE iterations SET drive = ? WHERE run_id = ? AND idx = ? AND role = ?",
                 (pack_drive(drive), run_id, idx, role),
             )
+
+    def finish_search(self, run_id: str, done: dict, recording: bool) -> None:
+        """The search has decided (the loop's final record): status 'recording' while its MuJoCo
+        drives are still being recorded, else 'done'."""
+        if not recording:
+            return self.finish_run(run_id, done)
+        with self._lock, self.con:
+            self.con.execute(
+                "UPDATE runs SET status = 'recording', n_iterations = ?, stop_reason = ?, best_score = ?,"
+                " best_design_hash = ?, best_mode = ? WHERE id = ?",
+                (
+                    done.get("n_iterations", 0),
+                    done.get("stop_reason"),
+                    done.get("best_score"),
+                    done.get("best_design_hash"),
+                    done.get("best_mode"),
+                    run_id,
+                ),
+            )
+
+    def mark_incomplete(self) -> int:
+        """Runs left searching / recording by a server that stopped: status 'incomplete'.
+        Call once at server start (no run is in progress then). Returns how many."""
+        with self._lock, self.con:
+            cur = self.con.execute(
+                "UPDATE runs SET status = 'incomplete', finished_at = COALESCE(finished_at, ?)"
+                " WHERE status IN ('running', 'searching', 'recording')",
+                (_now(),),
+            )
+            return cur.rowcount
 
     def finish_run(self, run_id: str, done: dict | None = None, error: str | None = None) -> None:
         """Mark a run done (with the loop's final record) or failed."""

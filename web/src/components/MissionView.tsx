@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { PastMission, StudioDrive, StudioIndex } from '../types'
+import type { PastMission, StudioDrive, StudioIndex, Terrain } from '../types'
 import { MODE_LABEL, shortName } from '../format'
 import RunPlayer from './RunPlayer'
 import {
-  getJSON, getMissions, getRun, listRuns, serverUp, startRun, streamRun, STOP_TEXT,
+  getJSON, getMissions, getRun, ITER_CHOICES, listRuns, runStatusText, serverUp, startRun, streamRun,
   type MissionInfo, type RunFinal, type RunHeader, type RunIteration, type RunRow,
 } from '../runs'
 
@@ -22,13 +22,43 @@ const pct = (v: number) => (v > 0 && v < 0.005 ? '<1%' : `${Math.round(v * 100)}
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const when = (iso: string) => iso.replace('T', ' ').slice(0, 16)
 
+/** The base surface (covers the whole route) reads as text; the chips are the hazards and their share. */
 function Suspects({ m, max = 8 }: { m: MissionInfo; max?: number }) {
+  const base = m.suspects.filter((s) => s.share >= 0.99)
+  const haz = m.suspects.filter((s) => s.share < 0.99 && s.share >= 0.005).slice(0, max)
   return (
-    <ul className="chips" aria-label="Terrain on this route">
-      {m.suspects.slice(0, max).map((s) => (
-        <li key={s.cls} className={`chip t-${s.cls}`}>{s.label} <small>{pct(s.share)}</small></li>
-      ))}
-    </ul>
+    <div className="terrain">
+      {base.length > 0 && <span className="terrain-base">{base.map((s) => s.label).join(', ')} surface</span>}
+      <ul className="chips" aria-label="Hazards on this route, share of the route">
+        {haz.map((s) => (
+          <li key={s.cls} className={`chip t-${s.cls}`}>{s.label} <small>{pct(s.share)}</small></li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Elevation profile of the mission route, rock fields marked underneath. */
+function MiniProfile({ id }: { id: string }) {
+  const [t, setT] = useState<Terrain | null>(null)
+  useEffect(() => {
+    let ok = true
+    getJSON<Terrain>(`./data/missions/${id}/terrain.json`).then((x) => ok && setT(x)).catch(() => {})
+    return () => { ok = false }
+  }, [id])
+  const W = 300, H = 40
+  if (!t || t.x_m.length < 2) return <span className="mprof" aria-hidden="true" />
+  const L = t.x_m[t.x_m.length - 1] || 1
+  const lo = Math.min(...t.elevation_m), hi = Math.max(...t.elevation_m), span = Math.max(hi - lo, 1)
+  const X = (x: number) => (x / L) * W
+  const Y = (z: number) => H - 8 - ((z - lo) / span) * (H - 12)
+  const line = t.x_m.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(t.elevation_m[i]).toFixed(1)}`).join('')
+  return (
+    <svg className="mprof" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Route elevation, ${Math.round(span)} m of relief`}>
+      <path className="mprof-g" d={`${line}L${W},${H}L0,${H}Z`} />
+      <path className="mprof-l" d={line} />
+      {t.rock_field.map((on, i) => on ? <rect key={i} className="mprof-r" x={X(i * t.segment_m)} y={H - 3} width={Math.max(X(t.segment_m), 1)} height={3} /> : null)}
+    </svg>
   )
 }
 
@@ -51,9 +81,10 @@ function Picker({ missions, past, counts }: { missions: MissionInfo[]; past: Rec
                   <b>{shortName(m.name)}</b>
                   <span className="muted">{cap(m.body)}{m.distance_m ? ` · ${(m.distance_m / 1000).toFixed(1)} km` : ''}</span>
                 </span>
+                <MiniProfile id={m.id} />
                 <Suspects m={m} max={4} />
                 <span className="mcard-f fine">
-                  {p ? <>Past designs finish {pct(p.success_rate)}{p.key_hazard ? ` · main hazard ${MODE_LABEL[p.key_hazard]}` : ''}</> : 'No past designs exported'}
+                  {p ? <>Past designs finish {pct(p.success_rate)}{p.key_hazard ? ` · main hazard ${MODE_LABEL[p.key_hazard].toLowerCase()}` : ''}</> : 'No past designs exported'}
                   {counts[m.id] ? ` · ${counts[m.id]} saved run${counts[m.id] > 1 ? 's' : ''}` : ''}
                 </span>
               </a>
@@ -83,6 +114,8 @@ function RunSession({ runId, live, terrainLabel }: { runId: string; live: boolea
           if (!ok) return
           setHeader(r.header)
           setIts(r.iterations)
+          if (r.status === 'incomplete') setErr('This run was interrupted when the server stopped; drives not recorded by then are missing.')
+          else if (r.status === 'searching' || r.status === 'recording' || r.status === 'running') setErr('This run is still in progress on another server session; showing what is saved so far.')
           setFinal({ stop_reason: r.stop_reason, n_iterations: r.n_iterations, best_score: r.best_score, best_design_hash: r.best_design_hash, best_mode: r.best_mode })
         })
         .catch((e: Error) => ok && setErr(e.message))
@@ -130,7 +163,7 @@ function SavedRuns({ runs, missionId }: { runs: RunRow[]; missionId: string }) {
               <th><a href={`#/mission/${missionId}/run/${r.id}`}>{when(r.created_at)}</a></th>
               <td className="num">{r.seed}</td>
               <td className="num">{r.n_iterations}</td>
-              <td>{r.status === 'done' ? STOP_TEXT[r.stop_reason ?? '']?.split(':')[0] ?? r.stop_reason : r.status}</td>
+              <td className={r.status === 'done' ? undefined : `st-${r.status}`}>{runStatusText(r)}</td>
               <td className="num code">{r.start_score?.toFixed(2)} → {r.best_score?.toFixed(2)}</td>
               <td>{r.best_mode && <span className={`mode m-${r.best_mode}`}>{MODE_LABEL[r.best_mode]}</span>}</td>
             </tr>
@@ -158,7 +191,14 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
   const [busy, setBusy] = useState(false)
   const [startErr, setStartErr] = useState<string | null>(null)
 
+  const [retrying, setRetrying] = useState(false)
+  const [maxIter, setMaxIter] = useState<number>(10)
+
   useEffect(() => { serverUp().then(setLive) }, [])
+  const retry = () => {
+    setRetrying(true)
+    serverUp(true).then(setLive).finally(() => setRetrying(false))
+  }
   useEffect(() => {
     if (live === null) return
     getMissions(live).then(setMissions).catch((e: Error) => setErr(e.message))
@@ -189,7 +229,7 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
       const ok = await serverUp(true)
       setLive(ok)
       if (!ok) return
-      const id = await startRun(m.id)
+      const id = await startRun(m.id, undefined, maxIter)
       location.hash = `#/mission/${m.id}/run/${id}`
     } catch (e) {
       setStartErr((e as Error).message)
@@ -200,22 +240,55 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
   const mine = runs.filter((r) => r.mission === m.id)
   const p = past[m.id]
 
+  const offline = live === false
+  const runBtn = (
+    <div className="mrun-go">
+      <label className="field iters">
+        <span>Iterations</span>
+        <select value={maxIter} onChange={(e) => setMaxIter(Number(e.target.value))} disabled={offline}>
+          {ITER_CHOICES.map((n) => <option key={n} value={n}>Up to {n}</option>)}
+        </select>
+      </label>
+      <button type="button" className={offline ? 'btn' : 'btn btn-primary'} onClick={run} disabled={busy || offline} aria-describedby={offline ? 'run-offline' : undefined}>
+        {busy ? 'Starting…' : 'Run simulation'}
+      </button>
+    </div>
+  )
+  const offlineNote = offline && (
+    <p className="fine one-line" id="run-offline">
+      Live runs need <code>rover-sim serve</code> · saved runs play offline ·{' '}
+      <button type="button" className="linkish" onClick={retry} disabled={retrying}>{retrying ? 'Checking…' : 'Retry'}</button>
+    </p>
+  )
+
   return (
     <section className="work mission">
-      <header className="mhead">
-        <div className="mhead-t">
-          <p className="kicker"><a href="#/mission">All missions</a> / {cap(m.body)}{m.distance_m ? ` · ${(m.distance_m / 1000).toFixed(1)} km route` : ''}</p>
-          <h1>{shortName(m.name)}</h1>
+      {runId ? (
+        <header className="mhead compact">
+          <h1><a href={`#/mission/${m.id}`}>{shortName(m.name)}</a></h1>
           <Suspects m={m} />
-          {p && <p className="fine">Past designs on this route finish {pct(p.success_rate)} of the time{p.key_hazard ? `; the most common failure is ${MODE_LABEL[p.key_hazard].toLowerCase()}` : ''}.</p>}
-        </div>
-        <div className="mhead-a">
-          <button type="button" className="btn btn-primary" onClick={run} disabled={busy}>{busy ? 'Starting…' : 'Run simulation'}</button>
-          {live === false && <p className="fine">Live runs need the local server: <code>rover-sim serve</code>. Saved runs below play from the snapshot.</p>}
-          {live && <p className="fine">Up to 10 iterations; saved to SQLite on the server.</p>}
-          {startErr && <p className="fine" role="alert">{startErr}</p>}
-        </div>
-      </header>
+          <div className="mhead-a">
+            {runBtn}
+            {offlineNote}
+            {startErr && <p className="fine" role="alert">{startErr}</p>}
+          </div>
+        </header>
+      ) : (
+        <header className="mhead">
+          <div className="mhead-t">
+            <p className="kicker"><a href="#/mission">All missions</a> / {cap(m.body)}{m.distance_m ? ` · ${(m.distance_m / 1000).toFixed(1)} km route` : ''}</p>
+            <h1>{shortName(m.name)}</h1>
+            <Suspects m={m} />
+            {p && <p className="fine">Past designs on this route finish {pct(p.success_rate)} of the time{p.key_hazard ? `; the most common failure is ${MODE_LABEL[p.key_hazard].toLowerCase()}` : ''}.</p>}
+          </div>
+          <div className="mhead-a">
+            {runBtn}
+            {offlineNote}
+            {live && <p className="fine">Stops early once neither proposer can improve; saved to SQLite on the server.</p>}
+            {startErr && <p className="fine" role="alert">{startErr}</p>}
+          </div>
+        </header>
+      )}
       <nav className="subnav" aria-label="Mission sections">
         {TABS.map((t) => (
           <a key={t.id} href={`#/mission/${m.id}${t.id === 'run' ? '' : `/${t.id}`}`} aria-current={tab === t.id ? 'page' : undefined}>{t.label}</a>

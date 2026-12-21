@@ -21,3 +21,8 @@ runs/*
 .impeccable/
 skills-lock.json
 .venv-gpu/
+
+# Playwright
+web/test-results/
+web/playwright-report/
+web/blob-report/

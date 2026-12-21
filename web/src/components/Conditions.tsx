@@ -32,6 +32,12 @@ export function Conditions({ mission, terrain }: { mission: Mission; terrain: Te
           <div><dt>Drive model</dt><dd>{DRIVE[mission.drive_model ?? 'empirical'] ?? mission.drive_model}</dd></div>
           <div><dt>Environment</dt><dd>{humanize(mission.environment_preset ?? 'benign')}</dd></div>
         </dl>
+        {mission.route && (
+          <p className="cond-prov">
+            Real terrain: HiRISE DTM <span className="code">{mission.route.dtm ?? mission.route.id}</span>. Slope, side slope and
+            elevation follow the recorded drive path; rocks and soil are still modelled. {mission.route.credit && <span className="muted">{mission.route.credit}.</span>}
+          </p>
+        )}
       </div>
       {env ? (
         <SolChart mission={mission} env={env} />

@@ -33,7 +33,7 @@ export function Detail({ entry, bundle: data, onClose }: { entry: GalleryEntry; 
       <header className="detail-head">
         <div>
           <h2 id="detail-h">{entry.label}</h2>
-          <p className="code muted">{entry.hash} · {kg(entry.mass_kg)} kg · {entry.kind === 'reconstruction' ? 'flown rover' : 'synthetic'}</p>
+          <p className="code muted">{entry.hash} · {kg(entry.mass_kg)} kg · {entry.kind === 'reconstruction' ? 'flown rover' : entry.kind}</p>
         </div>
         <button className="btn ghost" onClick={onClose} aria-label="Close design detail">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>

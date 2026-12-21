@@ -5,12 +5,14 @@ import { shortName } from './format'
 import { RunsView } from './components/Runs'
 import { CatalogView } from './components/CatalogView'
 import { RepairsView } from './components/Repairs'
+import { ResultsView } from './components/Results'
 
-type View = 'gallery' | 'runs' | 'repairs' | 'catalog'
+type View = 'gallery' | 'results' | 'runs' | 'repairs' | 'catalog'
 type Theme = 'auto' | 'light' | 'dark'
 
 const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'gallery', label: 'Gallery', icon: 'M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z' },
+  { id: 'results', label: 'Results', icon: 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3' },
   { id: 'runs', label: 'Runs', icon: 'M4 19 L9 12 L13 15 L20 6 M16 6h4v4' },
   { id: 'repairs', label: 'Repairs', icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z' },
   { id: 'catalog', label: 'Catalog', icon: 'M5 5h14M5 10h14M5 15h14M5 20h9' },
@@ -75,8 +77,11 @@ export default function App() {
       load<AppData['catalog']>('catalog.json'),
       load<AppData['runs']>('runs.json'),
       load<AppData['repairs']>('repairs.json'),
+      load<AppData['results']>('results.json').catch(() => null), // optional: older exports have none
     ])
-      .then(([missions, terrain, mission, catalog, runs, repairs]) => setData({ missions, terrain, mission, catalog, runs, repairs }))
+      .then(([missions, terrain, mission, catalog, runs, repairs, results]) =>
+        setData({ missions, terrain, mission, catalog, runs, repairs, results }),
+      )
       .catch((e: Error) => setError(e.message))
   }, [])
 
@@ -183,7 +188,8 @@ export default function App() {
           </div>
         )}
         {data && view === 'gallery' && !bundleError && !bundle && <p className="loading" aria-live="polite">Loading mission…</p>}
-        {data && view === 'gallery' && !bundleError && bundle && <GalleryView key={bundle.mission.id} bundle={bundle} />}
+        {data && view === 'gallery' && !bundleError && bundle && <GalleryView key={bundle.mission.id} bundle={bundle} generator={data.missions.generator} />}
+        {data && view === 'results' && <ResultsView results={data.results} />}
         {data && view === 'runs' && <RunsView data={data} />}
         {data && view === 'repairs' && <RepairsView data={data} />}
         {data && view === 'catalog' && <CatalogView data={data} />}

@@ -47,6 +47,9 @@ export const SLOT_LABEL: Record<string, string> = {
   arm: 'Arm',
   heater: 'Heater',
   comms: 'Comms',
+  avionics: 'Avionics',
+  navigation: 'Navigation',
+  steering: 'Steering',
 }
 
 export const SOIL_LABEL: Record<string, string> = {

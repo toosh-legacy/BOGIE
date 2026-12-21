@@ -46,7 +46,7 @@ export interface DesignJSON {
 export interface GalleryEntry {
   hash: string
   label: string
-  kind: 'reconstruction' | 'synthetic'
+  kind: 'reconstruction' | 'synthetic' | 'generated'
   design: DesignJSON
   parts: Record<string, PartRef>
   mass_kg: number
@@ -104,7 +104,8 @@ export interface Terrain {
   elevation_m: number[]
   slope_deg: number[]
   rock_field: boolean[]
-  rocks: [number, number][]
+  /** Rocks for the 3D drive: [along-track m, lateral m (+ left), diameter m, height m], largest first-N. */
+  rocks3d?: { total: number; shown: number; min_height_m: number; band_m: number; rocks: [number, number, number, number][] } | null
   stops_m: number[]
   soft?: boolean[]
 }
@@ -128,6 +129,8 @@ export interface Mission {
   terrain_kind?: string
   mass_cap_kg?: number
   environment?: Environment | null
+  /** Real-route provenance (catalog/routes) when terrain comes from a DTM profile. */
+  route?: { id: string; dtm?: string; dtm_dataset?: string; credit?: string } | null
 }
 
 /** Per-sol weather and ageing (rover_sim.environment), null when benign. */
@@ -150,6 +153,15 @@ export interface MissionIndexRow {
   soil: string
   designs: number
   modes: Partial<Record<Mode, number>>
+  real_route?: boolean
+  generated?: number
+}
+
+export interface GeneratorStatus {
+  status: 'ok' | 'incompatible' | 'missing'
+  model?: string
+  model_catalog?: string
+  catalog: string
 }
 
 export interface MissionBundle {
@@ -260,6 +272,8 @@ export interface RepairCase {
   evidence: string[]
   sim: Record<'before' | 'after', { mode: Mode; progress: number; fail_x_m: number | null; score: number }>
   consistent: boolean
+  /** stored record from an older catalog, not re-simulated */
+  stale?: boolean
   sims_used: number | null
   side_svg: Record<'before' | 'after', string>
 }
@@ -280,8 +294,22 @@ export interface AppData {
   /** mars_rocky_v1 terrain/mission, used by the repairs view */
   terrain: Terrain
   mission: Mission
-  missions: { seed: number; missions: MissionIndexRow[] }
+  missions: { seed: number; generator?: GeneratorStatus; missions: MissionIndexRow[] }
   catalog: Catalog
   runs: RunsData
   repairs: RepairsData
+  results: Results | null
+}
+
+type CI = [number, number]
+type MS = [number, number] | null
+
+export interface Results {
+  full_run: { source: string; ci: string; rows: { mission: string; sims: number; n: number; a_gap: CI; b_gap: CI; a_true_mean: CI; b_true_mean: CI; true_diff_b_minus_a: CI; b_better_calibrated: number; b_higher_true: number }[] } | null
+  gnn_vs_mlp: { source: string; n_train: number; missions: Record<string, Record<'unseen_parts' | 'random_split', Record<'mlp' | 'gnn', { mae: number; baseline_mae: number; mode_accuracy: number; coverage_2sigma: number; n_test: number }>>> } | null
+  corpus_value: { source: string; train_rows_full: number; test: { uniform: number; boundary: number }; arms: Record<string, Record<string, { n_train: number; uniform: { mae: number; success_auc: number; mode_acc: number }; boundary: { mae: number; success_auc: number; mode_acc: number } }>> } | null
+  calibration: { source: string; target: number; n_calib: number; pooled: Record<string, CI>; held_out: Record<string, Record<string, CI>>; modes: Record<string, number> } | null
+  generative: { source: string; budget: number; reps: number; holdout: string; model: string; summary: Record<string, Record<string, Record<string, MS>>>; upgrades: { holdout: string[]; reps: number | null; summary: Record<string, Record<string, Record<string, MS>>> } } | null
+  multifidelity: { source: string; missions: string[]; seeds: number[]; gif: string | null; summary: Record<string, number | Record<string, number>>; runs: { mission: string; seed: number; baseline_fail_in_mujoco: number; verify_drives: number; verify_s: number; screen_s: number; baseline_pass: number; mf_pass: number }[] } | null
+  bench: { source: string[]; physics?: { n_designs: number; n_segments: number; backend: string; missions: Record<string, { numpy_s: number; jax_s: number; speedup: number; max_rel_err_power: number; drive_model: string }> }; surrogate_cpu?: Record<string, number>; gpu?: { device: string; rows: number; predict_rows: number; results: { model: string; device: string; fit_s: number; predict_s: number }[] } } | null
 }

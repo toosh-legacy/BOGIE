@@ -1,22 +1,38 @@
 import { useMemo, useState } from 'react'
-import type { GalleryEntry, MissionBundle, Mode } from '../types'
+import type { GalleryEntry, GeneratorStatus, MissionBundle, Mode } from '../types'
 import { MODES, MODE_LABEL, fmt, kg, short, shortName } from '../format'
 import { TraverseStrip } from './TraverseStrip'
 import { Detail } from './Detail'
 import { Conditions } from './Conditions'
 
 type Sort = 'stopped' | 'score' | 'mass' | 'progress'
+type Kind = 'all' | GalleryEntry['kind']
 
-export function GalleryView({ bundle }: { bundle: MissionBundle }) {
+const KIND_LABEL: Record<GalleryEntry['kind'], string> = { reconstruction: 'Flown', synthetic: 'Synthetic', generated: 'Generated' }
+
+/** Why a mission has no generated designs, in plain words. */
+const generatorNote = (g?: GeneratorStatus) =>
+  !g || g.status === 'missing'
+    ? 'no generative model has been trained yet.'
+    : g.status === 'incompatible'
+      ? `generator not yet retrained for catalog ${g.catalog.split('@')[0]}: model ${g.model} was trained on ${g.model_catalog?.split('@')[0]}.`
+      : 'the generator produced no valid designs for this mission.'
+
+export function GalleryView({ bundle, generator }: { bundle: MissionBundle; generator?: GeneratorStatus }) {
   const { gallery, terrain, mission } = bundle
   const [mode, setMode] = useState<Mode | 'ALL'>('ALL')
-  const [kind, setKind] = useState<'all' | 'reconstruction' | 'synthetic'>('all')
+  const [kind, setKind] = useState<Kind>('all')
   const [sort, setSort] = useState<Sort>('stopped')
   const [selected, setSelected] = useState<string | null>(null)
 
   const counts = useMemo(() => {
     const c: Partial<Record<Mode, number>> = {}
     for (const e of gallery.entries) c[e.result.mode] = (c[e.result.mode] ?? 0) + 1
+    return c
+  }, [gallery])
+  const kinds = useMemo(() => {
+    const c: Record<GalleryEntry['kind'], number> = { reconstruction: 0, synthetic: 0, generated: 0 }
+    for (const e of gallery.entries) c[e.kind]++
     return c
   }, [gallery])
 
@@ -65,14 +81,21 @@ export function GalleryView({ bundle }: { bundle: MissionBundle }) {
               </button>
             ))}
           </div>
-          <label className="field">
-            <span>Source</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-              <option value="all">All designs</option>
-              <option value="reconstruction">Flown rovers</option>
-              <option value="synthetic">Synthetic</option>
-            </select>
-          </label>
+          <div className="seg" role="radiogroup" aria-label="Source">
+            {(['all', 'reconstruction', 'synthetic', 'generated'] as const).map((k) => (
+              <button
+                key={k}
+                role="radio"
+                aria-checked={kind === k}
+                className={kind === k ? 'on' : ''}
+                disabled={k !== 'all' && kinds[k] === 0}
+                title={k === 'generated' && kinds.generated === 0 ? generatorNote(generator) : undefined}
+                onClick={() => setKind(k)}
+              >
+                {k === 'all' ? 'Any source' : KIND_LABEL[k]} <span className="n">{k === 'all' ? gallery.entries.length : kinds[k]}</span>
+              </button>
+            ))}
+          </div>
           <label className="field">
             <span>Sort</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
@@ -83,6 +106,7 @@ export function GalleryView({ bundle }: { bundle: MissionBundle }) {
             </select>
           </label>
         </div>
+        {kinds.generated === 0 && <p className="fine gen-note">Generated designs: {generatorNote(generator)}</p>}
         {rows.length === 0 ? (
           <p className="empty">No design matches these filters. Choose “All” to see every sheet.</p>
         ) : (
@@ -105,6 +129,7 @@ export function GalleryView({ bundle }: { bundle: MissionBundle }) {
                       </button>
                     </h2>
                     <span className={`mode m-${e.result.mode}`}>{MODE_LABEL[e.result.mode]}</span>
+                    {e.kind === 'generated' && <span className="kind-tag">generated</span>}
                     <dl>
                       <div><dt>score</dt><dd>{fmt(e.result.score, 3)}</dd></div>
                       <div><dt>mass</dt><dd>{kg(e.mass_kg)} kg</dd></div>

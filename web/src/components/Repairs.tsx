@@ -100,7 +100,8 @@ export function RepairsView({ data }: { data: AppData }) {
                   <ol className="why">{c.why.map((e, i) => <li key={i}>{e}</li>)}</ol>
                 </div>
               </div>
-              {!c.consistent && <p className="warn">Re-simulation on this terrain disagrees with the stored repair record.</p>}
+              {c.stale && <p className="fine">Recorded with an earlier parts catalog; shown as stored, not re-simulated.</p>}
+              {!c.stale && !c.consistent && <p className="warn">Re-simulation on this terrain disagrees with the stored repair record.</p>}
             </article>
           </li>
         ))}

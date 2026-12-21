@@ -38,6 +38,10 @@ const readPalette = (): Palette => {
   }
 }
 
+/** Rocks are drawn within this distance of the rover, refreshed every ROCK_STEP_M of travel. */
+const ROCK_WINDOW_M = 30
+const ROCK_STEP_M = 4
+
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Mesh with light shading plus ink edges, the drawing look. */
@@ -234,6 +238,13 @@ const elevAt = (T: Terrain, x: number) => {
   return T.elevation_m[i] + f * (T.elevation_m[i + 1] - T.elevation_m[i])
 }
 
+const rockNote = (T: Terrain) => {
+  const r = T.rocks3d
+  if (!r || !r.shown) return 'No rocks on this route.'
+  const part = r.shown < r.total ? `the ${r.shown.toLocaleString()} largest of ${r.total.toLocaleString()} rocks (${Math.round(r.min_height_m * 100)} cm tall and up)` : `all ${r.total.toLocaleString()} rocks`
+  return `Rocks: ${part}, drawn within ${ROCK_WINDOW_M} m of the rover at their simulated size and lateral offset; the spot inside each ${T.segment_m} m segment is for display.`
+}
+
 interface SceneApi {
   setDrive: (on: boolean) => void
   setPos: (m: number) => void
@@ -304,9 +315,44 @@ export default function Rover3D({ hash, geometry, terrain, distance, failX, prog
       const h = geometry.wheelbase_m / 2 || 0.5
       return Math.atan2(elevAt(terrain, x + h) - elevAt(terrain, x - h), 2 * h)
     }
+    // rocks: one instanced low-poly mesh, refilled with the rocks in a window around the rover
+    const rocks = terrain.rocks3d?.rocks ?? []
+    const halfW = Math.max(geometry.track_width_m / 2 + 1.2, rocks.length ? (terrain.rocks3d?.band_m ?? 0) + 0.3 : 0)
+    let rockMesh: THREE.InstancedMesh | null = null
+    let rockAt = Number.NaN
+    const updateRocks = (x: number) => {
+      if (!rockMesh || Math.abs(x - rockAt) < ROCK_STEP_M) return
+      rockAt = x
+      const m = new THREE.Matrix4()
+      const q = new THREE.Quaternion()
+      const e = new THREE.Euler()
+      const p = new THREE.Vector3()
+      const sc = new THREE.Vector3()
+      let k = 0
+      for (let i = 0; i < rocks.length; i++) {
+        const [rx, ry, d, h] = rocks[i]
+        if (rx < x - ROCK_WINDOW_M || rx > x + ROCK_WINDOW_M) continue
+        const j = (i * 0.618034) % 1 // golden-ratio hash: stable per-rock shape and yaw
+        e.set((j - 0.5) * 0.4, j * Math.PI * 2, (0.5 - j) * 0.3)
+        q.setFromEuler(e)
+        p.set(rx, elevAt(terrain, rx), -ry) // half buried: centre at ground level, top at +h
+        sc.set(d * (0.85 + 0.3 * j), 2 * h, d * (1.15 - 0.3 * j))
+        rockMesh.setMatrixAt(k++, m.compose(p, q, sc))
+      }
+      rockMesh.count = k
+      rockMesh.instanceMatrix.needsUpdate = true
+      rockMesh.computeBoundingSphere()
+    }
     const buildDrive = () => {
       const g = new THREE.Group()
-      g.add(buildTerrain(terrain, geometry.track_width_m / 2 + 1.2, P))
+      g.add(buildTerrain(terrain, halfW, P))
+      if (rocks.length) {
+        const mat = new THREE.MeshLambertMaterial({ color: P.basalt.clone().lerp(P.paper, 0.2), flatShading: true })
+        rockMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 0), mat, rocks.length)
+        rockMesh.count = 0
+        rockMesh.frustumCulled = false
+        g.add(rockMesh)
+      }
       const pts = terrain.x_m.map((x, i) => new THREE.Vector3(x, terrain.elevation_m[i] + 0.03, 0))
       trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: P.ink }))
       g.add(trail)
@@ -315,15 +361,15 @@ export default function Rover3D({ hash, geometry, terrain, distance, failX, prog
       const postH = Math.max(geometry.mast_height_m * 1.4, 2)
       const color = ok ? P.sage : P.rust
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, postH, 0.08), new THREE.MeshLambertMaterial({ color }))
-      post.position.set(endM, z0 + postH / 2, -(geometry.track_width_m / 2 + 1.2))
+      post.position.set(endM, z0 + postH / 2, -halfW)
       g.add(post)
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, geometry.track_width_m + 2.4), new THREE.MeshLambertMaterial({ color }))
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2 * halfW), new THREE.MeshLambertMaterial({ color }))
       bar.position.set(endM, z0 + postH, 0)
       g.add(bar)
       for (const s of terrain.stops_m) {
         const zs = elevAt(terrain, s)
         const tick = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1, 0.04), new THREE.MeshLambertMaterial({ color: P.ink3 }))
-        tick.position.set(s, zs + 0.5, geometry.track_width_m / 2 + 1.2)
+        tick.position.set(s, zs + 0.5, halfW)
         g.add(tick)
       }
       return g
@@ -338,6 +384,7 @@ export default function Rover3D({ hash, geometry, terrain, distance, failX, prog
       const dy = rover.position.y + geometry.mast_height_m * 0.4 - controls.target.y
       controls.target.y += dy
       camera.position.y += dy
+      updateRocks(x)
       if (trail) {
         const i = Math.max(1, Math.min(terrain.x_m.length, Math.floor(x / terrain.segment_m) + 1))
         trail.geometry.setDrawRange(0, i)
@@ -546,7 +593,7 @@ export default function Rover3D({ hash, geometry, terrain, distance, failX, prog
       )}
       <p className="fine">
         {drive
-          ? 'Route at true scale, ticks every 10 m; sand-tinted ground is soft sand, slate is rock field. Rocks are not drawn.'
+          ? `Route at true scale, ticks every 10 m; sand-tinted ground is soft sand, slate is rock field. ${rockNote(terrain)}`
           : 'Built from the layout: drag to orbit, scroll to zoom. Grid cells 0.5 m.'}
       </p>
     </div>

@@ -2,16 +2,16 @@
 
 Two modules feed the learned surrogates more, and more useful, data:
 
-* `rover_sim.datagen` builds a large simulated corpus with several sampling strategies, across every
+* `rover_sim.data.datagen` builds a large simulated corpus with several sampling strategies, across every
   mission and several terrain seeds. It runs in parallel, writes shards, and can resume.
-* `rover_sim.external_data` imports real terrain (HiRISE and MOLA DTMs in PDS3 format) and real
+* `rover_sim.data.external_data` imports real terrain (HiRISE and MOLA DTMs in PDS3 format) and real
   rover traverses (MMGIS GeoJSON). It turns a DTM plus a path into a simulator `Terrain`.
 
 ## Building a corpus
 
 ```
-python scripts/build_corpus.py build --size 220000 --missions all --seeds 3 --workers 12 --version c1 --gnn-committee
-python scripts/build_corpus.py value --version c1          # what is the data worth?
+python scripts/data/build_corpus.py build --size 220000 --missions all --seeds 3 --workers 12 --version c1 --gnn-committee
+python scripts/data/build_corpus.py value --version c1          # what is the data worth?
 ```
 
 `--size` is the total number of (design, mission) pairs. It is split evenly over the missions
@@ -71,13 +71,14 @@ old corpora still load correctly when modes are appended.
 ### Loading
 
 ```python
-from rover_sim import datagen as dg
-ds = dg.load_corpus("c1")                        # one row per (design, mission, terrain seed)
-agg = dg.load_corpus("c1", aggregate=True)       # one row per (design, mission): seed-mean score/margins,
-                                                 # modal mode, meta["min_score"], meta["success_frac"]
-one = dg.load_corpus("c1", missions=["mars_jezero_delta_v1"])   # meta["mission"] set -> GraphEnsemble.fit works
-train, val, test = dg.split_by_hash(agg)         # by design hash: no leakage across seeds or missions
-cat = dg.corpus_catalog("c1")                    # the catalog the corpus was built with
+from rover_sim.data import datagen as dg
+
+ds = dg.load_corpus("c1")  # one row per (design, mission, terrain seed)
+agg = dg.load_corpus("c1", aggregate=True)  # one row per (design, mission): seed-mean score/margins,
+# modal mode, meta["min_score"], meta["success_frac"]
+one = dg.load_corpus("c1", missions=["mars_jezero_delta_v1"])  # meta["mission"] set -> GraphEnsemble.fit works
+train, val, test = dg.split_by_hash(agg)  # by design hash: no leakage across seeds or missions
+cat = dg.corpus_catalog("c1")  # the catalog the corpus was built with
 ```
 
 `X` is float32 and matches `dataset.encode_inputs`: a one-hot design, then the knobs, then
@@ -119,8 +120,8 @@ and parser.
 | `msl_traverse`, `msl_waypoints` | Curiosity drive path / waypoints (GeoJSON) | 1.4 / 0.7 MB |
 
 ```
-python scripts/fetch_external.py --check                    # list + confirm sizes via HEAD; downloads nothing
-python scripts/fetch_external.py --ids hirise_dtm_jezero_002387_003798 --yes
+python scripts/data/fetch_external.py --check                    # list + confirm sizes via HEAD; downloads nothing
+python scripts/data/fetch_external.py --ids hirise_dtm_jezero_002387_003798 --yes
 ```
 
 Nothing downloads without `--yes`. Files are cached in `runs/external/<id>/`, and `fetch.json`

@@ -5,11 +5,11 @@ import sqlite3
 import numpy as np
 import pytest
 
-from rover_sim.design import Design, from_rover
-from rover_sim.experience import ExperienceLog, credit_stats, pair_stats
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.simulator import simulate_batch
+from rover_sim.catalog.design import Design, from_rover
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.data.experience import ExperienceLog, credit_stats, pair_stats
+from rover_sim.sim.simulator import simulate_batch
 
 
 @pytest.fixture(scope="module")
@@ -72,7 +72,9 @@ def test_append_only(log, cat, mars):
 
 def fixture_rows():
     # hand-built log: wheel A succeeds 2/3, wheel B 0/2; rocky vs sandy terrain
-    base = {f"p_{s}": "x" for s in ("chassis", "suspension", "motor", "battery", "power", "mast", "arm", "heater", "comms")}
+    base = {
+        f"p_{s}": "x" for s in ("chassis", "suspension", "motor", "battery", "power", "mast", "arm", "heater", "comms")
+    }
     rows = []
     for wheel, mode, score, energy, terrain in [
         ("A", "SUCCESS", 0.9, 0.5, "rocky"),
@@ -81,8 +83,18 @@ def fixture_rows():
         ("B", "ENERGY_DEATH", 0.1, 0.0, "rocky"),
         ("B", "SLOPE_STALL", 0.3, 0.6, "sandy"),
     ]:
-        rows.append({**base, "p_wheel": wheel, "mode": mode, "score": score, "energy_margin": energy,
-                     "stability_margin_deg": 10.0, "terrain_kind": terrain, "mission_id": f"m_{terrain}"})
+        rows.append(
+            {
+                **base,
+                "p_wheel": wheel,
+                "mode": mode,
+                "score": score,
+                "energy_margin": energy,
+                "stability_margin_deg": 10.0,
+                "terrain_kind": terrain,
+                "mission_id": f"m_{terrain}",
+            }
+        )
     return rows
 
 
@@ -108,7 +120,7 @@ def test_pair_stats():
 
 def test_stats_from_real_log(log, cat, mars):
     rng = np.random.default_rng(0)
-    from rover_sim.dataset import sample_valid_designs
+    from rover_sim.ml.dataset import sample_valid_designs
 
     ds = sample_valid_designs(cat, mars, 120, rng)
     log.record(ds, simulate_batch(ds, mars, cat, seed=0), mars, cat)

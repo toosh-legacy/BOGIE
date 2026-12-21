@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.design import DesignEncoder, from_rover
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.search import GAConfig, GeneticSearch, repair
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.design import DesignEncoder, from_rover
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.search.genetic import GAConfig, GeneticSearch, repair
 
 
 @pytest.fixture(scope="module")

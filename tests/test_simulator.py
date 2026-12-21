@@ -5,13 +5,13 @@ import time
 import numpy as np
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.design import Design, from_rover, random_design
-from rover_sim.mission import load_mission
-from rover_sim.parts import load_catalog
-from rover_sim.simulator import FailureMode as F
-from rover_sim.simulator import simulate, simulate_batch
-from rover_sim.synthetic import generate_variants
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.design import Design, from_rover, random_design
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import load_catalog
+from rover_sim.catalog.synthetic import generate_variants
+from rover_sim.sim.simulator import FailureMode as F
+from rover_sim.sim.simulator import simulate, simulate_batch
 
 
 @pytest.fixture(scope="module")
@@ -70,17 +70,25 @@ def test_energy_death(cat, mars):
 
 
 def test_rock_block(cat, mars):
-    rocky = mars.model_copy(update={"terrain": mars.terrain.model_copy(update={"rock_density_per_100m": 25, "rock_size_scale_m": 0.3})})
+    rocky = mars.model_copy(
+        update={"terrain": mars.terrain.model_copy(update={"rock_density_per_100m": 25, "rock_size_scale_m": 0.3})}
+    )
     assert simulate(from_rover(cat, "sojourner"), rocky, cat, seed=0).mode == F.ROCK_BLOCK
 
 
 def test_slope_stall(cat, mars):
-    steep = mars.model_copy(update={"terrain": mars.terrain.model_copy(update={"slope_mean_deg": 26, "slope_std_deg": 1, "slope_max_deg": 30})})
+    steep = mars.model_copy(
+        update={
+            "terrain": mars.terrain.model_copy(update={"slope_mean_deg": 26, "slope_std_deg": 1, "slope_max_deg": 30})
+        }
+    )
     assert simulate(base(cat), steep, cat, seed=0).mode == F.SLOPE_STALL
 
 
 def test_tip_over(cat, mars):
-    tilted = mars.model_copy(update={"terrain": mars.terrain.model_copy(update={"side_slope_std_deg": 40, "side_slope_max_deg": 60})})
+    tilted = mars.model_copy(
+        update={"terrain": mars.terrain.model_copy(update={"side_slope_std_deg": 40, "side_slope_max_deg": 60})}
+    )
     assert simulate(from_rover(cat, "yutu2"), tilted, cat, seed=0).mode == F.TIP_OVER
 
 

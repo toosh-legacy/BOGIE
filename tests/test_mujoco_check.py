@@ -2,11 +2,11 @@ import pytest
 
 mujoco = pytest.importorskip("mujoco")
 
-from rover_sim import mujoco_check as mc  # noqa: E402
-from rover_sim import physics as ph  # noqa: E402
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
-from rover_sim.parts import load_catalog  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.catalog.parts import load_catalog  # noqa: E402
+from rover_sim.fidelity import mujoco_check as mc  # noqa: E402
+from rover_sim.sim import physics as ph  # noqa: E402
 
 G = 3.71
 

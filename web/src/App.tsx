@@ -177,14 +177,14 @@ export default function App() {
         {error && (
           <div className="empty" role="alert">
             <p><strong>Couldn't load run data.</strong> {error}</p>
-            <p>Export it with <code>python scripts/export_web.py</code>, then reload.</p>
+            <p>Export it with <code>python scripts/web/export_web.py</code>, then reload.</p>
           </div>
         )}
         {!data && !error && <p className="loading" aria-live="polite">Loading traverse data…</p>}
         {data && view === 'gallery' && bundleError && (
           <div className="empty" role="alert">
             <p><strong>Couldn't load this mission.</strong> {bundleError}</p>
-            <p>Export it with <code>python scripts/export_web.py</code>, then reload.</p>
+            <p>Export it with <code>python scripts/web/export_web.py</code>, then reload.</p>
           </div>
         )}
         {data && view === 'gallery' && !bundleError && !bundle && <p className="loading" aria-live="polite">Loading mission…</p>}

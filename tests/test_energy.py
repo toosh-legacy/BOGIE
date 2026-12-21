@@ -5,10 +5,10 @@ import dataclasses
 import numpy as np
 import pytest
 
-from rover_sim.design import from_rover
-from rover_sim.mission import load_mission
-from rover_sim.parts import load_catalog
-from rover_sim.physics import (
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import load_catalog
+from rover_sim.sim.physics import (
     base_loads_w,
     design_params,
     energy_step,

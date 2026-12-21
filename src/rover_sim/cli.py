@@ -14,14 +14,14 @@ import numpy as np
 
 
 def _cat(real_only: bool):
-    from .experiment import experiment_catalog
-    from .parts import load_catalog
+    from rover_sim.catalog.experiment import experiment_catalog
+    from rover_sim.catalog.parts import load_catalog
 
     return load_catalog() if real_only else experiment_catalog()
 
 
 def _designs(args, cat):
-    from .design import Design, from_rover
+    from rover_sim.catalog.design import Design, from_rover
 
     if getattr(args, "design", None):
         raw = json.loads(Path(args.design).read_text())
@@ -35,9 +35,10 @@ def _designs(args, cat):
 
 
 def cmd_catalog(args) -> int:
+    """``rover-sim catalog``: list parts per slot."""
     cat = _cat(not args.synthetic)
     print(f"catalog {cat.version}")
-    from .parts import SLOTS
+    from rover_sim.catalog.parts import SLOTS
 
     for s in SLOTS:
         ids = cat.slot_ids(s)
@@ -51,15 +52,16 @@ def cmd_catalog(args) -> int:
 
 
 def cmd_simulate(args) -> int:
-    from .mission import load_mission
-    from .simulator import simulate_batch
+    """``rover-sim simulate``: run named or random designs through a mission and print results."""
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.sim.simulator import simulate_batch
 
     cat = _cat(real_only=False)
     m = load_mission(args.mission)
     named = _designs(args, cat)
     res = simulate_batch([d for _, d in named], m, cat, seed=args.seed)
     if args.log:
-        from .experience import ExperienceLog
+        from rover_sim.data.experience import ExperienceLog
 
         ExperienceLog(args.log).record([d for _, d in named], res, m, cat, terrain_seed=args.seed, run_id="cli")
     if args.json:
@@ -68,21 +70,29 @@ def cmd_simulate(args) -> int:
     print(f"mission {m.id}  terrain seed {args.seed}")
     print(f"{'design':16s} {'mode':13s} {'score':>6s} {'progress':>8s} {'sols':>6s} {'min SoC':>7s} {'tip deg':>7s}")
     for (n, _), r in zip(named, res):
-        print(f"{n:16s} {r.mode.value:13s} {r.score:6.3f} {r.progress:8.0%} {r.time_sols:6.2f} {r.energy_margin:7.2f} {r.stability_margin_deg:7.1f}")
+        print(
+            f"{n:16s} {r.mode.value:13s} {r.score:6.3f} {r.progress:8.0%} {r.time_sols:6.2f} {r.energy_margin:7.2f} {r.stability_margin_deg:7.1f}"
+        )
     return 0
 
 
 def cmd_search(args) -> int:
-    from .dataset import sample_valid_designs
-    from .mission import load_mission
-    from .runs import new_run
-    from .search import GAConfig, GeneticSearch
-    from .simulator import simulate_batch
+    """``rover-sim search``: fit a surrogate on random designs, run the GA, and simulate the winners."""
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.data.runs import new_run
+    from rover_sim.ml.dataset import sample_valid_designs
+    from rover_sim.search.genetic import GAConfig, GeneticSearch
+    from rover_sim.sim.simulator import simulate_batch
 
     cat = _cat(real_only=False)
     m = load_mission(args.mission)
     cfg = GAConfig(pop=args.pop, generations=args.generations, seed=args.seed)
-    run = new_run("search", {"mission": m.id, **cfg.__dict__, "terrain_seed": args.terrain_seed}, root=Path(args.out) if args.out else None, catalog_version=cat.version)
+    run = new_run(
+        "search",
+        {"mission": m.id, **cfg.__dict__, "terrain_seed": args.terrain_seed},
+        root=Path(args.out) if args.out else None,
+        catalog_version=cat.version,
+    )
 
     def fit(ds):
         return np.array([r.score for r in simulate_batch(ds, m, cat, seed=args.terrain_seed)])
@@ -91,7 +101,9 @@ def cmd_search(args) -> int:
     h = GeneticSearch(cat, m, fit, cfg, initial=init).run()
     best = h.final[int(np.argmax(h.final_fitness))]
     r = simulate_batch([best], m, cat, seed=args.terrain_seed)[0]
-    run.write_json("results.json", {"best": best.model_dump(), "result": r.summary(), "best_curve": h.best, "mean_curve": h.mean})
+    run.write_json(
+        "results.json", {"best": best.model_dump(), "result": r.summary(), "best_curve": h.best, "mean_curve": h.mean}
+    )
     print(f"best {best.hash}  {r.mode.value}  score {r.score:.3f}  ({run.path})")
     for s, pid in best.parts.items():
         print(f"  {s:11s} {pid}")
@@ -99,19 +111,27 @@ def cmd_search(args) -> int:
 
 
 def cmd_repair(args) -> int:
-    from .fixing import crippled_perseverance, export_repair_gallery, repair_loop
-    from .mission import load_mission
-    from .runs import new_run
+    """``rover-sim repair``: diagnose and repair a failed design, verifying each step by simulation."""
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.data.runs import new_run
+    from rover_sim.search.fixing import crippled_perseverance, export_repair_gallery, repair_loop
 
     cat = _cat(real_only=False)
     m = load_mission(args.mission)
     named = [("crippled Perseverance", crippled_perseverance(cat))] if args.crippled else _designs(args, cat)
-    run = new_run("repair", {"mission": m.id, "budget": args.budget, "seed": args.seed}, root=Path(args.out) if args.out else None, catalog_version=cat.version)
+    run = new_run(
+        "repair",
+        {"mission": m.id, "budget": args.budget, "seed": args.seed},
+        root=Path(args.out) if args.out else None,
+        catalog_version=cat.version,
+    )
     cases = []
     for n, d in named:
         t = repair_loop(d, cat, m, budget=args.budget, seed=args.seed)
         cases.append((n, t))
-        print(f"{n}: {t.start_result.mode.value} ({t.start_result.score:.3f}) -> {t.final_result.mode.value} ({t.final_result.score:.3f}) in {t.sims_used} sims")
+        print(
+            f"{n}: {t.start_result.mode.value} ({t.start_result.score:.3f}) -> {t.final_result.mode.value} ({t.final_result.score:.3f}) in {t.sims_used} sims"
+        )
         for s in t.steps:
             mark = "kept" if s.accepted else "rejected"
             print(f"  {s.slot}: {s.old} -> {s.new}  [{s.after_mode} {s.after_score:.3f}, {mark}]")
@@ -122,7 +142,8 @@ def cmd_repair(args) -> int:
 
 
 def cmd_report(args) -> int:
-    from .experience import DEFAULT_DB, ExperienceLog, credit_report
+    """``rover-sim report``: part credit statistics from the experience log."""
+    from rover_sim.data.experience import DEFAULT_DB, ExperienceLog, credit_report
 
     db = Path(args.db) if args.db else DEFAULT_DB
     if not db.exists():
@@ -133,39 +154,60 @@ def cmd_report(args) -> int:
 
 
 def cmd_generate(args) -> int:
-    from . import generative as G
-    from .mission import load_mission
+    """``rover-sim generate``: sample designs from the trained CVAE and return only simulator-verified ones."""
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.ml import generative as G
 
     path = Path(args.model) if args.model else G.latest_model()
     if path is None or not (path / "model.json").exists():
-        sys.exit("no trained generator; run `python scripts/generative_eval.py` or pass --model DIR")
+        sys.exit("no trained generator; run `python scripts/ml/generative_eval.py` or pass --model DIR")
     cat = _cat(real_only=False)
     gen = G.DesignGenerator.load(path, cat)
     m = load_mission(args.mission)
     guide = None
     if args.guided:
-        from .surrogate import Ensemble
+        from rover_sim.ml.surrogate import Ensemble
 
         sur = sorted(path.glob("surrogate*/model.json"))
         if not sur:
             sys.exit(f"--guided needs a surrogate under {path}/surrogate*/")
         guide = G.SurrogateGuidance(Ensemble.load(sur[0].parent), cat, k=args.k)
     seeds = tuple(range(args.verify_seeds))
-    r = G.generate(gen, m, args.n, cat, temperature=args.temperature, guidance=guide, seed=args.seed,
-                   verify_seeds=seeds, novel_parts="wheel" if args.novel_wheels else None)
+    r = G.generate(
+        gen,
+        m,
+        args.n,
+        cat,
+        temperature=args.temperature,
+        guidance=guide,
+        seed=args.seed,
+        verify_seeds=seeds,
+        novel_parts="wheel" if args.novel_wheels else None,
+    )
     if args.json:
-        print(json.dumps({"model": gen.version, "mission": m.id, "metrics": r.metrics, "top": r.table(args.top)}, indent=1, default=str))
+        print(
+            json.dumps(
+                {"model": gen.version, "mission": m.id, "metrics": r.metrics, "top": r.table(args.top)},
+                indent=1,
+                default=str,
+            )
+        )
         return 0
     mt = r.metrics
     print(f"generator {gen.version}  mission {m.id}  {len(r.designs)} designs verified on {len(seeds)} terrain seed(s)")
-    print(f"success {mt['success_rate']:.0%}  robust {mt['robust_success_rate']:.0%}  top-10 {mt['top10_score']:.3f}  "
-          f"valid before repair {mt['raw_valid_frac']:.0%}  novelty {mt['novelty']:.0%}  diversity {mt['diversity']:.2f}")
+    print(
+        f"success {mt['success_rate']:.0%}  robust {mt['robust_success_rate']:.0%}  top-10 {mt['top10_score']:.3f}  "
+        f"valid before repair {mt['raw_valid_frac']:.0%}  novelty {mt['novelty']:.0%}  diversity {mt['diversity']:.2f}"
+    )
     for row in r.table(args.top):
-        print(f"  {row['hash']}  score {row['mean_score']:.3f}  {'ROBUST' if row['robust_success'] else '/'.join(row['modes'])}")
+        print(
+            f"  {row['hash']}  score {row['mean_score']:.3f}  {'ROBUST' if row['robust_success'] else '/'.join(row['modes'])}"
+        )
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the ``rover-sim`` argument parser with one subcommand per ``cmd_*`` function."""
     p = argparse.ArgumentParser(prog="rover-sim", description="BOGIE rover schematic planning simulator")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -227,6 +269,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Entry point for the ``rover-sim`` console script."""
     args = build_parser().parse_args(argv)
     return args.fn(args)
 

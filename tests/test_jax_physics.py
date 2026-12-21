@@ -7,12 +7,12 @@ jax = pytest.importorskip("jax")
 
 import jax.numpy as jnp  # noqa: E402
 
-from rover_sim import jax_physics as J  # noqa: E402
-from rover_sim import physics as P  # noqa: E402
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.experiment import experiment_catalog  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
-from rover_sim.terrain import generate_terrain  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.experiment import experiment_catalog  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.sim import jax_physics as J  # noqa: E402
+from rover_sim.sim import physics as P  # noqa: E402
+from rover_sim.sim.terrain import generate_terrain  # noqa: E402
 
 RTOL = 1e-6
 
@@ -54,10 +54,18 @@ def test_solar_and_tip_parity(cat):
     ref = np.stack([P.solar_cumulative_wh(p.take([i]), m, th) for i in range(p.n)])
     np.testing.assert_allclose(np.asarray(J.solar_cumulative_wh(jp, ms, th)), ref, rtol=RTOL, atol=1e-9)
     rock = t.max_rock_per_segment()
-    np.testing.assert_allclose(np.asarray(J.tip_margin_deg(jp, t.side_slope_deg, t.slope_deg, rock)),
-                               P.tip_margin_deg(p, t.side_slope_deg, t.slope_deg, rock), rtol=RTOL, atol=1e-9)
-    np.testing.assert_allclose(np.asarray(J.tip_margin_deg(jp, t.side_slope_deg, t.slope_deg)),
-                               P.tip_margin_deg(p, t.side_slope_deg, t.slope_deg), rtol=RTOL, atol=1e-9)
+    np.testing.assert_allclose(
+        np.asarray(J.tip_margin_deg(jp, t.side_slope_deg, t.slope_deg, rock)),
+        P.tip_margin_deg(p, t.side_slope_deg, t.slope_deg, rock),
+        rtol=RTOL,
+        atol=1e-9,
+    )
+    np.testing.assert_allclose(
+        np.asarray(J.tip_margin_deg(jp, t.side_slope_deg, t.slope_deg)),
+        P.tip_margin_deg(p, t.side_slope_deg, t.slope_deg),
+        rtol=RTOL,
+        atol=1e-9,
+    )
 
 
 def test_with_design_reproduces_params(cat):
@@ -94,9 +102,12 @@ def test_vmap_matches_loop(cat):
     n = 1000
     idx = rng.integers(0, len(cat.rovers), n)
     big = jax.tree_util.tree_map(lambda a: a[idx], jp)
-    big = J.with_design(big, wheel_d=big["wheel_d"] * rng.uniform(0.8, 1.2, n),
-                        wheel_w=big["wheel_w"] * rng.uniform(0.8, 1.2, n),
-                        speed_frac=jnp.asarray(rng.uniform(0.3, 1.0, n)))
+    big = J.with_design(
+        big,
+        wheel_d=big["wheel_d"] * rng.uniform(0.8, 1.2, n),
+        wheel_w=big["wheel_w"] * rng.uniform(0.8, 1.2, n),
+        speed_frac=jnp.asarray(rng.uniform(0.3, 1.0, n)),
+    )
     batched = J.traverse_totals(big, route, ms)
     one = jax.jit(J.traverse_one, static_argnums=2)
     loop = np.array([float(one(J.take(big, i), route, ms)["drive_energy_wh"]) for i in range(n)])

@@ -2,8 +2,8 @@
 
 import pytest
 
-from rover_sim.parts import SLOTS, load_catalog
-from rover_sim.synthetic import NUMERIC_FIELDS, field_bounds, generate_variants
+from rover_sim.catalog.parts import SLOTS, load_catalog
+from rover_sim.catalog.synthetic import NUMERIC_FIELDS, field_bounds, generate_variants
 
 
 @pytest.fixture(scope="module")

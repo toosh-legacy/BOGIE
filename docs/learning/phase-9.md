@@ -1,7 +1,7 @@
 # Phase 9: Beyond Mars (bodies, new hazards, four off-Mars missions)
 
 ## 1. What we built
-- **Body catalog.** `catalog/bodies/{mars,moon,europa,titan,earth}.yaml`, loaded by `rover_sim/bodies.py`. Each body has gravity, day length, daylight hours, sunlight at the body, atmosphere (none / thin / thick, transmission, pressure), day and night surface temperatures, radiation dose rate, a convection multiplier and a default soil. Every value has a citation in `sources`.
+- **Body catalog.** `catalog/bodies/{mars,moon,europa,titan,earth}.yaml`, loaded by `rover_sim/catalog/bodies.py`. Each body has gravity, day length, daylight hours, sunlight at the body, atmosphere (none / thin / thick, transmission, pressure), day and night surface temperatures, radiation dose rate, a convection multiplier and a default soil. Every value has a citation in `sources`.
 - **`Mission.body_ref`.** A mission that sets `body_ref: titan` gets every planet field it leaves out from the body file: gravity, sunlight, day length, temperatures, dose rate, convection and soil. Fields the mission sets itself always win. `body` is now a string, checked against the catalog. Missions without `body_ref` are unchanged.
 - **Four new failure modes**, added at the end of `FailureMode` so the existing codes 1–8 keep their numbers. Each is switched on by a mission field and is off by default:
 

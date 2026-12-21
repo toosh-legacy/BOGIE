@@ -6,9 +6,9 @@ import json
 import numpy as np
 import pytest
 
-from rover_sim import external_data as ex
-from rover_sim.mission import load_mission
-from rover_sim.terrain import Terrain
+from rover_sim.catalog.mission import load_mission
+from rover_sim.data import external_data as ex
+from rover_sim.sim.terrain import Terrain
 
 LABEL = """PDS_VERSION_ID            = PDS3
 /* synthetic HiRISE-style DTM for tests */
@@ -51,7 +51,11 @@ def write_attached(path, z, scale=1.0, missing_at=None):
     if missing_at is not None:
         z[missing_at] = np.frombuffer(bytes.fromhex("FF7FFFFB")[::-1], "<f4")[0]
     nlab = -(-1200 // rb)  # label records (label text < 1200 bytes)
-    lab = LABEL.format(rb=rb, fr=lines + nlab, lines=lines, samples=samples, scale=scale, ptr=nlab + 1).replace("\n", "\r\n").encode()
+    lab = (
+        LABEL.format(rb=rb, fr=lines + nlab, lines=lines, samples=samples, scale=scale, ptr=nlab + 1)
+        .replace("\n", "\r\n")
+        .encode()
+    )
     assert len(lab) <= nlab * rb
     path.write_bytes(lab.ljust(nlab * rb, b" ") + z.astype("<f4").tobytes())
     return path
@@ -109,9 +113,9 @@ def test_dtm_to_terrain_recovers_plane_slopes(tmp_path):
 
 
 def test_terrain_from_dtm_runs_in_simulator(tmp_path):
-    from rover_sim.design import from_rover
-    from rover_sim.parts import load_catalog
-    from rover_sim.simulator import simulate
+    from rover_sim.catalog.design import from_rover
+    from rover_sim.catalog.parts import load_catalog
+    from rover_sim.sim.simulator import simulate
 
     dtm = ex.read_dtm(write_attached(tmp_path / "p.IMG", _plane(100, 400, 1.0, 0.03, 0.0)))
     m = load_mission("mars_rocky_v1")
@@ -133,8 +137,15 @@ def test_manifest_entries_complete():
 
 def test_fetch_requires_yes_and_verifies_checksum(tmp_path, monkeypatch):
     payload = b"hello mars" * 10
-    e = ex.ExternalDataset(id="tiny", description="t", url="https://example.invalid/tiny.bin", expected_size_bytes=len(payload),
-                           license="public domain", parser="geojson_traverse", sha256=hashlib.sha256(payload).hexdigest())
+    e = ex.ExternalDataset(
+        id="tiny",
+        description="t",
+        url="https://example.invalid/tiny.bin",
+        expected_size_bytes=len(payload),
+        license="public domain",
+        parser="geojson_traverse",
+        sha256=hashlib.sha256(payload).hexdigest(),
+    )
     monkeypatch.setattr(ex, "_http_get", lambda url, dest: dest.write_bytes(payload))
     with pytest.raises(PermissionError):
         ex.fetch(e, cache=tmp_path, yes=False)
@@ -146,10 +157,22 @@ def test_fetch_requires_yes_and_verifies_checksum(tmp_path, monkeypatch):
 
 
 def test_geojson_traverse_parser(tmp_path):
-    gj = {"type": "FeatureCollection", "features": [
-        {"type": "Feature", "properties": {"sol": 1}, "geometry": {"type": "Point", "coordinates": [77.45, 18.44]}},
-        {"type": "Feature", "properties": {"sol": 2}, "geometry": {"type": "Point", "coordinates": [77.451, 18.441]}},
-        {"type": "Feature", "properties": {"sol": 3}, "geometry": {"type": "LineString", "coordinates": [[77.451, 18.441], [77.452, 18.442]]}}]}
+    gj = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"sol": 1}, "geometry": {"type": "Point", "coordinates": [77.45, 18.44]}},
+            {
+                "type": "Feature",
+                "properties": {"sol": 2},
+                "geometry": {"type": "Point", "coordinates": [77.451, 18.441]},
+            },
+            {
+                "type": "Feature",
+                "properties": {"sol": 3},
+                "geometry": {"type": "LineString", "coordinates": [[77.451, 18.441], [77.452, 18.442]]},
+            },
+        ],
+    }
     (tmp_path / "w.json").write_text(json.dumps(gj))
     tr = ex.read_traverse_geojson(tmp_path / "w.json")
     assert tr["lonlat"].shape == (4, 2) and tr["sol"][0] == 1
@@ -160,7 +183,10 @@ def test_geojson_traverse_parser(tmp_path):
 MOLA = ex.CACHE / "mola_megdr_4ppd_topo" / "megt90n000cb.lbl"
 
 
-@pytest.mark.skipif(not MOLA.exists(), reason="real MOLA 4ppd sample not fetched (scripts/fetch_external.py --ids mola_megdr_4ppd_topo --yes)")
+@pytest.mark.skipif(
+    not MOLA.exists(),
+    reason="real MOLA 4ppd sample not fetched (scripts/data/fetch_external.py --ids mola_megdr_4ppd_topo --yes)",
+)
 def test_real_mola_megdr_sample():
     d = ex.read_dtm(MOLA)
     z = d.elevation

@@ -3,12 +3,12 @@
 import numpy as np
 import pytest
 
-from rover_sim.design import from_rover
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.physics import design_params, drive_segments
-from rover_sim.simulator import FailureMode, simulate_batch
-from rover_sim.terrain import generate_terrain
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.sim.physics import design_params, drive_segments
+from rover_sim.sim.simulator import FailureMode, simulate_batch
+from rover_sim.sim.terrain import generate_terrain
 
 TOUGH = ["mars_jezero_delta_v1", "mars_dust_season_v1", "mars_global_storm_v1", "mars_long_haul_v1"]
 
@@ -64,7 +64,7 @@ def test_storm_mission_harsher_than_clear(cat):
 
 
 def test_wheel_failure_occurs_on_long_haul(cat):
-    from rover_sim.dataset import sample_valid_designs
+    from rover_sim.ml.dataset import sample_valid_designs
 
     m = load_mission("mars_long_haul_v1")
     ds = sample_valid_designs(cat, m, 300, np.random.default_rng(0))

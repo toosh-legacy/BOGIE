@@ -112,7 +112,7 @@ residual that makes the parts add up to the published vehicle mass.
 | MMRTG | ~110 W BOL, 45 kg | [NASA MMRTG fact sheet](https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf) | verified | |
 | `grip`, motor `stall_torque_nm`, `power_w`, sub-system masses, `avionics_power_w`, `rated_mass_kg` | all rovers | | estimated | Engineering estimates throughout. `rated_mass_kg` = rover mass + 10 %. |
 
-## 2. Soil parameters (`src/rover_sim/terramechanics.py`, `SOILS`)
+## 2. Soil parameters (`src/rover_sim/sim/terramechanics.py`, `SOILS`)
 
 | Soil | Values | Source | Status | Note |
 |---|---|---|---|---|
@@ -124,7 +124,7 @@ residual that makes the parts add up to the published vehicle mass.
 | `bedrock` | idealised | modelling convention | estimated | |
 | `shear_k_m` for the Mars soils, `density_kg_m3` (except where noted) | | | estimated | |
 
-## 3. Environment and ageing (`src/rover_sim/environment.py`)
+## 3. Environment and ageing (`src/rover_sim/sim/environment.py`)
 
 | Item | Value used | Source | Status | Note |
 |---|---|---|---|---|
@@ -169,7 +169,7 @@ and draws the same always-on power (tests/test_phase10.py checks both).
 
 ## 5. Downloaded real data and derived routes (phase 10)
 
-Downloaded 2026-12-21 with `python scripts/fetch_external.py --ids ... --yes` into `runs/external/`
+Downloaded 2026-12-21 with `python scripts/data/fetch_external.py --ids ... --yes` into `runs/external/`
 (gitignored). Parsed only by our own numpy PDS3 / JSON readers; nothing in them is executed.
 
 | Dataset | Bytes | sha256 |
@@ -188,7 +188,7 @@ Downloaded 2026-12-21 with `python scripts/fetch_external.py --ids ... --yes` in
 The fixed PDS products are now pinned in `catalog/external/manifest.yaml`; the MMGIS traverse layers
 grow as the rovers drive, so they stay unpinned.
 
-**Routes** (`catalog/routes/*.json`, built by `python scripts/fetch_external.py --build-routes`):
+**Routes** (`catalog/routes/*.json`, built by `python scripts/data/fetch_external.py --build-routes`):
 the traverse's lon/lat points are projected into DTM pixels with the PDS equirectangular formulas,
 the longest stretch inside valid DTM data is resampled every 5 m, and slope, side slope (2 m baseline),
 heading change and elevation are cached for the first 600 segments (3 km). Each file records both
@@ -211,7 +211,7 @@ routes are still procedural (Golombek–Rapp k from Golombek et al. 2012, Space 
 
 All discrepancies found in the audit have been fixed except one, which is deliberate:
 
-- **Mars drift sand** (`src/rover_sim/terramechanics.py`): the code uses phi = 28 deg and 1300 kg/m3. Moore et al. 1987
+- **Mars drift sand** (`src/rover_sim/sim/terramechanics.py`): the code uses phi = 28 deg and 1300 kg/m3. Moore et al. 1987
   give ~18 deg and ~1200 kg/m3. The 28 deg value is a documented calibration: with 18 deg, no flown
   rover could cross level drift in this rigid-wheel model, which contradicts the real traverses.
 

@@ -3,13 +3,13 @@
 import numpy as np
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.dataset import sample_valid_designs
-from rover_sim.experience import ExperienceLog
-from rover_sim.experiment import experiment_catalog
-from rover_sim.learning import generations_to, learned_rows, warm_start_population
-from rover_sim.mission import load_mission
-from rover_sim.simulator import simulate_batch
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.data.experience import ExperienceLog
+from rover_sim.ml.dataset import sample_valid_designs
+from rover_sim.search.learning import generations_to, learned_rows, warm_start_population
+from rover_sim.sim.simulator import simulate_batch
 
 
 @pytest.fixture(scope="module")
@@ -73,14 +73,16 @@ def test_generations_to_threshold():
 
 def test_active_learning_reduces_uncertainty_where_queried(cat, rocky):
     pytest.importorskip("torch")
-    from rover_sim.dataset import generate_dataset
-    from rover_sim.learning import active_learning_round
-    from rover_sim.surrogate import Ensemble, SurrogateConfig
+    from rover_sim.ml.dataset import generate_dataset
+    from rover_sim.ml.surrogate import Ensemble, SurrogateConfig
+    from rover_sim.search.learning import active_learning_round
 
     cfg = SurrogateConfig(members=5, epochs=60, hidden=64, seed=0)
     data = generate_dataset(cat, rocky, 150, seed=3)
     ens = Ensemble.fit(data, cfg)
-    out = active_learning_round(ens, data, cat, rocky, pool=400, batch=30, beta=2.0, cfg=cfg, rng=np.random.default_rng(0))
+    out = active_learning_round(
+        ens, data, cat, rocky, pool=400, batch=30, beta=2.0, cfg=cfg, rng=np.random.default_rng(0)
+    )
     assert len(out.queried) == 30
     assert len(out.data) == 180
     assert out.std_after < out.std_before, (out.std_before, out.std_after)

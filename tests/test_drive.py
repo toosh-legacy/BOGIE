@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from rover_sim.design import from_rover
-from rover_sim.mission import load_mission
-from rover_sim.parts import load_catalog
-from rover_sim.physics import design_params, drive_segments, max_climbable_slope_deg, rock_limit_m
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import load_catalog
+from rover_sim.sim.physics import design_params, drive_segments, max_climbable_slope_deg, rock_limit_m
 
 
 @pytest.fixture(scope="module")
@@ -71,7 +71,7 @@ def test_loose_soil_lowers_climb_limit(cat, mars):
 
 
 def test_weak_motor_stalls_on_torque(cat, mars):
-    from rover_sim.design import Design
+    from rover_sim.catalog.design import Design
 
     d0 = from_rover(cat, "perseverance")
     weak = Design(parts={**d0.parts, "motor": "motor_mer"})

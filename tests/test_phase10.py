@@ -11,12 +11,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rover_sim.compat import ViolationCode, check_compatibility, resolve
-from rover_sim.dataset import sample_valid_designs
-from rover_sim.design import Design, from_rover
-from rover_sim.mission import load_mission
-from rover_sim.parts import NEW_SLOTS, PER_WHEEL_SLOTS, SLOTS, load_catalog, none_part_id
-from rover_sim.physics import (
+from rover_sim.catalog.compat import ViolationCode, check_compatibility, resolve
+from rover_sim.catalog.design import Design, from_rover
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import NEW_SLOTS, PER_WHEEL_SLOTS, SLOTS, load_catalog, none_part_id
+from rover_sim.ml.dataset import sample_valid_designs
+from rover_sim.sim.physics import (
     NAV_KINDS,
     design_params,
     drive_v2,
@@ -24,9 +24,9 @@ from rover_sim.physics import (
     soil_v2,
     step_climb_m,
 )
-from rover_sim.simulator import FailureMode, simulate_batch
-from rover_sim.terrain import golombek_density_per_m2, golombek_q, generate_terrain, load_route, profile_stats
-from rover_sim.terramechanics import SOILS, drawbar_pull_v2, grouser_thrust_factor, ice_friction_deg
+from rover_sim.sim.simulator import FailureMode, simulate_batch
+from rover_sim.sim.terrain import generate_terrain, golombek_density_per_m2, golombek_q, load_route, profile_stats
+from rover_sim.sim.terramechanics import SOILS, drawbar_pull_v2, grouser_thrust_factor, ice_friction_deg
 
 SNAP = Path(__file__).parent / "snapshots" / "v1_results_pre_phase10.json"
 OLD_SLOTS = SLOTS[:10]
@@ -82,7 +82,11 @@ def test_v1_catalog_gets_neutral_parts_and_hashes_are_unchanged(cat1):
 
 
 def test_steering_rule(cat):
-    d = from_rover(cat, "lunokhod1").with_part("suspension", "susp_rigid_4w").with_part("steering", "steer_perseverance")
+    d = (
+        from_rover(cat, "lunokhod1")
+        .with_part("suspension", "susp_rigid_4w")
+        .with_part("steering", "steer_perseverance")
+    )
     m = load_mission("mars_rocky_v1")
     d6 = d.with_part("suspension", "susp_mer")
     assert not any(v.code == ViolationCode.STEERING for v in check_compatibility(resolve(cat, d6.parts), m))
@@ -100,7 +104,9 @@ def test_old_missions_unchanged_on_v1_catalog(cat1):
     designs = [Design(parts=dict(r.parts)) for r in cat1.rovers.values()]
     for _ in range(20):
         parts = {s: cat1.slot_ids(s)[int(rng.integers(len(cat1.by_slot[s])))] for s in OLD_SLOTS}
-        designs.append(Design(parts=parts, array_tilt_deg=float(rng.uniform(0, 45)), drive_speed_frac=float(rng.uniform(0.2, 1))))
+        designs.append(
+            Design(parts=parts, array_tilt_deg=float(rng.uniform(0, 45)), drive_speed_frac=float(rng.uniform(0.2, 1)))
+        )
     for mid, digest in snap.items():
         if mid.startswith("_"):
             continue
@@ -181,7 +187,10 @@ def test_grousers_and_slip_sinkage():
     s = SOILS["mars_drift_sand"]
     assert grouser_thrust_factor(24, 0.0075, 0.5, 0.09) > 1.0
     base = drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71, slip_sinkage=0.0)[0]
-    deep = drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71)[2] > drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71, slip_sinkage=0.0)[2]
+    deep = (
+        drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71)[2]
+        > drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71, slip_sinkage=0.0)[2]
+    )
     grip = drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71, slip_sinkage=0.0, grousers=1.2)[0]
     assert deep and grip > base
     spread = drawbar_pull_v2(500, 0.5, 0.4, s, 0.3, 3.71, load_spread=0.6)[0]

@@ -4,10 +4,10 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from rover_sim.design import from_rover
-from rover_sim.geometry import layout
-from rover_sim.parts import load_catalog
-from rover_sim.schematic import render_side, render_top
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.parts import load_catalog
+from rover_sim.geometry.layout import layout
+from rover_sim.geometry.schematic import render_side, render_top
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +46,6 @@ def test_footprint_track_and_array(cat):
     assert by_class(root, "chassis")
     assert by_class(root, "dim-track")
     outline = by_class(root, "array-outline")[0]
-    geo = layout(d, cat)
     area = float(outline.get("data-length-m")) * float(outline.get("data-width-m"))
     assert area == pytest.approx(cat.get("power_mer_array").area_m2, rel=1e-6)
 

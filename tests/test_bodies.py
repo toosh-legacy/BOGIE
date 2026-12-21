@@ -2,13 +2,20 @@
 
 import pytest
 
-from rover_sim.bodies import BODY_IDS, load_body
-from rover_sim.mission import MISSION_DIR, Mission, load_mission
-from rover_sim.terramechanics import SOILS
+from rover_sim.catalog.bodies import BODY_IDS, load_body
+from rover_sim.catalog.mission import MISSION_DIR, Mission, load_mission
+from rover_sim.sim.terramechanics import SOILS
 
 REQUIRED = {"mars", "moon", "europa", "titan", "earth"}
-OLD = ["mars_rocky_v1", "mars_sandy_v1", "lunar_daylight_v1", "mars_jezero_delta_v1", "mars_dust_season_v1",
-       "mars_global_storm_v1", "mars_long_haul_v1"]
+OLD = [
+    "mars_rocky_v1",
+    "mars_sandy_v1",
+    "lunar_daylight_v1",
+    "mars_jezero_delta_v1",
+    "mars_dust_season_v1",
+    "mars_global_storm_v1",
+    "mars_long_haul_v1",
+]
 
 
 def test_catalog_has_required_bodies():
@@ -34,10 +41,16 @@ def test_known_values():
 
 
 def test_body_ref_fills_unspecified_fields():
-    m = Mission.model_validate({
-        "id": "t", "name": "t", "body_ref": "titan", "mass_cap_kg": 1000, "max_sols": 5,
-        "terrain": {"distance_m": 100},
-    })
+    m = Mission.model_validate(
+        {
+            "id": "t",
+            "name": "t",
+            "body_ref": "titan",
+            "mass_cap_kg": 1000,
+            "max_sols": 5,
+            "terrain": {"distance_m": 100},
+        }
+    )
     t = load_body("titan")
     assert m.body == "titan" and m.gravity_mps2 == t.gravity_mps2
     assert m.ambient_night_c == t.surface_temp_night_c and m.convection_multiplier == t.convection_multiplier
@@ -45,21 +58,40 @@ def test_body_ref_fills_unspecified_fields():
 
 
 def test_body_ref_explicit_overrides_win():
-    m = Mission.model_validate({
-        "id": "t", "name": "t", "body_ref": "earth", "gravity_mps2": 5.0, "ambient_day_c": 41.0,
-        "mass_cap_kg": 1000, "terrain": {"distance_m": 100, "soil": "dry_sand"},
-    })
+    m = Mission.model_validate(
+        {
+            "id": "t",
+            "name": "t",
+            "body_ref": "earth",
+            "gravity_mps2": 5.0,
+            "ambient_day_c": 41.0,
+            "mass_cap_kg": 1000,
+            "terrain": {"distance_m": 100, "soil": "dry_sand"},
+        }
+    )
     assert m.gravity_mps2 == 5.0 and m.ambient_day_c == 41.0 and m.terrain.soil == "dry_sand"
 
 
 def test_unknown_body_rejected():
     with pytest.raises(ValueError):
-        Mission.model_validate({"id": "t", "name": "t", "body_ref": "vulcan", "mass_cap_kg": 1, "terrain": {"distance_m": 1}})
+        Mission.model_validate(
+            {"id": "t", "name": "t", "body_ref": "vulcan", "mass_cap_kg": 1, "terrain": {"distance_m": 1}}
+        )
     with pytest.raises(ValueError):
-        Mission.model_validate({
-            "id": "t", "name": "t", "body": "vulcan", "gravity_mps2": 1, "solar_irradiance_w_m2": 1,
-            "atmos_transmission": 1, "sol_length_h": 1, "daylight_hours": 1, "mass_cap_kg": 1, "terrain": {"distance_m": 1},
-        })
+        Mission.model_validate(
+            {
+                "id": "t",
+                "name": "t",
+                "body": "vulcan",
+                "gravity_mps2": 1,
+                "solar_irradiance_w_m2": 1,
+                "atmos_transmission": 1,
+                "sol_length_h": 1,
+                "daylight_hours": 1,
+                "mass_cap_kg": 1,
+                "terrain": {"distance_m": 1},
+            }
+        )
 
 
 @pytest.mark.parametrize("mid", OLD)

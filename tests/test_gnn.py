@@ -2,9 +2,11 @@ import numpy as np
 import pytest
 import torch
 
-from rover_sim.dataset import Dataset, generate_dataset
-from rover_sim.experiment import experiment_catalog
-from rover_sim.gnn import (
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import SLOTS, Catalog
+from rover_sim.ml.dataset import Dataset, generate_dataset
+from rover_sim.ml.gnn import (
     D_NODE,
     EDGES,
     N_NODES,
@@ -14,8 +16,6 @@ from rover_sim.gnn import (
     PartFeaturizer,
     edge_template,
 )
-from rover_sim.mission import load_mission
-from rover_sim.parts import SLOTS, Catalog
 
 SMALL = GNNConfig(members=2, hidden=16, epochs=4, batch=32)
 
@@ -55,8 +55,13 @@ def test_batch_permutation_invariance(setup):
 def test_fit_reduces_loss(setup):
     cat, _, data = setup
     losses = []
-    GraphEnsemble.fit(data, GNNConfig(members=1, hidden=32, epochs=25, batch=32), cat, device="cpu",
-                      log=lambda k, ep, loss: losses.append(loss))
+    GraphEnsemble.fit(
+        data,
+        GNNConfig(members=1, hidden=32, epochs=25, batch=32),
+        cat,
+        device="cpu",
+        log=lambda k, ep, loss: losses.append(loss),
+    )
     assert losses[-1] < 0.7 * losses[0]
 
 
@@ -65,8 +70,15 @@ def test_predicts_unseen_part(setup):
     held = cat.slot_ids("wheel")[-1]
     seen = Catalog([p for p in cat.parts if p.id != held], list(cat.rovers.values()), cat.version + "-seen")
     keep = [i for i, d in enumerate(data.designs) if d.parts["wheel"] != held]
-    sub = Dataset(data.X[keep], data.score[keep], data.mode[keep], data.margins[keep],
-                  [data.hashes[i] for i in keep], [data.designs[i] for i in keep], data.meta)
+    sub = Dataset(
+        data.X[keep],
+        data.score[keep],
+        data.mode[keep],
+        data.margins[keep],
+        [data.hashes[i] for i in keep],
+        [data.designs[i] for i in keep],
+        data.meta,
+    )
     ens = GraphEnsemble.fit(sub, SMALL, seen, device="cpu")
     d = data.designs[0].with_part("wheel", held)
     p = ens.predict_designs([d], mission, cat)

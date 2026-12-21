@@ -5,11 +5,11 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from rover_sim.dataset import Dataset, generate_dataset  # noqa: E402
-from rover_sim.experiment import experiment_catalog  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
-from rover_sim.surrogate import Ensemble, SurrogateConfig, evaluate  # noqa: E402
-from rover_sim.simulator import MODES  # noqa: E402
+from rover_sim.catalog.experiment import experiment_catalog  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.ml.dataset import Dataset, generate_dataset  # noqa: E402
+from rover_sim.ml.surrogate import Ensemble, SurrogateConfig, evaluate  # noqa: E402
+from rover_sim.sim.simulator import MODES  # noqa: E402
 
 CFG = SurrogateConfig(members=5, epochs=150, hidden=64, seed=0)
 
@@ -23,8 +23,15 @@ def setup():
 
 
 def split(data: Dataset, idx):
-    return Dataset(data.X[idx], data.score[idx], data.mode[idx], data.margins[idx],
-                   [data.hashes[i] for i in idx], [data.designs[i] for i in idx], data.meta)
+    return Dataset(
+        data.X[idx],
+        data.score[idx],
+        data.mode[idx],
+        data.margins[idx],
+        [data.hashes[i] for i in idx],
+        [data.designs[i] for i in idx],
+        data.meta,
+    )
 
 
 def test_member_count_and_shapes(setup):

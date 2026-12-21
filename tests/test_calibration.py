@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from rover_sim import calibration as C
-from rover_sim.surrogate import Prediction
+from rover_sim.ml import calibration as C
+from rover_sim.ml.surrogate import Prediction
 
 
 def _hetero(n, rng):
@@ -31,7 +31,10 @@ def test_normalized_is_narrower_when_sigma_is_informative():
     rng = np.random.default_rng(1)
     mu, sd, y = _hetero(4000, rng)
     mt, st, yt = _hetero(10000, rng)
-    w = {k: np.mean(np.subtract(*C.ConformalInterval(k).fit(mu, sd, y).interval(mt, st, 0.05, clip=None)[::-1])) for k in ("split", "normalized")}
+    w = {
+        k: np.mean(np.subtract(*C.ConformalInterval(k).fit(mu, sd, y).interval(mt, st, 0.05, clip=None)[::-1]))
+        for k in ("split", "normalized")
+    }
     assert w["normalized"] < w["split"]
 
 
@@ -103,14 +106,14 @@ def test_coverage_report_keys():
 
 @pytest.mark.parametrize("kind", ["split", "normalized"])
 def test_ensemble_interval_integration(kind):
-    from rover_sim.dataset import generate_dataset
-    from rover_sim.experiment import experiment_catalog
-    from rover_sim.mission import load_mission
-    from rover_sim.surrogate import Ensemble, SurrogateConfig
+    from rover_sim.catalog.experiment import experiment_catalog
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.ml.dataset import generate_dataset
+    from rover_sim.ml.surrogate import Ensemble, SurrogateConfig
 
     cat, m = experiment_catalog(), load_mission("mars_rocky_v1")
     ds = generate_dataset(cat, m, 240, seed=0)
-    from rover_sim.datagen import subset
+    from rover_sim.data.datagen import subset
 
     tr, ca = subset(ds, np.arange(160)), subset(ds, np.arange(160, 240))
     ens = Ensemble.fit(tr, SurrogateConfig(members=2, epochs=5, hidden=16))
@@ -121,16 +124,18 @@ def test_ensemble_interval_integration(kind):
 
 
 def test_conformal_acquisition_option():
-    from rover_sim.dataset import generate_dataset
-    from rover_sim.design import DesignEncoder
-    from rover_sim.experiment import experiment_catalog
-    from rover_sim.experiments import ExperimentConfig, _fit_acq, _surrogate_fitness
-    from rover_sim.mission import load_mission
-    from rover_sim.surrogate import SurrogateConfig
+    from rover_sim.catalog.design import DesignEncoder
+    from rover_sim.catalog.experiment import experiment_catalog
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.ml.dataset import generate_dataset
+    from rover_sim.ml.surrogate import SurrogateConfig
+    from rover_sim.search.experiments import ExperimentConfig, _fit_acq, _surrogate_fitness
 
     cat, m = experiment_catalog(), load_mission("mars_rocky_v1")
     ds = generate_dataset(cat, m, 150, seed=1)
-    cfg = ExperimentConfig(acquisition="conformal", alpha=0.2, surrogate=SurrogateConfig(members=2, epochs=3, hidden=16))
+    cfg = ExperimentConfig(
+        acquisition="conformal", alpha=0.2, surrogate=SurrogateConfig(members=2, epochs=3, hidden=16)
+    )
     ens = _fit_acq(ds, cfg.surrogate, cfg)
     assert ens.calibrator is not None and ens.n_train < len(ds)
     f = _surrogate_fitness(ens, DesignEncoder(cat), m, alpha=cfg.alpha)(ds.designs[:10])
@@ -139,10 +144,10 @@ def test_conformal_acquisition_option():
 
 
 def test_ensemble_finetune_moves_predictions_toward_new_data():
-    from rover_sim.dataset import generate_dataset
-    from rover_sim.experiment import experiment_catalog
-    from rover_sim.mission import load_mission
-    from rover_sim.surrogate import Ensemble, SurrogateConfig
+    from rover_sim.catalog.experiment import experiment_catalog
+    from rover_sim.catalog.mission import load_mission
+    from rover_sim.ml.dataset import generate_dataset
+    from rover_sim.ml.surrogate import Ensemble, SurrogateConfig
 
     cat = experiment_catalog()
     a = generate_dataset(cat, load_mission("mars_rocky_v1"), 200, seed=0)

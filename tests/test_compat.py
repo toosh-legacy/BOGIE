@@ -2,10 +2,10 @@
 
 import pytest
 
-from rover_sim.compat import ViolationCode as V
-from rover_sim.compat import check_compatibility, resolve, total_mass
-from rover_sim.mission import load_mission
-from rover_sim.parts import load_catalog
+from rover_sim.catalog.compat import ViolationCode as V
+from rover_sim.catalog.compat import check_compatibility, resolve, total_mass
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import load_catalog
 
 
 @pytest.fixture(scope="module")

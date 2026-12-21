@@ -13,7 +13,7 @@
 ## Concepts you now own
 
 **Surrogate exploitation (the optimizer's curse).** An optimizer picks the points where the model is most *optimistic*, so it selects for model error. A surrogate can be accurate on average (held-out MAE 0.22) and still systematically wrong exactly where the search goes. In our small-budget runs, Run A's winners were predicted at 0.998 and simulated at 0.905.
-*Read:* Smith and Winkler, "The Optimizer's Curse" (2006). *Try:* `scripts/sweep.py`, then compare the `a_gap` values.
+*Read:* Smith and Winkler, "The Optimizer's Curse" (2006). *Try:* `scripts/experiments/sweep.py`, then compare the `a_gap` values.
 
 **Ensemble disagreement as uncertainty.** Bootstrap members see different data and agree only where the data constrains them. Penalising the standard deviation (mean − κ·std, a lower confidence bound) steers search toward regions the model actually knows. The OOD test checks that disagreement is higher on compatibility-violating designs, which the model has never seen.
 *Read:* Lakshminarayanan et al., "Deep Ensembles" (2017).

@@ -186,7 +186,7 @@ export function ResultsView({ results: R }: { results: Results | null }) {
     return (
       <section className="work" aria-labelledby="res-h">
         <h1 id="res-h">Results</h1>
-        <p className="empty">No results exported. Run the experiments, then <code>python scripts/export_web.py</code>.</p>
+        <p className="empty">No results exported. Run the experiments, then <code>python scripts/web/export_web.py</code>.</p>
       </section>
     )
   }

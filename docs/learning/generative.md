@@ -1,6 +1,6 @@
 # Generative design: a conditional VAE that proposes rovers
 
-Code: `src/rover_sim/generative.py` · tests: `tests/test_generative.py` · evaluation: `scripts/generative_eval.py`
+Code: `src/rover_sim/ml/generative.py` · tests: `tests/test_generative.py` · evaluation: `scripts/ml/generative_eval.py`
 · CLI: `rover-sim generate --mission europa_ice_v1 --guided`
 
 ## What we built
@@ -90,11 +90,11 @@ truth here, so every number in the results is a *simulated* outcome. None are pr
 | Repair after decoding | The cVAE has no hard constraints. `search.repair` already fixes violations by swapping slots, and we report validity *before* repair so the model gets no credit for it. |
 | Guidance = rank by mean − k·σ | Cheap and robust. A pessimistic score avoids designs the surrogate is merely unsure about. Latent-space gradient optimisation was left out because it adds a second failure mode (adversarial z) for little gain at this scale. |
 | Hold out a whole mission (Titan) | Tests whether the mission-feature conditioning *generalises*, rather than looking up one of the 10 missions the model has seen. The surrogate used for guidance is also trained without Titan. |
-| Device | `rover_sim.device.torch_device()` for training. Only Linear / ReLU / LayerNorm / log-softmax, and every random draw happens on the CPU (numpy), so the same code runs on CPU, CUDA or DirectML. |
+| Device | `rover_sim.ml.device.torch_device()` for training. Only Linear / ReLU / LayerNorm / log-softmax, and every random draw happens on the CPU (numpy), so the same code runs on CPU, CUDA or DirectML. |
 
 ## Results
 
-`python scripts/generative_eval.py` (seeded; 3 repetitions; 200 proposed designs per method per
+`python scripts/ml/generative_eval.py` (seeded; 3 repetitions; 200 proposed designs per method per
 mission, each simulated on terrain seeds 0, 1, 2; the cVAE trained on 200k designs from 10
 missions, Titan held out). Full numbers: `runs/summaries/generative_eval.json`, figure:
 `runs/summaries/generative_eval.png`.
@@ -187,7 +187,7 @@ posterior collapse).
 
 ## Upgrades: latent optimisation, unseen missions, few-shot adaptation
 
-Run: `python scripts/generative_eval.py --upgrades` (~11 min on CPU), results under `"upgrades"` in
+Run: `python scripts/ml/generative_eval.py --upgrades` (~11 min on CPU), results under `"upgrades"` in
 `runs/summaries/generative_eval.json`, plot `generative_eval_upgrades.png`. **Two** missions
 (titan_dunes_v1, earth_atacama_analog_v1) are held out of the cVAE *and* the surrogate. Every method
 gets 200 designs per mission, each simulated on terrain seeds 0, 1, 2. 2 repetitions (± = std).

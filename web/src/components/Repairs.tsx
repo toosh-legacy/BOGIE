@@ -26,7 +26,7 @@ export function RepairsView({ data }: { data: AppData }) {
         <header className="work-head"><h1>Repairs</h1></header>
         <div className="empty">
           <p><strong>No repair run exported yet.</strong></p>
-          <p>Run the repair experiment, then <code>python scripts/export_web.py</code>.</p>
+          <p>Run the repair experiment, then <code>python scripts/web/export_web.py</code>.</p>
         </div>
       </section>
     )

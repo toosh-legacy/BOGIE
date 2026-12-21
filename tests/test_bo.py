@@ -4,10 +4,10 @@ import pytest
 
 pytest.importorskip("botorch")
 
-from rover_sim.bo import optimize_knobs, random_knobs  # noqa: E402
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.experiment import experiment_catalog  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.experiment import experiment_catalog  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.search.bo import optimize_knobs, random_knobs  # noqa: E402
 
 
 @pytest.fixture(scope="module")

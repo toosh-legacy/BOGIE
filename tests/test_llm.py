@@ -4,10 +4,11 @@ import json
 
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.experiment import experiment_catalog
-from rover_sim.fixing import crippled_perseverance, diagnose, repair_loop
-from rover_sim.llm import (
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.search.fixing import crippled_perseverance, diagnose, repair_loop
+from rover_sim.search.llm import (
     APIProposer,
     NullProposer,
     OllamaProposer,
@@ -16,8 +17,7 @@ from rover_sim.llm import (
     llm_repair_loop,
     parse_swaps,
 )
-from rover_sim.mission import load_mission
-from rover_sim.simulator import simulate
+from rover_sim.sim.simulator import simulate
 
 
 class Fake:
@@ -140,7 +140,7 @@ def test_api_with_mocked_http(monkeypatch):
         seen["body"] = json.loads(req.data)
         return io.BytesIO(json.dumps({"content": [{"type": "text", "text": "hello"}]}).encode())
 
-    monkeypatch.setattr("rover_sim.llm.urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("rover_sim.search.llm.urllib.request.urlopen", fake_urlopen)
     p = APIProposer()
     assert p.suggest({"prompt": "x"}) == "hello"
     assert seen["body"]["model"] == "claude-haiku-5-5"

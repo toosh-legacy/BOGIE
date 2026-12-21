@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from rover_sim.mission import load_mission
-from rover_sim.terrain import generate_terrain
+from rover_sim.catalog.mission import load_mission
+from rover_sim.sim.terrain import generate_terrain
 
 
 @pytest.fixture(scope="module")
@@ -58,8 +58,11 @@ def test_rocks_within_bounds_and_density(cfg):
         assert (t.rock_seg >= 0).all() and (t.rock_seg < t.n_segments).all()
         counts.append(len(t.rock_size_m))
         sizes.append(t.rock_size_m)
-    expected = cfg.rock_density_per_100m * cfg.distance_m / 100 * (
-        1 - cfg.rock_field_fraction + cfg.rock_field_fraction * cfg.rock_field_multiplier
+    expected = (
+        cfg.rock_density_per_100m
+        * cfg.distance_m
+        / 100
+        * (1 - cfg.rock_field_fraction + cfg.rock_field_fraction * cfg.rock_field_multiplier)
     )
     assert 0.7 * expected < np.mean(counts) < 1.3 * expected
     assert np.concatenate(sizes).mean() == pytest.approx(cfg.rock_size_scale_m, rel=0.25)

@@ -47,7 +47,7 @@ The output is a drawing, not just a score. Every schematic is generated from the
 ## Evidence on Hand
 
 - Parts catalog with sources: `catalog/v1/parts.yaml`, `catalog/v1/rovers.yaml`.
-- Schematics rendered from real rover reconstructions (`rover_sim.schematic`).
+- Schematics rendered from real rover reconstructions (`rover_sim.geometry.schematic`).
 - Simulation, surrogate and search results are not produced yet. Do not fabricate scores, plots or benchmark numbers in any page.
 
 ## Product Principles

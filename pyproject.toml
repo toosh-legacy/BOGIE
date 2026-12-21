@@ -21,7 +21,7 @@ png = ["resvg-py>=0.1", "pillow>=10"]
 physics = ["mujoco>=3.1"]
 cad = ["build123d>=0.9"]
 jax = ["jax>=0.4.30"]
-dev = ["pytest>=8", "playwright>=1.40", "resvg-py>=0.1", "pillow>=10"]
+dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.40", "resvg-py>=0.1", "pillow>=10"]
 
 [project.scripts]
 rover-sim = "rover_sim.cli:main"
@@ -36,3 +36,35 @@ rover_sim = ["py.typed"]
 testpaths = ["tests"]
 addopts = "-q"
 markers = ["slow: longer-running tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+extend-exclude = ["web", "notebooks", "runs", "prep"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, module/class/function docstrings
+select = ["E", "W", "F", "I", "UP", "B", "D100", "D101", "D102", "D103", "D104"]
+ignore = [
+    "E731",  # small lambdas assigned to names are used deliberately as local helpers
+    "B905",  # zip() without strict=: arrays are length-checked where it matters
+    "E501",  # ruff format owns line length; it leaves long string literals and comments intact
+    "UP042", # (str, Enum) kept: StrEnum would change str(member) in saved outputs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"scripts/**" = ["D102", "D103", "E402", "B023"]  # sys.path set before imports; timing lambdas run in-loop
+"tools/**" = ["D103", "B023"]
+"src/rover_sim/_legacy.py" = ["D"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Config defaults that are never mutated by the functions taking them.
+extend-immutable-calls = ["rover_sim.fidelity.multifidelity.LoopConfig", "rover_sim.search.experiments.ExperimentConfig"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["rover_sim"]
+
+[tool.ruff.format]
+line-ending = "lf"

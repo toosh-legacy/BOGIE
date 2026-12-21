@@ -91,7 +91,7 @@ export function Detail({ entry, bundle: data, onClose }: { entry: GalleryEntry; 
               />
             </Suspense>
           ) : (
-            <p className="empty">No layout exported for this design. Re-run <code>python scripts/export_web.py</code>.</p>
+            <p className="empty">No layout exported for this design. Re-run <code>python scripts/web/export_web.py</code>.</p>
           )}
         </div>
       </div>

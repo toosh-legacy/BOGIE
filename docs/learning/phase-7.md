@@ -1,7 +1,7 @@
 # Phase 7: LLM proposer and critic (optional, local-first)
 
 ## 1. What we built
-- `rover_sim/llm.py` defines a `Proposer` protocol with three implementations:
+- `rover_sim/search/llm.py` defines a `Proposer` protocol with three implementations:
   - `NullProposer`, the default, which proposes nothing.
   - `OllamaProposer`, which calls a local model over HTTP.
   - `APIProposer`, which calls the Anthropic Messages API with a key read from `ANTHROPIC_API_KEY` at call time. The key is never stored, logged or included in `repr`.

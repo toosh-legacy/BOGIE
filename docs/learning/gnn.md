@@ -1,6 +1,6 @@
 # Graph surrogate: learning on the parts-assembly graph
 
-Code: `src/rover_sim/gnn.py` · experiment: `scripts/gnn_vs_mlp.py` · results:
+Code: `src/rover_sim/ml/gnn.py` · experiment: `scripts/ml/gnn_vs_mlp.py` · results:
 `runs/summaries/gnn_vs_mlp.json`, `runs/summaries/gnn_vs_mlp.png`
 
 ## Why a graph

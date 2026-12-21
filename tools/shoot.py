@@ -1,7 +1,8 @@
 """Dev helper: screenshot a local HTML file or URL with Playwright at desktop + mobile, light + dark.
 
-    python tools/shoot.py <file-or-url> <out-dir> [--full]
+python tools/shoot.py <file-or-url> <out-dir> [--full]
 """
+
 import sys
 from pathlib import Path
 

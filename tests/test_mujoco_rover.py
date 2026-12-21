@@ -6,13 +6,13 @@ import pytest
 mujoco = pytest.importorskip("mujoco")
 pytest.importorskip("build123d")
 
-from rover_sim import mujoco_rover as mr  # noqa: E402
-from rover_sim.cad import build_rover_solid, part_mass_properties  # noqa: E402
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.geometry import layout  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
-from rover_sim.parts import load_catalog  # noqa: E402
-from rover_sim.terrain import generate_terrain  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.catalog.parts import load_catalog  # noqa: E402
+from rover_sim.fidelity import mujoco_rover as mr  # noqa: E402
+from rover_sim.geometry.cad import build_rover_solid, part_mass_properties  # noqa: E402
+from rover_sim.geometry.layout import layout  # noqa: E402
+from rover_sim.sim.terrain import generate_terrain  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -55,7 +55,7 @@ def test_model_compiles_mass_and_joints(cat, mission, rid):
     else:
         assert sum(n.startswith("strut") for n in names) == geo.wheel_count
     # torque limit = motor stall torque
-    from rover_sim.compat import resolve
+    from rover_sim.catalog.compat import resolve
 
     stall = resolve(cat, d.parts)["motor"].stall_torque_nm
     assert np.allclose(m.actuator_forcerange[:, 1], stall)

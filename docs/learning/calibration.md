@@ -1,7 +1,7 @@
 # Calibrated uncertainty: conformal intervals and temperature scaling
 
-Code: `src/rover_sim/calibration.py` · tests: `tests/test_calibration.py` ·
-evaluation: `scripts/calibration_eval.py` → `runs/summaries/calibration.{json,png}`
+Code: `src/rover_sim/ml/calibration.py` · tests: `tests/test_calibration.py` ·
+evaluation: `scripts/ml/calibration_eval.py` → `runs/summaries/calibration.{json,png}`
 
 ## The problem
 
@@ -51,11 +51,11 @@ A value of 0 means that "80 % sure" is right 80 % of the time.
 
 ```python
 ens = Ensemble.fit(train, cfg)
-ens.calibrate(calib.X, calib.score, calib.mode, kind="normalized")   # or kind="split"
-p = ens.predict(X)              # mode_probs are now temperature-scaled (raw in p.mode_probs_raw)
-lo, hi = p.interval(alpha=0.05) # 95 % conformal interval, clipped to [0, 1]
-lb = p.lower(alpha=0.1)         # pessimistic bound used for acquisition / guidance
-ens.save(path)                  # writes calibration.json next to the weights; load() restores it
+ens.calibrate(calib.X, calib.score, calib.mode, kind="normalized")  # or kind="split"
+p = ens.predict(X)  # mode_probs are now temperature-scaled (raw in p.mode_probs_raw)
+lo, hi = p.interval(alpha=0.05)  # 95 % conformal interval, clipped to [0, 1]
+lb = p.lower(alpha=0.1)  # pessimistic bound used for acquisition / guidance
+ens.save(path)  # writes calibration.json next to the weights; load() restores it
 ```
 
 `GraphEnsemble.calibrate(designs, mission, y_score, y_mode)` works the same way. An uncalibrated

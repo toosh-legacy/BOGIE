@@ -1,10 +1,10 @@
-"""Tests for seeded per-sol environment time series (rover_sim.environment)."""
+"""Tests for seeded per-sol environment time series (rover_sim.sim.environment)."""
 
 import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from rover_sim.environment import (
+from rover_sim.sim.environment import (
     ENV_PRESETS,
     PU238_HALF_LIFE_YEARS,
     SOURCES,
@@ -12,8 +12,15 @@ from rover_sim.environment import (
     generate_environment,
 )
 
-FIELDS = ("tau", "solar_transmission_factor", "dust_factor", "storm",
-          "ambient_day_delta_c", "ambient_night_delta_c", "rtg_factor")
+FIELDS = (
+    "tau",
+    "solar_transmission_factor",
+    "dust_factor",
+    "storm",
+    "ambient_day_delta_c",
+    "ambient_night_delta_c",
+    "rtg_factor",
+)
 
 
 def test_benign_default_is_neutral():
@@ -63,13 +70,13 @@ def test_global_storm_drops_and_recovers():
     env = generate_environment(cfg, 120, seed=0)
     s0, dur = cfg.forced_storm_start_sol, cfg.forced_storm_duration_sols
     assert not env.storm[:s0].any()
-    assert env.storm[s0 + 5: s0 + dur - 5].all()
+    assert env.storm[s0 + 5 : s0 + dur - 5].all()
     mid = s0 + dur // 2
     assert env.tau[mid] > 7.0
     assert env.solar_transmission_factor[mid] < 0.2
-    assert env.solar_transmission_factor[: s0].min() > 0.8
-    after = env.solar_transmission_factor[s0 + dur + 15:]
-    assert not env.storm[s0 + dur + 15:].any()
+    assert env.solar_transmission_factor[:s0].min() > 0.8
+    after = env.solar_transmission_factor[s0 + dur + 15 :]
+    assert not env.storm[s0 + dur + 15 :].any()
     assert after.min() > 0.8
     # storms suppress daytime max and raise nighttime min
     assert env.ambient_day_delta_c[mid] < env.ambient_day_delta_c[0]
@@ -77,8 +84,9 @@ def test_global_storm_drops_and_recovers():
 
 
 def test_dust_factor_monotone_between_cleanings():
-    cfg = EnvironmentConfig(dust_deposition_per_sol=0.0025, cleaning_event_rate_per_sol=0.02,
-                            cleaning_recovery_frac=0.4)
+    cfg = EnvironmentConfig(
+        dust_deposition_per_sol=0.0025, cleaning_event_rate_per_sol=0.02, cleaning_recovery_frac=0.4
+    )
     env = generate_environment(cfg, 2000, seed=5)
     d = env.dust_factor
     assert np.all((d >= 0.05) & (d <= 1.0))

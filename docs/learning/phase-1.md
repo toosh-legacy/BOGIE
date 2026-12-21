@@ -11,7 +11,7 @@
 ## Concepts you now own
 
 **Mass, power and mobility trades between real rovers.** Sojourner (11.5 kg, 16 W array, primary batteries) and Perseverance (1025 kg, 110 W MMRTG) are not the same design scaled up. The power source changes what the whole vehicle can afford. An RTG gives the same power day and night, so the battery only has to buffer peaks. A solar rover has to store enough energy to get through the night.
-*Try:* `python -c "from rover_sim.parts import load_catalog; c=load_catalog(); print([(p.id,p.mass_kg) for p in c.by_slot['power']])"`, then compare the watts each rover gets per kilogram of power hardware.
+*Try:* `python -c "from rover_sim.catalog.parts import load_catalog; c=load_catalog(); print([(p.id,p.mass_kg) for p in c.by_slot['power']])"`, then compare the watts each rover gets per kilogram of power hardware.
 
 **Picking parts is not continuous optimization.** A design picks one item from each discrete list. There is no gradient between "MER wheel" and "Curiosity wheel", which is why we use a GA and treat one-hot encodings carefully. Synthetic variants fill the gaps, but the space stays combinatorial: about 7^10 combinations before variants, about 27^10 with 20 variants per slot.
 *Read:* the "mixed-integer" sections of the BoTorch docs. They explain why BO usually fixes the discrete choices and tunes the continuous knobs.

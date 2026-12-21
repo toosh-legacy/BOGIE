@@ -6,12 +6,19 @@ import pytest
 
 pytest.importorskip("torch")
 
-from rover_sim.experiments import ExperimentConfig, compare, run_a, run_b  # noqa: E402
-from rover_sim.surrogate import SurrogateConfig  # noqa: E402
+from rover_sim.ml.surrogate import SurrogateConfig  # noqa: E402
+from rover_sim.search.experiments import ExperimentConfig, compare, run_a, run_b  # noqa: E402
 
 SMALL = ExperimentConfig(
-    n_initial=150, rounds=2, per_round=10, pop=32, generations=6, top_k=6, kappa=1.0,
-    surrogate=SurrogateConfig(members=5, epochs=25, hidden=64, seed=0), seed=0,
+    n_initial=150,
+    rounds=2,
+    per_round=10,
+    pop=32,
+    generations=6,
+    top_k=6,
+    kappa=1.0,
+    surrogate=SurrogateConfig(members=5, epochs=25, hidden=64, seed=0),
+    seed=0,
 )
 
 

@@ -6,12 +6,17 @@ import math
 import numpy as np
 import pytest
 
-from rover_sim.design import from_rover
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.physics import design_params, radiation_shielding_factor, shielding_areal_density_g_cm2, thermal_margin_w
-from rover_sim.simulator import FailureMode, simulate, simulate_batch
-from rover_sim.terramechanics import SOILS, sinkage_m
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.sim.physics import (
+    design_params,
+    radiation_shielding_factor,
+    shielding_areal_density_g_cm2,
+    thermal_margin_w,
+)
+from rover_sim.sim.simulator import FailureMode, simulate, simulate_batch
+from rover_sim.sim.terramechanics import SOILS, sinkage_m
 
 NEW = ["lunar_south_pole_v1", "europa_ice_v1", "titan_dunes_v1", "earth_atacama_analog_v1"]
 
@@ -28,7 +33,16 @@ def _rovers(cat):
 # ----------------------------------------------------------------------------- enum
 def test_failure_mode_codes_stable():
     names = [m.value for m in FailureMode]
-    assert names[:8] == ["SUCCESS", "ENERGY_DEATH", "SLOPE_STALL", "ROCK_BLOCK", "TIP_OVER", "COLD_SOAK", "TIMEOUT", "WHEEL_FAILURE"]
+    assert names[:8] == [
+        "SUCCESS",
+        "ENERGY_DEATH",
+        "SLOPE_STALL",
+        "ROCK_BLOCK",
+        "TIP_OVER",
+        "COLD_SOAK",
+        "TIMEOUT",
+        "WHEEL_FAILURE",
+    ]
     assert names[8:] == ["OVERHEAT", "RADIATION_DOSE", "COMMS_LOSS", "MOTOR_FAILURE"]
 
 
@@ -50,7 +64,9 @@ def test_ice_is_slippery_and_stiff():
 
 
 def test_polar_regolith_looser_than_mare():
-    assert sinkage_m(300.0, 0.5, 0.2, SOILS["lunar_polar_regolith"]) > sinkage_m(300.0, 0.5, 0.2, SOILS["lunar_regolith"])
+    assert sinkage_m(300.0, 0.5, 0.2, SOILS["lunar_polar_regolith"]) > sinkage_m(
+        300.0, 0.5, 0.2, SOILS["lunar_regolith"]
+    )
 
 
 def test_mix_between_ice_and_regolith():
@@ -118,7 +134,9 @@ def test_comms_rate_requirement(cat):
 # ----------------------------------------------------------------------------- motors
 def test_motor_failure_opt_in_and_batch_invariant(cat):
     m = load_mission("mars_long_haul_v1")
-    hard = m.model_copy(update={"motor_failure_threshold": 0.999, "environment": {**m.environment, "motor_degradation_per_km": 0.05}})
+    hard = m.model_copy(
+        update={"motor_failure_threshold": 0.999, "environment": {**m.environment, "motor_degradation_per_km": 0.05}}
+    )
     ds = _rovers(cat)
     rs = simulate_batch(ds, hard, cat, seed=0)
     assert any(r.mode == FailureMode.MOTOR_FAILURE for r in rs)
@@ -146,7 +164,7 @@ def test_new_missions_discriminate(cat, mid):
 
 @pytest.mark.parametrize("mid", NEW)
 def test_new_missions_random_designs_hard_not_impossible(cat, mid):
-    from rover_sim.dataset import sample_valid_designs
+    from rover_sim.ml.dataset import sample_valid_designs
 
     m = load_mission(mid)
     ds = sample_valid_designs(cat, m, 150, np.random.default_rng(0))

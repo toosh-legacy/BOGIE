@@ -4,12 +4,12 @@ import pytest
 
 pytest.importorskip("mujoco")
 
-from rover_sim import mujoco_check as mj  # noqa: E402
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.fidelity import mujoco_verify, route_extremes  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
-from rover_sim.parts import load_catalog  # noqa: E402
-from rover_sim.terrain import generate_terrain  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.catalog.parts import load_catalog  # noqa: E402
+from rover_sim.fidelity import mujoco_check as mj  # noqa: E402
+from rover_sim.fidelity.verify import mujoco_verify, route_extremes  # noqa: E402
+from rover_sim.sim.terrain import generate_terrain  # noqa: E402
 
 
 @pytest.fixture(scope="module")

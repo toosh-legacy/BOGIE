@@ -7,10 +7,10 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from rover_sim import device  # noqa: E402
-from rover_sim.dataset import Dataset  # noqa: E402
-from rover_sim.simulator import MODES  # noqa: E402
-from rover_sim.surrogate import Ensemble, SurrogateConfig  # noqa: E402
+from rover_sim.ml import device  # noqa: E402
+from rover_sim.ml.dataset import Dataset  # noqa: E402
+from rover_sim.ml.surrogate import Ensemble, SurrogateConfig  # noqa: E402
+from rover_sim.sim.simulator import MODES  # noqa: E402
 
 CFG = SurrogateConfig(members=2, epochs=5, hidden=16, seed=0)
 

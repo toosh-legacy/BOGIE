@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from rover_sim import generative as G
-from rover_sim.compat import check_compatibility, resolve
-from rover_sim.dataset import generate_dataset
-from rover_sim.design import Design
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.parts import SLOTS
-from rover_sim.synthetic import field_bounds
+from rover_sim.catalog.compat import check_compatibility, resolve
+from rover_sim.catalog.design import Design
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import SLOTS
+from rover_sim.catalog.synthetic import field_bounds
+from rover_sim.ml import generative as G
+from rover_sim.ml.dataset import generate_dataset
 
 CFG = G.CVAEConfig(latent=4, hidden=32, epochs=4, batch=64, device="cpu")
 
@@ -87,11 +87,13 @@ def test_temperature_controls_diversity(setup):
 def test_diversity_novelty_helpers(setup):
     cat, *_ = setup
     rng = np.random.default_rng(0)
-    from rover_sim.design import random_design
+    from rover_sim.catalog.design import random_design
 
     a = random_design(cat, rng)
     assert G.diversity([a, a, a]) == 0.0
-    b = Design(parts={s: (cat.slot_ids(s)[1] if a.parts[s] == cat.slot_ids(s)[0] else cat.slot_ids(s)[0]) for s in SLOTS})
+    b = Design(
+        parts={s: (cat.slot_ids(s)[1] if a.parts[s] == cat.slot_ids(s)[0] else cat.slot_ids(s)[0]) for s in SLOTS}
+    )
     assert G.diversity([a, b]) == 1.0
     assert G.novelty([a, b], {G.combo_key(a)}) == 0.5
     enc_idx = G.part_indices([a, b], G.DesignEncoder(cat))
@@ -122,7 +124,7 @@ def test_novel_wheels_within_envelope(setup):
 
 def test_rejects_wrong_catalog(setup):
     _, m, _, gen = setup
-    from rover_sim.parts import load_catalog
+    from rover_sim.catalog.parts import load_catalog
 
     with pytest.raises(ValueError):
         G.generate(gen, m, 2, load_catalog())
@@ -147,7 +149,9 @@ def test_mission_feature_augmentation_trains(setup):
 def test_finetune_returns_adapted_copy(setup):
     cat, m, ds, gen = setup
     before = {k: v.clone() for k, v in gen.model.state_dict().items()}
-    small = G.Dataset(ds.X[:40], ds.score[:40], ds.mode[:40], ds.margins[:40], ds.hashes[:40], ds.designs[:40], {"mission": m.id})
+    small = G.Dataset(
+        ds.X[:40], ds.score[:40], ds.mode[:40], ds.margins[:40], ds.hashes[:40], ds.designs[:40], {"mission": m.id}
+    )
     g2 = gen.finetune(small, epochs=3, steps_per_epoch=2, replay=ds, replay_frac=0.5)
     assert g2 is not gen and g2.log.finetune["n"] == 40 and len(g2.log.loss) == 3
     assert g2.version != gen.version
@@ -178,11 +182,13 @@ def test_latent_search_improves_guidance_and_verifies(setup):
 
 
 def test_guidance_uses_conformal_lower_bound(setup):
-    from rover_sim.surrogate import Ensemble, SurrogateConfig
+    from rover_sim.ml.surrogate import Ensemble, SurrogateConfig
 
     cat, m, ds, gen = setup
-    ens = Ensemble.fit(G.Dataset(ds.X[:200], ds.score[:200], ds.mode[:200], ds.margins[:200], ds.hashes[:200], ds.designs[:200], {}),
-                       SurrogateConfig(members=2, epochs=3, hidden=16))
+    ens = Ensemble.fit(
+        G.Dataset(ds.X[:200], ds.score[:200], ds.mode[:200], ds.margins[:200], ds.hashes[:200], ds.designs[:200], {}),
+        SurrogateConfig(members=2, epochs=3, hidden=16),
+    )
     ens.calibrate(ds.X[200:], ds.score[200:], ds.mode[200:])
     g = G.SurrogateGuidance(ens, cat, alpha=0.2)(ds.designs[:5], m)
     p = ens.predict(ds.X[:5])

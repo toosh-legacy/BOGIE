@@ -2,45 +2,47 @@
 
 **An open rover-design loop that checks its own optimism.**
 
-BOGIE builds planetary rovers from a catalog of real flown parts and drives them across procedurally generated terrain on Mars, the Moon, Europa, Titan and Earth. The physics covers soil, weather and wear. On top of that it trains a neural surrogate of the simulator and searches thousands of designs. It also answers the question most surrogate pipelines skip: *is the search finding better rovers, or just fooling its own model?*
+BOGIE builds planetary rovers from a catalog of real flown parts and drives them across 14 missions on Mars, the Moon, Europa, Titan and Earth. Two of the Mars missions follow Perseverance's and Curiosity's real routes over HiRISE elevation models. The physics covers soil, weather and wear. On top of that it trains neural surrogates of the simulator, generates and searches thousands of designs, and re-checks winners with CAD-built rovers in MuJoCo. It also answers the question most surrogate pipelines skip: *is the search finding better rovers, or just fooling its own model?*
 
 ![Seven flown rovers reconstructed from catalog parts](docs/img/flown_rovers.png)
 
-- **Real parts.** Seven flown rovers are rebuilt from cited specs: Perseverance, Curiosity, MER, Sojourner, Lunokhod 1, Yutu-2 and Pragyan. Synthetic variants interpolate between them.
+- **Real parts.** Catalog v2 has 96 parts in 13 slots, including avionics, navigation and steering. Seven flown rovers are rebuilt from cited specs to their published masses: Perseverance, Curiosity, MER, Sojourner, Lunokhod 1, Yutu-2 and Pragyan. Synthetic variants interpolate between them.
 - **Physics with stated limits:**
   - Bekker–Wong terramechanics (wheel–soil model) with six soils.
-  - Dust storms and dust settling on solar panels.
-  - RTG decay, battery fade, and wear on wheels and motors.
-  - Tip-over and thermal survival.
-  - Cross-checked against MuJoCo, an independent rigid-body physics engine.
-- **Surrogate + search:**
-  - A PyTorch ensemble predicts the score, the margins and the failure mode, with uncertainty.
-  - A genetic algorithm searches part combinations; BoTorch tunes the continuous settings.
-- **Closed loop:** an experience log, warm starts, active learning, and automatic diagnose-and-repair of failed designs.
-- **Generative design:** a mission-conditioned VAE proposes new rover designs (optionally with invented wheels); the simulator verifies every one before it is returned (`rover-sim generate`).
-- **Graph network surrogate:** message passing over the parts-assembly graph, so it scores designs containing parts it never saw in training.
-- **JAX physics:** the same physics as the NumPy simulator, compiled with jit/vmap and differentiable with autodiff. It is 19–43× faster on CPU. PyTorch models run on NVIDIA/AMD (CUDA/ROCm), Apple (MPS) or any DirectX 12 GPU via DirectML; a Colab notebook covers the NVIDIA path.
-- **OpenCascade CAD:** B-rep solids of every design via build123d, exported as STEP, STL and GLB. Interference, clearance and mass-property checks catch parts that don't physically fit.
-- **Beyond Mars:** a cited body catalog (gravity, sunlight, atmosphere, temperature, radiation) and opt-in hazards: overheating, radiation dose, comms loss and blackouts, motor failure, terrain shadow, thick-atmosphere cooling, ice and Titan soils.
-- **Training corpus:** 660,000 simulations across 11 missions, chosen by space-filling, uncertainty, boundary and failure-targeted sampling. Importers turn real HiRISE/MOLA elevation and rover drive paths into routes.
-- **Engineering drawings and three.js:** SVG side and top schematics, plus a web viewer with route strips and a 3D view. The 3D view can drive the rover along its route or show the CAD model.
+  - Physics v2 (opt-in per mission): suspension load sharing, grouser thrust, slip–sinkage, steering costs, stop-and-look autonomy with rock avoidance, one-wheel rock strikes and dynamic tipping.
+  - Dust storms and dust on solar panels; RTG decay, battery fade, and wheel and motor wear.
+  - Thermal survival, radiation dose, comms loss and motor failure; 12 outcome modes.
+- **Higher-fidelity tiers:**
+  - OpenCascade CAD of every design (build123d), with fit checks and STEP/STL/GLB export.
+  - The CAD becomes an articulated MuJoCo rover that drives the hardest section of its own route.
+  - A multi-fidelity loop: screen in the fast simulator, rank with the surrogate, verify in MuJoCo, and learn where the fast physics is too generous.
+- **Learned models:**
+  - A PyTorch MLP ensemble and a graph network over the parts-assembly graph, which handles parts it never saw.
+  - Conformal prediction turns the ensembles' spread into intervals with a coverage guarantee.
+  - A mission-conditioned VAE proposes designs; latent-space search and few-shot fine-tuning extend it to new missions. The simulator verifies every design before it is returned (`rover-sim generate`).
+- **Search and repair:** a genetic algorithm over part combinations, BoTorch for the continuous settings, an experience log with warm starts and active learning, and diagnose-and-repair of failed designs.
+- **Training corpus:** 659,988 simulations across 14 missions (corpus c2), chosen by space-filling, uncertainty, boundary and failure-targeted sampling.
+- **JAX physics:** the same physics as the NumPy simulator, compiled with jit/vmap and differentiable with autodiff; 19–43× faster on CPU. PyTorch runs on CUDA/ROCm, Apple MPS or DirectML (any DirectX 12 GPU, including AMD integrated graphics).
+- **Viewer:** SVG engineering schematics and a Vite + React + three.js app with route strips, a 3D drive-along over rocks, CAD models, a MuJoCo drive and a results page.
 
 ## The loop
 
 ```
- parts catalog ──► design (10 slots + 2 knobs) ──► compatibility rules ──► schematic (SVG)
-                                                       │
-                                                       ▼
-                     mission simulator  ◄── terramechanics · weather · ageing · stability
-                            │                (cross-checked against MuJoCo)
-           ┌──── experience log (SQLite) ◄──┤
-           ▼                                ▼
-   credit stats / warm start      surrogate ensemble (5 MLPs + uncertainty)
-                                            │
-                          genetic search ◄──┴──► top designs re-simulated
+ parts catalog ──► design (13 slots + 2 knobs) ──► compatibility rules ──► schematic (SVG) · CAD (B-rep)
+                                                       │                                      │
+                                                       ▼                                      ▼
+                     mission simulator  ◄── terramechanics · weather · ageing · stability   MuJoCo drive
+                            │                                                              (verify tier)
+           ┌──── experience log (SQLite) ◄──┤                                                  ▲
+           ▼                                ▼                                                  │
+   credit stats / warm start      surrogates (MLP ensemble, graph network) + conformal ────────┤
+                                            │              generative CVAE proposals           │
+                          genetic search ◄──┴──► top designs re-simulated ─────────────────────┘
                                             │
                      failed? ── diagnose ──► minimal repair ──► re-simulate
 ```
+
+The module map and data flow are in [docs/architecture.md](docs/architecture.md).
 
 ## Quickstart
 
@@ -48,7 +50,7 @@ BOGIE builds planetary rovers from a catalog of real flown parts and drives them
 git clone https://github.com/toosh-legacy/BOGIE.git && cd BOGIE
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[ml,dev]"                              # extras: [bo] BoTorch, [physics] MuJoCo, [cad] OpenCascade, [jax] JAX
-pytest                                                  # ~1 min on a laptop CPU
+pytest                                                  # ~2 min on a laptop CPU
 python scripts/demo.py                                  # gallery + repair + A-vs-B, ~30 s
 ```
 
@@ -57,41 +59,50 @@ rover-sim catalog                                       # parts and flown-rover 
 rover-sim simulate --mission mars_global_storm_v1       # every flown rover through a global dust storm
 rover-sim search --mission mars_jezero_delta_v1 --seed 0
 rover-sim repair --crippled                             # diagnose + repair demo, writes an HTML gallery
+rover-sim generate --mission europa_ice_v1 --guided     # CVAE proposals, simulator-verified (needs a trained model)
 rover-sim simulate --log runs/experience.sqlite && rover-sim report
 ```
 
-Web viewer (gallery, traverse strips, runs, repairs, catalog):
+Web viewer:
 
 ```bash
-python scripts/export_web.py && cd web && npm install && npm run dev
+python scripts/web/export_web.py && cd web && npm install && npm run dev
 ```
 
 ## Missions
 
-Missions are YAML files in `catalog/missions/`. New physics is opt-in per mission, so older missions stay bit-identical.
+Missions are YAML files in `catalog/missions/`. New physics is opt-in per mission, so older missions stay bit-identical. A mission names a body (`catalog/bodies/*.yaml`) and inherits its gravity, sunlight, atmosphere, temperatures and radiation unless it overrides them.
 
-| Mission | What makes it hard | Flown rovers that finish (seed 0) |
+| Mission | What makes it hard | Flown rovers that finish (terrain seed 0) |
 |---|---|---|
 | `mars_rocky_v1` | 2 km of rocks and slopes; simple traction model | Perseverance, Curiosity, Yutu-2 |
+| `mars_sandy_v1` | 3 km of sandy plains; held out in the self-learning tests | Perseverance, Curiosity, Yutu-2 |
 | `mars_jezero_delta_v1` | 5 km; Bekker–Wong soil with drift-sand patches; nominal weather and wear | Perseverance, Curiosity, MER, Yutu-2 |
-| `mars_dust_season_v1` | 4 km of sandy plains during storm season; arrays dust over | Perseverance, Curiosity |
+| `mars_jezero_real_v1` | Perseverance's real route over a HiRISE elevation model, 3 km; physics v2 | Perseverance, Curiosity, Yutu-2 |
+| `mars_gale_real_v1` | Curiosity's real route up lower Mount Sharp, 3 km; physics v2 | Perseverance, Curiosity |
+| `mars_steep_traverse_v1` | 1.5 km contour drive on a crater wall, where tip-over happens; physics v2 | Perseverance, Curiosity, MER, Yutu-2 |
+| `mars_dust_season_v1` | 4 km of sandy plains during storm season; arrays gather dust | Perseverance, Curiosity |
 | `mars_global_storm_v1` | 4 km through a 2018-style global storm (optical depth up to 10.8, as Opportunity measured) | Perseverance, Curiosity (RTG); every solar rover dies |
-| `mars_long_haul_v1` | 15 km over sharp rock; wheel wear, aging RTG, battery fade | Perseverance, Curiosity |
-| `lunar_south_pole_v1` | Low sun, shadowed route sections, polar regolith, motor failures | Curiosity |
-| `europa_ice_v1` | No usable sunlight, water ice, high radiation dose | Perseverance, Curiosity |
+| `mars_long_haul_v1` | 15 km over sharp rock; wheel wear, aging RTG, battery fade | Curiosity |
+| `lunar_daylight_v1` | 1.5 km lunar daytime traverse | all seven |
+| `lunar_south_pole_v1` | 5 km; grazing sun, shadowed crossings, crater-saturated highlands, motor failures; physics v2 | Perseverance, Curiosity |
+| `europa_ice_v1` | 500 m on cryogenic ice; no usable sunlight, ice blocks, high radiation dose; physics v2 | Perseverance |
 | `titan_dunes_v1` | 1.35 m/s² gravity, thick cold atmosphere, organic sand dunes, minimum radio rate | none |
-| `earth_atacama_analog_v1` | Earth-analog test site: hot days, rock fields; overheating is possible | none |
-| `lunar_daylight_v1`, `mars_sandy_v1` | Lunar daytime and held-out sandy terrain (self-learning tests) | — |
+| `earth_atacama_analog_v1` | Earth-analog field test: hot afternoons, rock fields, overheating | none |
 
-Missions name a body (`catalog/bodies/*.yaml`) and inherit its gravity, sunlight, atmosphere, temperatures and radiation unless they override them.
-
-On the tough missions, 11–51% of random valid designs succeed, and the failure modes vary. A design has to get soil, power, thermal and wear right at the same time.
+Finishers are read from the web export (`web/public/data/missions/<id>/gallery.json`, catalog v2). On the tough missions, 2–30% of random designs survive all three terrain seeds (`generative_eval_c2.json`). A design has to get soil, power, thermal and wear right at the same time.
 
 ## Results
 
-### 1. Trusting the surrogate is a mirage, and sometimes a collapse
+Every number below comes from a file in `runs/summaries/`. Sections 1–4 were measured on catalog v1 (10 slots) before phase 10 and are kept as published. Sections 6, 7, 10 and 11 use catalog v2 and corpus c2. Sections 5 and 8 are benchmarks.
 
-**Full-extent run:** 5 missions × 4 budgets × 10 seeds = 200 matched A/B pairs, with every winner re-checked in MuJoCo (`scripts/full_run.py`, `runs/summaries/full_run_report.json`).
+### 1. Trusting the surrogate is a mirage, and sometimes a collapse (catalog v1)
+
+**Full-extent run:** 5 missions × 4 budgets × 10 seeds = 200 matched A/B pairs, with every winner re-checked in MuJoCo (`scripts/experiments/full_run.py`, `full_run_report.json`).
+
+Both runs get the same simulator budget:
+- **Run A** trains the surrogate once and lets the search exploit it.
+- **Run B** validates candidates in the simulator every round, retrains, and penalises ensemble disagreement.
 
 | Budget (sims) | B better calibrated | Optimism gap A → B | Winner success A / B | Runs where A's winners collapsed |
 |---|---|---|---|---|
@@ -100,48 +111,27 @@ On the tough missions, 11–51% of random valid designs succeed, and the failure
 | 286 | 38 / 50 | 0.058 → 0.039 | 100% / 99.0% | 0 |
 | 566 | 37 / 50 | 0.069 → 0.044 | 98.4% / 99.9% | 1 |
 
-Overall, the closed loop was better calibrated in 168 of 200 runs. In 6 runs the naive search's "winners" collapsed in the simulator:
-- In one Jezero run, 0 of 16 winners finished.
-- In one rocky run, 1 of 16 did.
-
-In every one of those 6 runs, the closed loop's winners all finished. MuJoCo passed 98–100% of the winners from both runs, so the failures come from the surrogate, not from the fast physics being too generous.
+Overall, the closed loop was better calibrated in 168 of 200 runs. In 6 runs the naive search's "winners" collapsed in the simulator: in one Jezero run 0 of 16 finished, and in one rocky run 1 of 16 did. In every one of those 6 runs, the closed loop's winners all finished. MuJoCo passed 98–100% of the winners from both runs, so the failures come from the surrogate, not from the fast physics being too generous.
 
 ![Optimism gap vs budget, all missions](docs/img/full_run_gap_vs_budget.png)
 
-**First sweep (3 seeds):**
+The first 3-seed sweep (`sweep.json`) showed the same pattern at 166 sims (gap 0.093 for A against 0.013 for B on the rocky mission) and no consistent winner at 566 sims, where 550 random training designs make the surrogate good enough ([BLOCKERS.md](BLOCKERS.md)).
 
-Both runs get the same simulator budget:
-- **Run A** trains the surrogate once and lets the search exploit it.
-- **Run B** validates candidates in the simulator every round, retrains, and penalises ensemble disagreement.
+### 2. Experience transfers, modestly (catalog v1)
 
-The table gives each run's search winners as surrogate-predicted score → simulated score, averaged over 3 seeds.
-
-| Mission | Budget | Run A (naive) | Run B (closed loop) | B better calibrated |
-|---|---|---|---|---|
-| Rocky | 166 sims | 0.998 → **0.905** | 0.973 → **0.960** | 3 / 3 seeds |
-| Jezero delta | 166 sims | 0.998 → **0.940** | 0.975 → **0.956** | 3 / 3 |
-| Global storm | 166 sims | 0.997 → **0.901** | 0.968 → **0.961** | 3 / 3 |
-| Rocky / Jezero / Storm | 566 sims | gap 0.05–0.06 | gap 0.05–0.06 | 4 / 9 |
-
-![Predicted vs simulated score of search winners, 166 sims](docs/img/collapse_small_budget.png)
-
-When simulations are scarce, the naive search lands where the model is overconfident, and the closed loop corrects it. With 566 random training designs the advantage disappears ([BLOCKERS.md](BLOCKERS.md)). At this 3-seed scale the naive winners always finished; the 200-pair run above found the collapses.
-
-### 2. Experience transfers, modestly
-
-On a held-out sandy terrain, a search seeded with part statistics learned on rocky terrain started from a mean score of 0.67, versus 0.53 from random designs, on all 5 seeds. The final best was the same.
+On a held-out sandy terrain, a search seeded with part statistics learned on rocky terrain started from a mean score of 0.67, versus 0.53 from random designs, on all 5 seeds. The final best was the same (`transfer.json`).
 
 ![Warm vs cold start](docs/img/transfer_curve.png)
 
-### 3. Failures get diagnosed and repaired, and every repair is verified
+### 3. Failures get diagnosed and repaired, and every repair is verified (catalog v1)
 
-A Perseverance fitted with Sojourner's battery dies of `ENERGY_DEATH`. The repair loop identifies storage as the problem and reaches mission success in 2 simulations. Across 114 random failed designs, 101 were repaired, using 2.7 simulations on average.
+A Perseverance fitted with Sojourner's battery dies of `ENERGY_DEATH`. The repair loop identifies storage as the problem and reaches mission success in 2 simulations. Across 114 random failed designs, 101 were repaired, using 2.7 simulations on average (`repair.json`).
 
 ![Before and after repairs](docs/img/repairs.png)
 
-### 4. A graph network generalizes to parts it has never seen
+### 4. A graph network generalizes to parts it has never seen (catalog v1)
 
-The one-hot MLP cannot represent a new part. The graph network reads each part's attributes and passes messages along mechanical and electrical connections. The table gives mean absolute error on the predicted score.
+The one-hot MLP cannot represent a new part. The graph network reads each part's attributes and passes messages along mechanical and electrical connections. Mean absolute error on the predicted score (`gnn_vs_mlp.json`):
 
 | | MLP | Graph network |
 |---|---|---|
@@ -151,52 +141,52 @@ The one-hot MLP cannot represent a new part. The graph network reads each part's
 
 ![GNN vs MLP](docs/img/gnn_vs_mlp.png)
 
-Caveats: single seed, and the held-out parts interpolate between known parts. Neither ensemble's uncertainty is calibrated yet: 2σ coverage is 0.54–0.75 for the MLP and 0.71–0.81 for the graph network (target 0.95). See `docs/learning/gnn.md`.
+Caveats: single seed, and the held-out parts interpolate between known parts. See `docs/learning/gnn.md`.
 
 ### 5. JAX: fast and differentiable physics
 
-On CPU, 10,000 designs × 1,000 segments took 0.08 s in JAX against 1.6 s in NumPy on the simple drive model (19×). On the soil model it was 2.8 s against 119 s (43×), with results matching NumPy to 1e-15.
+On CPU, 10,000 designs × 1,000 segments took 0.08 s in JAX against 1.6 s in NumPy on the simple drive model (19×). On the soil model it was 2.8 s against 119 s (43×), matching NumPy to 1e-15 (`bench_accel.json`).
 
-`jax.grad` gives design sensitivities directly. On Jezero, Perseverance's drive energy is about twice as sensitive to wheel diameter (elasticity −0.53) as to drive speed (−0.34). Gradients are checked against finite differences (`scripts/bench_accel.py`). There is no NVIDIA GPU on the dev machine; `notebooks/bogie_gpu_colab.ipynb` runs the GPU path.
+`jax.grad` gives design sensitivities directly. On Jezero, Perseverance's drive energy is most sensitive to wheel diameter (elasticity −0.53). Gradients are checked against finite differences (`scripts/bench/bench_accel.py`). `notebooks/bogie_gpu_colab.ipynb` runs the NVIDIA GPU path.
 
-### 6. A generative model proposes designs that survive
+### 6. A generative model proposes designs that survive (corpus c2)
 
-A conditional VAE trained on 200k corpus designs proposes designs for a named mission. The table gives robust success: the share of 200 simulated designs that finish on all 3 terrain seeds, mean over 3 seeds.
+A conditional VAE trained on 204,282 corpus rows proposes designs for a named mission. The table gives robust success: the share of 200 simulated designs that finish on all 3 terrain seeds, mean of 3 repeats (`generative_eval_c2.json`).
 
-| Mission | Random | cVAE | cVAE + surrogate ranking | GA |
-|---|---|---|---|---|
-| Mars Jezero delta | 0.11 | 0.56 | **0.88** | 0.10 |
-| Mars global storm | 0.33 | 0.74 | **1.00** | 0.67 |
-| Europa ice | 0.50 | 0.92 | **1.00** | 0.80 |
-| Lunar south pole | 0.25 | 0.48 | **0.62** | 0.41 |
-| Titan dunes (held out of training) | 0.23 | 0.31 | 0.25 | **0.56** |
+| Mission | Random | Random + surrogate ranking | cVAE | cVAE + surrogate ranking | GA |
+|---|---|---|---|---|---|
+| Mars Jezero delta | 0.13 | 0.61 | 0.53 | **0.88** | 0.22 |
+| Mars global storm | 0.30 | 0.95 | 0.73 | **1.00** | 0.64 |
+| Europa ice | 0.14 | 0.72 | 0.59 | **0.97** | 0.39 |
+| Lunar south pole | 0.02 | 0.22 | 0.30 | **0.63** | 0.14 |
+| Titan dunes (held out of training) | 0.24 | 0.45 | 0.35 | 0.43 | **0.59** |
 
-![Generative design evaluation](docs/img/generative_eval.png)
+![Generative design evaluation](runs/summaries/generative_eval_c2.png)
 
-- **Validity:** 77–89% of raw samples pass every compatibility rule, against 3–6% of random designs.
-- **Conditioning works:** asked for failures, the model's robust success drops to 0.07–0.29.
-- **Where it fails:** on a mission it never trained on, it barely beats random, and the simulator-driven GA wins.
-- **Credit where due:** surrogate ranking of *random* designs matches cVAE + ranking on 3 of 4 trained missions; the cVAE's own gain is clearest on Jezero (0.51 → 0.88).
+- **Validity:** 79–92% of raw cVAE samples pass every compatibility rule, against 5–7% of random designs.
+- **Conditioning works:** asked for failures, the model's robust success drops to 0.01–0.17.
+- **The cVAE adds over ranking alone:** cVAE + ranking beats random + ranking on all 4 trained missions, most clearly on the lunar south pole (0.22 → 0.63).
+- **Where it fails:** on a mission it never trained on, the simulator-driven GA still wins.
 
-See `docs/learning/generative.md`.
+The upgrades were measured on corpus c1 (`generative_eval.json`, `upgrades`). Latent-space search raised Jezero robust success from 0.85 to 0.95. On held-out Titan it reached 0.77 against the GA's 0.58. Fine-tuning on 50 simulated designs reached 0.74 on Titan and 0.53 on the held-out Atacama analog, where the GA got 0.09. Latent search alone found nothing on Atacama (0.00). See `docs/learning/generative.md`.
 
-### 7. More data beats cleverer data, but cleverer data finds the boundary
+### 7. More data beats cleverer data, but cleverer data finds the boundary (corpus c2)
 
-The corpus (`scripts/build_corpus.py`, `docs/data_corpus.md`) has 660,000 simulations: 11 missions, 3 terrain seeds per design, all 12 outcome modes except tip-over. Tested on fresh designs:
+Corpus c2 (`scripts/data/build_corpus.py`, `docs/data_corpus.md`) holds 659,988 simulations: 14 missions, 3 terrain seeds per design, all 12 outcome modes. MLP tested on 42,000 fresh designs and on 5,769 near the success/failure boundary (`corpus_value_c2.json`):
 
-| MLP trained on | Error, typical designs | Error, near the success/failure boundary | Boundary AUC |
+| MLP trained on | Error, typical designs | Error, near the boundary | Boundary AUC |
 |---|---|---|---|
-| 5k uniform designs | 0.114 | 0.159 | 0.63 |
-| 5k smart-sampled designs | 0.136 | 0.155 | 0.66 |
-| full corpus | **0.072** | **0.111** | **0.80** |
+| 5k uniform designs | 0.121 | 0.175 | 0.61 |
+| 5k smart-sampled designs | 0.147 | 0.158 | 0.62 |
+| full corpus (175,851 rows) | **0.067** | **0.114** | **0.82** |
 
-![Corpus value](docs/img/corpus_value.png)
+![Corpus value](runs/summaries/corpus_value_c2.png)
 
-At equal size, smart sampling trades typical-case accuracy for boundary accuracy. Volume is the bigger lever.
+At equal size, smart sampling trades typical-case accuracy for boundary accuracy; volume is the bigger lever. The graph network on Jezero reaches 0.041 typical and 0.044 boundary error with the full corpus.
 
 ### 8. Training on a laptop's integrated GPU
 
-DirectML runs the PyTorch models on an AMD Radeon 860M (integrated). Surrogate training on 20k rows, against 16 CPU cores (`scripts/bench_gpu.py`):
+DirectML runs the PyTorch models on an AMD Radeon 860M (integrated). Surrogate training on 20k rows, against 16 CPU cores (`bench_gpu.json`):
 
 | Model | CPU | Radeon 860M |
 |---|---|---|
@@ -210,22 +200,54 @@ Per-step overhead swamps small models, so DirectML is opt-in (`BOGIE_DEVICE=dml`
 
 ![Analytic vs MuJoCo](docs/img/physics_validation.png)
 
-- **Tip-over angle:** within 4% of MuJoCo.
-- **Ramp climbing:** within 10%.
-- **Step climbing:** the classic "a rocker-bogie climbs one wheel diameter" rule was 44–67% optimistic. MuJoCo has no grousers, so it is a lower bound. The realistic missions use 0.75× wheel diameter.
+- **Static limits** (`physics_validation.json`, `rovers`): the tip-over angle agrees with MuJoCo within 4%, and MuJoCo's steepest climbable ramp sits 2–14% below the analytic limit (it has no rolling resistance and its contacts creep). The classic "a rocker-bogie climbs one wheel diameter" rule was 44–67% optimistic. MuJoCo has no grousers, so its figure is a lower bound; the realistic missions use 0.75× wheel diameter.
+- **Route drives** (`route_drives`): CAD-built articulated rovers drove 63 route sections. The fast simulator and MuJoCo agree on pass/fail 78% of the time. Where both pass, MuJoCo's tractive energy is a median 0.68× the fast simulator's (IQR 0.54–0.86), because MuJoCo has no sinkage.
+
+![A CAD-built rover driving a route section in MuJoCo](docs/img/mujoco_drive.gif)
+
+### 10. Calibrated uncertainty (corpus c2)
+
+The ensemble's spread is a heuristic. Split conformal prediction turns it into intervals with a finite-sample coverage guarantee (`calibration_c2.json`, 24,000 test rows over 12 training missions, target 95%):
+
+| Interval | Coverage | Mean width |
+|---|---|---|
+| Ensemble mean ± 2σ | 55.8% | 0.252 |
+| Split conformal | 94.9% | 0.671 |
+| Normalized conformal (scaled by σ) | 95.4% | 0.565 |
+| Mondrian (one quantile per mission) | 95.3% | 0.556 |
+
+![Calibration](runs/summaries/calibration_c2.png)
+
+Split conformal ranges from 88% to 98% across missions; Mondrian holds 93–97% in every one. The guarantee needs exchangeable data: on the two missions held out of training (Titan, Atacama), coverage drops to 62–80%. Temperature scaling left the MLP's failure-mode probabilities unchanged (T = 1.00, ECE 0.012), because they were already calibrated. See `docs/learning/calibration.md`.
+
+### 11. Multi-fidelity search: MuJoCo inside the loop
+
+Both arms share the same fast-simulator screen; the multi-fidelity arm also drives candidates in MuJoCo and learns a correction (`multifidelity.json`, 2 missions × 3 seeds, 3 picks per run):
+
+| | Fast-sim-only loop | Multi-fidelity loop |
+|---|---|---|
+| Picks passing held-out MuJoCo drives | 94.4% | **100%** |
+| Mean fast-sim score of the picks | 0.959 | 0.956 |
+| Mean fast-sim score on held-out seeds | 0.744 | 0.764 |
+| Extra cost per run | — | 3.3 MuJoCo drives, 26 s |
+
+![Multi-fidelity](runs/summaries/multifidelity.png)
+
+3 of the baseline's 18 picks failed in MuJoCo; the multi-fidelity loop swapped them for designs with almost the same fast-sim score. See `docs/learning/cad_physics.md`.
 
 ## Physics models and where they stop
 
 | Model | Implementation | Not modelled |
 |---|---|---|
-| Wheel–soil | Bekker pressure–sinkage, compaction and bulldozing resistance, Mohr–Coulomb + Janosi–Hanamoto thrust, slip solved for required pull (`terramechanics.py`) | Slip–sinkage coupling, multipass, flexible wheels |
-| Soils | Mars regolith, drift sand, duricrust, lunar regolith, dry sand, bedrock, each with a citation | Drift sand calibrated to flown-rover behaviour (see its citation) |
-| Weather | Seasonal optical depth, regional and global storms, array dust deposition and cleaning events, storm temperature effects (`environment.py`) | Wind loads, storm-driven sand transport |
-| Ageing | Pu-238 decay + thermocouple loss, Li-ion fade per cycle, pressure-scaled wheel wear, motor wear and seeded hard motor failure | Thermal cycling fatigue |
-| Radiation | Body dose rate × shielding from chassis areal density (fit to trapped electrons) | Cosmic-ray secondaries; Europa rate is order-of-magnitude |
-| Energy and thermal | Closed-form solar over the sol, exact battery ledger, single-node thermal balance, terrain-shadow fraction, convection multiplier, hot-case overheat | Multi-node thermal, crater shadow geometry |
-| Stability | Static roll/pitch tip margins, rock-induced roll | Dynamic tipping |
-| Path | Pre-planned route, slope capped at 16–20° (8° in sand) | Path planning, autonomy |
+| Wheel–soil | Bekker pressure–sinkage, compaction and bulldozing resistance, Mohr–Coulomb + Janosi–Hanamoto thrust, slip solved for the required pull; v2 adds slip–sinkage and grouser thrust (`sim/terramechanics.py`) | Multipass, flexible wheels |
+| Soils | Mars regolith, drift sand, duricrust, lunar regolith, dry sand, bedrock, each cited; temperature-dependent ice friction | Drift sand is calibrated to flown-rover behaviour (see its citation) |
+| Terrain | Seeded AR(1) slopes, Golombek–Rapp rock fields, ripples, crater rims, heading changes; real routes from HiRISE DTMs (`sim/terrain.py`) | Rock shapes; terrain beyond the route corridor |
+| Weather | Seasonal optical depth, regional and global storms, array dust deposition and cleaning, storm temperature effects (`sim/environment.py`) | Wind loads, storm-driven sand transport |
+| Ageing | Pu-238 decay + thermocouple loss, Li-ion fade per cycle, pressure-scaled wheel wear, motor wear and seeded hard motor failure | Thermal-cycling fatigue |
+| Radiation | Body dose rate × shielding from chassis areal density; avionics dose tolerance | Cosmic-ray secondaries; the Europa rate is order-of-magnitude |
+| Energy and thermal | Closed-form solar over the sol, exact battery ledger, single-node thermal balance, terrain shadow, convection multiplier, avionics temperature limits | Multi-node thermal, crater shadow geometry |
+| Stability | Static roll/pitch tip margins; v2 adds one-side rock lift and dynamic tipping from speed over bumps | Full multibody dynamics (the MuJoCo tier covers route sections) |
+| Navigation | Pre-planned route; v2 adds stop-and-look autonomy with rock avoidance, switchbacks and steering costs | Global path planning, localization error |
 
 A design that wins here can still lose on Mars. The point of BOGIE is the *loop*, which works with any simulator you trust more.
 
@@ -233,42 +255,53 @@ A design that wins here can still lose on Mars. The point of BOGIE is the *loop*
 
 | Path | What |
 |---|---|
-| `catalog/` | Parts (cited, estimates flagged), flown-rover reconstructions, missions |
-| `src/rover_sim/` | parts · compat · geometry · schematic · cad · bodies · terrain · terramechanics · environment · physics · jax_physics · simulator · fidelity · mujoco_check · surrogate · gnn · device · datagen · external_data · search · experiments · bo · experience · learning · fixing · llm · cli |
-| `catalog/bodies/`, `catalog/external/` | Planetary bodies; manifest of real-world datasets (downloads need `--yes`) |
+| `src/rover_sim/catalog/` | Parts, designs, compatibility rules, missions, bodies, synthetic variants |
+| `src/rover_sim/sim/` | Terrain, terramechanics, environment, vectorized physics, mission simulator, JAX port |
+| `src/rover_sim/geometry/` | Layout and centre of mass, SVG schematics, OpenCascade CAD |
+| `src/rover_sim/fidelity/` | MuJoCo cross-checks, CAD-built route drives, multi-fidelity loop |
+| `src/rover_sim/ml/` | Datasets, MLP and graph surrogates, conformal calibration, generative CVAE, device selection |
+| `src/rover_sim/search/` | Genetic search, BoTorch knobs, Run A / Run B, warm start, repair, LLM critic |
+| `src/rover_sim/data/` | Corpus builder, experience log, real-data importers, run folders |
+| `src/rover_sim/viz/` | Figures, galleries, web export |
+| `src/rover_sim/cli.py` | The `rover-sim` command |
+| `catalog/` | Parts (cited, estimates flagged), flown-rover reconstructions, missions, bodies, real routes, external-data manifest |
+| `scripts/` | Experiments, evaluations, benchmarks and exports, grouped by purpose ([scripts/README.md](scripts/README.md)) |
+| `docs/` | Architecture, status, learning guides, provenance, hazards ([docs/README.md](docs/README.md)) |
+| `runs/summaries/` | Every tracked result file quoted in this README |
 | `notebooks/` | GPU (Colab) notebook |
-| `docs/exploration_hazards.md` | Everything that can stop a rover, what BOGIE models, how the simulation works |
-| `docs/data_provenance.md` | Every physical number: source, verified / corrected / estimated |
-| `scripts/` | demo, sweeps, full run, corpus build, benchmarks, CAD export, external data fetch, transfer, repair, physics validation, web export |
-| `docs/learning/` | Per-phase guides: concepts, decisions, where each part breaks |
-| `web/` | Vite + React viewer |
+| `web/` | Vite + React + three.js viewer |
 | `BLOCKERS.md` | Negative results and open problems |
+
+Old flat imports such as `rover_sim.parts` still work, with a deprecation warning, so older pickles and notebooks load.
 
 ## Reproducing the numbers
 
 Every run writes `runs/<timestamp>-<kind>-<hash>/` with its config, git commit, catalog version and seed. Summaries are in `runs/summaries/`.
 
 ```bash
-python scripts/sweep.py [mission_id]     # A vs B, 2 budgets x 3 seeds
-python scripts/headline_figure.py        # pooled collapse plots
-python scripts/transfer.py               # warm vs cold start on held-out terrain
-python scripts/repair_demo.py            # repair statistics
-python scripts/validate_physics.py       # MuJoCo cross-check (needs [physics])
+python scripts/experiments/full_run.py && python scripts/experiments/full_run_report.py   # result 1
+python scripts/experiments/transfer.py                    # result 2
+python scripts/experiments/repair_demo.py                 # result 3
+python scripts/ml/gnn_vs_mlp.py                           # result 4
+python scripts/bench/bench_accel.py                       # result 5
+python scripts/data/build_corpus.py build --size 220000 --missions all --seeds 3 --workers 12 --version c2 && \
+python scripts/data/build_corpus.py value --version c2    # result 7 (corpus is ~45 min on 12 cores)
+python scripts/ml/generative_eval.py --corpus c2          # result 6
+python scripts/physics/validate_physics.py --static --drives   # result 9 (needs [physics,cad])
+python scripts/ml/calibration_eval.py --corpus c2         # result 10
+python scripts/physics/multifidelity_run.py               # result 11 (needs [physics,cad])
 ```
 
 ## Roadmap
 
-- Real routes: download the HiRISE elevation models and drive Perseverance's and Curiosity's actual paths (importers and parsers are done; `scripts/fetch_external.py`).
-- Generative model: latent-space optimisation with the surrogate, and generalisation to unseen missions (currently weak).
-- Calibrated uncertainty (conformal prediction); both ensembles currently under-cover.
-- Use the MuJoCo tier inside search (multi-fidelity), not only as a re-check of winners.
+- Calibrated uncertainty on unseen missions: coverage falls to 62–80% there; few-shot re-calibration is the next step.
+- Validate terramechanics against published single-wheel test data (slip–sinkage and grousers are modelled but not yet fitted).
 - Legged, tracked and hopping locomotion; Titan weather; localization failures.
-- Slip–sinkage coupling and grouser geometry, validated against published single-wheel test data.
 - A GPU-scale corpus via `notebooks/bogie_gpu_colab.ipynb`.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The rules are: test first, cite physical numbers, keep runs seeded, and log negative results.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The rules are: test first, cite physical numbers, keep runs seeded, keep new physics opt-in, and log negative results.
 
 ## License
 

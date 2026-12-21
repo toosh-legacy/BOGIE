@@ -6,12 +6,12 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.design import from_rover, random_design
-from rover_sim.gallery import GalleryEntry, export_gallery
-from rover_sim.mission import load_mission
-from rover_sim.parts import load_catalog
-from rover_sim.synthetic import generate_variants
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.design import from_rover, random_design
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import load_catalog
+from rover_sim.catalog.synthetic import generate_variants
+from rover_sim.viz.gallery import GalleryEntry, export_gallery
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,9 @@ def twelve(cat):
 
 def test_gallery_of_12(cat, tmp_path):
     designs = twelve(cat)
-    entries = [GalleryEntry(design=d, label=f"cand {i}", score=0.1 * i if i % 2 else None) for i, d in enumerate(designs)]
+    entries = [
+        GalleryEntry(design=d, label=f"cand {i}", score=0.1 * i if i % 2 else None) for i, d in enumerate(designs)
+    ]
     out = export_gallery(entries, cat, tmp_path, title="Test gallery", png=False)
     manifest = json.loads((tmp_path / "gallery.json").read_text(encoding="utf-8"))
     assert len(manifest["entries"]) == 12

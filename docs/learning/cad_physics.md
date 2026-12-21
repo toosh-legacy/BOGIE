@@ -1,9 +1,9 @@
 # From CAD to physics: driving the CAD rover in MuJoCo
 
-Code: `src/rover_sim/cad.py` (B-rep, mass properties, tessellation) · `src/rover_sim/mujoco_rover.py`
-(CAD → articulated MJCF → route drive) · `src/rover_sim/multifidelity.py` (fast sim ↔ MuJoCo loop)
+Code: `src/rover_sim/geometry/cad.py` (B-rep, mass properties, tessellation) · `src/rover_sim/fidelity/mujoco_rover.py`
+(CAD → articulated MJCF → route drive) · `src/rover_sim/fidelity/multifidelity.py` (fast sim ↔ MuJoCo loop)
 · tests: `tests/test_mujoco_rover.py`, `tests/test_multifidelity.py`
-· scripts: `scripts/validate_physics.py`, `scripts/multifidelity_run.py`, `scripts/mujoco_drive_demo.py`
+· scripts: `scripts/physics/validate_physics.py`, `scripts/physics/multifidelity_run.py`, `scripts/physics/mujoco_drive_demo.py`
 
 ![MuJoCo drive of the CAD Curiosity over the rockiest 12 m of a Mars route](../img/mujoco_drive.gif)
 
@@ -91,7 +91,7 @@ Heightfield cells are 0.5 r (4–15 cm): finer cells multiply heightfield–hull
 
 ## Results
 
-### Fast simulator vs MuJoCo on the same route windows (`scripts/validate_physics.py --drives`)
+### Fast simulator vs MuJoCo on the same route windows (`scripts/physics/validate_physics.py --drives`)
 
 7 flown rovers × 3 missions (mars_rocky, mars_jezero_delta, lunar_south_pole) × 3 windows (steepest,
 rockiest, worst side slope, 12 m each) = 63 drives. Output: `runs/summaries/physics_validation.json`
@@ -125,7 +125,7 @@ Energy: MuJoCo is lower mainly because the fast simulator charges slip energy (w
 (1 − slip), plus load-induced slip) that a Coulomb contact barely produces, most of all for small
 wheels in soft soil (Sojourner on Jezero: 0.11). On firm ground with rocks the two agree within ±20 %.
 
-### Multi-fidelity loop vs fast-sim-only (`scripts/multifidelity_run.py`)
+### Multi-fidelity loop vs fast-sim-only (`scripts/physics/multifidelity_run.py`)
 
 2 missions (mars_rocky, lunar_south_pole) × 3 seeds, k = 3 picks per arm. Both arms share the same
 screen: 300 random designs plus 40 surrogate/GA candidates fast-simulated (equal fast-sim budget).

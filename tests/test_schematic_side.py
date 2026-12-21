@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from rover_sim.design import from_rover
-from rover_sim.geometry import layout
-from rover_sim.parts import load_catalog
-from rover_sim.schematic import render_side
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.parts import load_catalog
+from rover_sim.geometry.layout import layout
+from rover_sim.geometry.schematic import render_side
 
 SNAP = Path(__file__).parent / "snapshots"
 NS = {"svg": "http://www.w3.org/2000/svg"}
@@ -28,7 +28,9 @@ def by_class(root, cls):
     return [e for e in root.iter() if cls in (e.get("class") or "").split()]
 
 
-@pytest.mark.parametrize("rid", sorted(["perseverance", "mer", "sojourner", "lunokhod1", "yutu2", "pragyan", "curiosity"]))
+@pytest.mark.parametrize(
+    "rid", sorted(["perseverance", "mer", "sojourner", "lunokhod1", "yutu2", "pragyan", "curiosity"])
+)
 def test_parses_as_xml(cat, rid):
     root = parse(render_side(from_rover(cat, rid), cat))
     assert root.tag.endswith("svg")
@@ -49,7 +51,16 @@ def test_wheel_count_and_diameter_match_design(cat, rid):
 
 def test_required_elements_present(cat):
     root = parse(render_side(from_rover(cat, "perseverance"), cat))
-    for cls in ["ground", "chassis", "suspension-link", "mast", "camera-head", "power", "arm-envelope", "dim-clearance"]:
+    for cls in [
+        "ground",
+        "chassis",
+        "suspension-link",
+        "mast",
+        "camera-head",
+        "power",
+        "arm-envelope",
+        "dim-clearance",
+    ]:
         assert by_class(root, cls), cls
 
 

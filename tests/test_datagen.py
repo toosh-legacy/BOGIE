@@ -5,12 +5,12 @@ import json
 import numpy as np
 import pytest
 
-from rover_sim import datagen as dg
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.simulator import MODES
-from rover_sim.surrogate import Prediction
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.data import datagen as dg
+from rover_sim.ml.surrogate import Prediction
+from rover_sim.sim.simulator import MODES
 
 
 @pytest.fixture(scope="module")
@@ -87,7 +87,14 @@ def test_active_strategies(cat, mars):
     assert np.abs(sb - 0.5).mean() < np.abs(p.score_mean - 0.5).mean()
     u = dg.uncertainty(20, pool, _fake_predict)
     assert _fake_predict(u).score_std.mean() > p.score_std.mean()
-    u2 = dg.uncertainty(20, pool, _fake_predict, predict_b=lambda ds: Prediction(*[np.zeros_like(x) if i == 0 else x for i, x in enumerate(vars(_fake_predict(ds)).values())]))
+    u2 = dg.uncertainty(
+        20,
+        pool,
+        _fake_predict,
+        predict_b=lambda ds: Prediction(
+            *[np.zeros_like(x) if i == 0 else x for i, x in enumerate(vars(_fake_predict(ds)).values())]
+        ),
+    )
     assert len(u2) == 20
     mb = dg.mode_balanced(28, pool, _fake_predict, np.random.default_rng(0))
     counts = np.bincount(_fake_predict(mb).mode_probs.argmax(1), minlength=len(MODES))
@@ -108,8 +115,18 @@ def test_failure_mutations_are_valid_and_near(cat, mars):
 
 def test_build_resume_load_split(tmp_path, cat):
     ms = [load_mission("mars_rocky_v1"), load_mission("mars_sandy_v1")]
-    kw = dict(cat=cat, missions=ms, size_per_mission=60, seeds=(0, 1), workers=0, chunk=25, rounds=1,
-              surrogate_epochs=3, pool_factor=3, progress=lambda *a: None)
+    kw = dict(
+        cat=cat,
+        missions=ms,
+        size_per_mission=60,
+        seeds=(0, 1),
+        workers=0,
+        chunk=25,
+        rounds=1,
+        surrogate_epochs=3,
+        pool_factor=3,
+        progress=lambda *a: None,
+    )
     card = dg.build_corpus(tmp_path / "v0", **kw)
     assert card["rows"] == 2 * 60 * 2
     assert set(card["missions"]) == {"mars_rocky_v1", "mars_sandy_v1"}
@@ -140,8 +157,18 @@ def test_build_resume_load_split(tmp_path, cat):
 
 def test_parallel_matches_serial(tmp_path, cat):
     ms = [load_mission("mars_rocky_v1")]
-    kw = dict(cat=cat, missions=ms, size_per_mission=30, seeds=(0,), chunk=10, rounds=1,
-              surrogate_epochs=2, pool_factor=2, mix={"uniform_valid": 0.5, "space_filling": 0.5}, progress=lambda *a: None)
+    kw = dict(
+        cat=cat,
+        missions=ms,
+        size_per_mission=30,
+        seeds=(0,),
+        chunk=10,
+        rounds=1,
+        surrogate_epochs=2,
+        pool_factor=2,
+        mix={"uniform_valid": 0.5, "space_filling": 0.5},
+        progress=lambda *a: None,
+    )
     a = dg.build_corpus(tmp_path / "a", workers=0, **kw)
     b = dg.build_corpus(tmp_path / "b", workers=2, **kw)
     da, db = dg.load_corpus("a", root=tmp_path), dg.load_corpus("b", root=tmp_path)

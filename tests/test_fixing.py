@@ -4,10 +4,11 @@ import json
 
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.design import from_rover
-from rover_sim.experiment import experiment_catalog
-from rover_sim.fixing import (
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.design import from_rover
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.search.fixing import (
     CRIPPLED,
     crippled_perseverance,
     design_diff,
@@ -16,8 +17,7 @@ from rover_sim.fixing import (
     propose_repairs,
     repair_loop,
 )
-from rover_sim.mission import load_mission
-from rover_sim.simulator import FailureMode, simulate
+from rover_sim.sim.simulator import FailureMode, simulate
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,15 @@ def mars():
 def _fake(mode, **kw):
     from types import SimpleNamespace
 
-    base = dict(mode=mode, energy_margin=0.5, stability_margin_deg=10.0, thermal_margin_w=5.0, progress=0.4, fail_x_m=800.0, score=0.2)
+    base = dict(
+        mode=mode,
+        energy_margin=0.5,
+        stability_margin_deg=10.0,
+        thermal_margin_w=5.0,
+        progress=0.4,
+        fail_x_m=800.0,
+        score=0.2,
+    )
     return SimpleNamespace(**{**base, **kw})
 
 

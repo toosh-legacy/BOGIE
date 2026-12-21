@@ -7,7 +7,7 @@
 - `learning.py` provides:
   - **Warm start:** sample parts weighted by smoothed success rate learned on *other* terrains.
   - **Active learning:** query where predicted score + β·std is highest, then retrain.
-- `mars_sandy_v1` is a held-out terrain, never in the log before it is evaluated. `scripts/transfer.py` measures warm start against cold start on it.
+- `mars_sandy_v1` is a held-out terrain, never in the log before it is evaluated. `scripts/experiments/transfer.py` measures warm start against cold start on it.
 
 ## Concepts you now own
 

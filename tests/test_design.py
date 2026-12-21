@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from rover_sim.design import KNOBS, Design, DesignEncoder, dedupe, random_design
-from rover_sim.parts import SLOTS, load_catalog
-from rover_sim.synthetic import generate_variants
+from rover_sim.catalog.design import KNOBS, Design, DesignEncoder, dedupe, random_design
+from rover_sim.catalog.parts import SLOTS, load_catalog
+from rover_sim.catalog.synthetic import generate_variants
 
 
 @pytest.fixture(scope="module")

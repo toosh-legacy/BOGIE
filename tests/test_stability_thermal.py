@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from rover_sim.design import Design, from_rover
-from rover_sim.mission import load_mission
-from rover_sim.parts import Mast, load_catalog
-from rover_sim.physics import (
+from rover_sim.catalog.design import Design, from_rover
+from rover_sim.catalog.mission import load_mission
+from rover_sim.catalog.parts import Mast, load_catalog
+from rover_sim.sim.physics import (
     critical_side_slope_deg,
     design_params,
     heater_draw_w,

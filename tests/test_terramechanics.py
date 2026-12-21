@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from rover_sim.terramechanics import (
+from rover_sim.sim.terramechanics import (
     SOILS,
     Soil,
     bulldozing_resistance_n,
@@ -26,8 +26,7 @@ def curiosity_load():
 
 
 def test_soils_complete_and_cited():
-    for name in ["mars_regolith_nominal", "mars_drift_sand", "mars_duricrust",
-                 "lunar_regolith", "dry_sand", "bedrock"]:
+    for name in ["mars_regolith_nominal", "mars_drift_sand", "mars_duricrust", "lunar_regolith", "dry_sand", "bedrock"]:
         s = SOILS[name]
         assert isinstance(s, Soil) and s.name == name
         assert s.citation and len(s.citation) > 10
@@ -133,8 +132,9 @@ def test_edge_inputs_no_nan():
     for soil in SOILS.values():
         z = sinkage_m(np.array([0.0, 1.0]), np.array([0.0, 0.5]), np.array([0.0, 0.4]), soil)
         assert np.all(np.isfinite(z))
-        dp = drawbar_pull_n(np.array([0.0, 100.0]), np.array([0.0, 0.5]), np.array([0.0, 0.4]),
-                            soil, np.array([0.0, 0.0]), G_MARS)
+        dp = drawbar_pull_n(
+            np.array([0.0, 100.0]), np.array([0.0, 0.5]), np.array([0.0, 0.4]), soil, np.array([0.0, 0.0]), G_MARS
+        )
         assert np.all(np.isfinite(dp))
         s, st = slip_for_drawbar(np.array([0.0, 0.0]), np.array([0.0, 100.0]), 0.5, 0.4, soil, G_MARS)
         assert np.all(np.isfinite(s))

@@ -6,11 +6,11 @@ import pytest
 pytest.importorskip("mujoco")
 pytest.importorskip("build123d")
 
-from rover_sim import multifidelity as mf  # noqa: E402
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.mission import load_mission  # noqa: E402
-from rover_sim.parts import load_catalog  # noqa: E402
-from rover_sim.terrain import generate_terrain  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.mission import load_mission  # noqa: E402
+from rover_sim.catalog.parts import load_catalog  # noqa: E402
+from rover_sim.fidelity import multifidelity as mf  # noqa: E402
+from rover_sim.sim.terrain import generate_terrain  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -28,7 +28,9 @@ def mission():
 
 def test_fast_section_outcome_matches_simulator_hazards(cat, mission):
     terrain = generate_terrain(mission.terrain, 0)
-    out = mf.fast_section([from_rover(cat, "curiosity"), from_rover(cat, "sojourner")], cat, mission, terrain, 0.0, 20.0)
+    out = mf.fast_section(
+        [from_rover(cat, "curiosity"), from_rover(cat, "sojourner")], cat, mission, terrain, 0.0, 20.0
+    )
     assert len(out) == 2
     for o in out:
         assert o["outcome"] in {"pass", "stall", "tip", "rock"}
@@ -55,7 +57,7 @@ def test_select_robust_rejects_high_fidelity_failures(cat, mission):
 
 
 def test_drive_verify_on_flown_rover(cat, mission):
-    from rover_sim.fidelity import drive_verify
+    from rover_sim.fidelity.verify import drive_verify
 
     out = drive_verify(from_rover(cat, "lunokhod1"), cat, mission, terrain_seed=0, section_m=6.0)
     assert set(out) == {"design_hash", "passed", "drives"}

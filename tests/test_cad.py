@@ -4,18 +4,18 @@ pytest.importorskip("build123d")
 
 from build123d import Cylinder, Pos, Rot  # noqa: E402
 
-from rover_sim.cad import (  # noqa: E402
+from rover_sim.catalog.design import from_rover  # noqa: E402
+from rover_sim.catalog.parts import load_catalog  # noqa: E402
+from rover_sim.geometry.cad import (  # noqa: E402
+    bbox_check,
     build_rover_solid,
     clearance_check,
     export_glb_file,
     export_step_file,
     interference,
     mass_properties,
-    bbox_check,
     reimport_step_solids,
 )
-from rover_sim.design import from_rover  # noqa: E402
-from rover_sim.parts import load_catalog  # noqa: E402
 
 CAT = load_catalog()
 

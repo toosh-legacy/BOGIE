@@ -5,13 +5,13 @@ import json
 import numpy as np
 import pytest
 
-from rover_sim.compat import is_compatible, resolve
-from rover_sim.dataset import Dataset, generate_dataset, mission_features, sample_valid_designs
-from rover_sim.design import DesignEncoder
-from rover_sim.experiment import experiment_catalog
-from rover_sim.mission import load_mission
-from rover_sim.runs import new_run
-from rover_sim.simulator import MODES
+from rover_sim.catalog.compat import is_compatible, resolve
+from rover_sim.catalog.design import DesignEncoder
+from rover_sim.catalog.experiment import experiment_catalog
+from rover_sim.catalog.mission import load_mission
+from rover_sim.data.runs import new_run
+from rover_sim.ml.dataset import Dataset, generate_dataset, mission_features, sample_valid_designs
+from rover_sim.sim.simulator import MODES
 
 
 @pytest.fixture(scope="module")

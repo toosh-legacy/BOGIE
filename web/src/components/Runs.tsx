@@ -150,7 +150,7 @@ export function RunsView({ data }: { data: AppData }) {
         <header className="work-head"><h1>Runs</h1></header>
         <div className="empty">
           <p><strong>No budget sweep exported yet.</strong></p>
-          <p>Run the sweep, then <code>python scripts/export_web.py</code>. This view shows only recorded simulator results.</p>
+          <p>Run the sweep, then <code>python scripts/web/export_web.py</code>. This view shows only recorded simulator results.</p>
         </div>
       </section>
     )

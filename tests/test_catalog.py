@@ -2,7 +2,7 @@
 
 import pytest
 
-from rover_sim.parts import PER_WHEEL_SLOTS, SLOTS, load_catalog
+from rover_sim.catalog.parts import PER_WHEEL_SLOTS, SLOTS, load_catalog
 
 EXPECTED_ROVERS = {"sojourner", "mer", "curiosity", "perseverance", "lunokhod1", "yutu2", "pragyan"}
 

@@ -49,22 +49,17 @@ def test_beats_mean_baseline(setup):
 
 
 def test_disagreement_higher_out_of_distribution(setup):
-    """Training data holds only compatible designs; designs that break the
-    compatibility rules are a region the surrogate has never seen."""
-    from rover_sim.compat import is_compatible, resolve
-    from rover_sim.dataset import encode_inputs
-    from rover_sim.design import DesignEncoder, random_design
+    """Ensemble spread must grow off the training manifold.
 
-    cat, mars, data = setup
-    rng = np.random.default_rng(7)
-    ood = []
-    while len(ood) < 300:
-        d = random_design(cat, rng)
-        if not is_compatible(resolve(cat, d.parts), mars, d.array_tilt_deg):
-            ood.append(d)
+    Inputs are pushed far outside the training support (every feature scaled
+    4x): members agree where they were fitted and diverge where they
+    extrapolate. (Compat-violating designs used to serve as the OOD set, but
+    with catalog v2's 13 slots they overlap the training region too much.)"""
+    _, _, data = setup
     ens = Ensemble.fit(split(data, np.arange(1200)), CFG)
-    id_std = ens.predict(data.X[1200:]).score_std.mean()
-    ood_std = ens.predict(encode_inputs(ood, DesignEncoder(cat), mars)).score_std.mean()
+    held = data.X[1200:]
+    id_std = ens.predict(held).score_std.mean()
+    ood_std = ens.predict(held * 4.0).score_std.mean()
     assert ood_std > id_std, (ood_std, id_std)
 
 

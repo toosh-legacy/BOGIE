@@ -19,9 +19,9 @@ from dataclasses import dataclass
 from typing import Iterable
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .parts import SLOTS, Catalog
+from .parts import NEW_SLOTS, SLOTS, Catalog, none_part_id
 
 
 @dataclass(frozen=True)
@@ -46,9 +46,22 @@ class Design(BaseModel):
     array_tilt_deg: float = Field(default=0.0, ge=KNOBS[0].lo, le=KNOBS[0].hi)
     drive_speed_frac: float = Field(default=0.8, ge=KNOBS[1].lo, le=KNOBS[1].hi)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_new_slots(cls, data):
+        """Designs written before catalog v2 have no avionics/navigation/steering: give them
+        the neutral placeholder so they still resolve against a v1 catalog."""
+        if isinstance(data, dict) and isinstance(data.get("parts"), dict):
+            parts = dict(data["parts"])
+            for s in NEW_SLOTS:
+                parts.setdefault(s, none_part_id(s))
+            data = {**data, "parts": parts}
+        return data
+
     def canonical(self) -> dict:
+        # Neutral placeholders are left out, so a v1 design hashes exactly as it did before v2.
         return {
-            "parts": {s: self.parts[s] for s in sorted(self.parts)},
+            "parts": {s: self.parts[s] for s in sorted(self.parts) if self.parts[s] != none_part_id(s)},
             "knobs": {k.name: round(float(getattr(self, k.name)), 6) for k in KNOBS},
         }
 

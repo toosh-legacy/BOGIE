@@ -4,7 +4,7 @@ The MLP surrogate (`surrogate.Ensemble`) sees a design as a one-hot vector of
 part ids, so a part it never trained on is a column of untrained weights. Here
 a design is a small graph instead:
 
-* one node per slot (10 nodes, `parts.SLOTS` order);
+* one node per slot (13 nodes since catalog v2, `parts.SLOTS` order);
 * node features = that part's numeric attributes (log-scaled, z-normalised from
   catalog statistics, padded to a common width) + a few discrete flags + the
   knob that acts on that part (array tilt on `power`, drive-speed fraction on
@@ -50,6 +50,9 @@ DISCRETE: dict[str, tuple[tuple[str, Callable[[object], float]], ...]] = {
     "suspension": (("wheel_count", lambda v: float(v) / 6.0), ("kind", lambda v: float(v == "rocker_bogie"))),
     "power": (("kind", lambda v: float(v == "rtg")),),
     "battery": (("rechargeable", lambda v: float(bool(v))),),
+    # phase 10 (catalog v2)
+    "navigation": (("kind", lambda v: {"blind": 0.0, "teleop": 0.33, "stereo": 0.67, "lidar": 1.0}[v]),),
+    "steering": (("kind", lambda v: {"skid": 0.0, "ackermann": 0.5, "explicit": 1.0}[v]),),
 }
 N_ATTR = max(len(NUMERIC_FIELDS[s]) + len(DISCRETE.get(s, ())) for s in SLOTS)
 # Knob carried by a node: slot -> knob name.
@@ -77,6 +80,14 @@ EDGES: tuple[tuple[str, str, int], ...] = (
     ("mast", "battery", ELEC),
     ("arm", "battery", ELEC),
     ("chassis", "battery", ELEC),  # avionics load
+    # phase 10 (catalog v2)
+    ("chassis", "avionics", MECH),  # computer in the warm electronics box
+    ("mast", "navigation", MECH),  # hazard / nav cameras on the mast
+    ("suspension", "steering", MECH),  # corner steering actuators on the bogies
+    ("steering", "wheel", MECH),
+    ("avionics", "battery", ELEC),
+    ("navigation", "avionics", ELEC),  # images -> computer (data + power)
+    ("steering", "battery", ELEC),
 )
 
 
@@ -216,6 +227,7 @@ class GraphEnsemble:
         self.feat = feat
         self.cat = cat
         self.n_train = n_train
+        self.calibrator = None  # calibration.Calibrator, set by `calibrate`
 
     @staticmethod
     def _mission(dataset: Dataset, mission: Mission | None) -> Mission:
@@ -279,4 +291,17 @@ class GraphEnsemble:
         s = torch.stack([o[0] for o in outs]).numpy().astype(np.float64)
         mg = torch.stack([o[1] for o in outs]).numpy().mean(0)
         pr = torch.stack([torch.softmax(o[2], -1) for o in outs]).numpy().mean(0)
-        return Prediction(s.mean(0), s.std(0), mg, pr, s)
+        p = Prediction(s.mean(0), s.std(0), mg, pr, s)
+        return self.calibrator.apply(p) if self.calibrator is not None else p
+
+    def calibrate(self, designs: list[Design], mission: Mission, y_score: np.ndarray, y_mode: np.ndarray | None = None,
+                  kind: str = "normalized", cat: Catalog | None = None) -> "GraphEnsemble":
+        """Fit conformal intervals (+ mode temperature) on held-out designs; see `calibration.py`."""
+        from .calibration import Calibrator
+
+        self.calibrator = None
+        self.calibrator = Calibrator.fit(self.predict_designs(designs, mission, cat), y_score, y_mode, kind)
+        return self
+
+    def interval(self, designs: list[Design], mission: Mission, alpha: float = 0.05, cat: Catalog | None = None):
+        return self.predict_designs(designs, mission, cat).interval(alpha)

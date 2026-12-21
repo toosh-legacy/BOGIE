@@ -1,0 +1,12 @@
+{
+ "_doc": "sha256 of Result.summary() rows (7 flown rovers + 20 random designs, rng 1234, seed 0) on catalog v1, recorded BEFORE phase 10. Phase 10 must not change them.",
+ "earth_atacama_analog_v1": "3ae078a1c23ecfc4a321517de0dd9f11eb1706de4f61265ce7aba8a5e104824a",
+ "lunar_daylight_v1": "12d1326d3fbed8c8a7314470a8e5ee84fb2d29e9ca26e101f33a0ca9d45be170",
+ "mars_dust_season_v1": "555fa0c738882d242fe3175cf7bab75f8251a7f696db6d8c204cc8e7a60c290c",
+ "mars_global_storm_v1": "0d02115a61a40c28705af2a2ab549b50f9feabb4c1034fa11ed29c8d38859252",
+ "mars_jezero_delta_v1": "841426e6e8d1af18ab1d3ad335e118d2a6c4ed115f958a6a65fb30242f571fff",
+ "mars_long_haul_v1": "c13ce91e0c18a4d2c0e11358a7670c791831893e79a4d5ce71469ccf3008ffcb",
+ "mars_rocky_v1": "164672264ce8f2703fa277c889c7aec105783a83c8a96f2386dc266336dc9da4",
+ "mars_sandy_v1": "c434dac40d4b75492b6ef10eab8035fc1dbae2282e41b7ddf7f3190b8c07e43a",
+ "titan_dunes_v1": "a8fb2bb9a360faaa5ffef204580d14b6445ce864d92174f1ccb3c1c7ad746f0e"
+}

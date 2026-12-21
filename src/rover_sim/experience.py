@@ -18,7 +18,7 @@ from typing import Iterable
 
 from .design import Design
 from .mission import Mission
-from .parts import SLOTS, Catalog
+from .parts import SLOTS, Catalog, none_part_id
 from .runs import RUNS_DIR
 from .simulator import SCORE_VERSION, Result
 
@@ -147,7 +147,7 @@ def credit_stats(rows: Iterable[dict], slots: tuple[str, ...] = SLOTS) -> dict[t
     for r in rows:
         for s in slots:
             for tk in (r["terrain_kind"], "all"):
-                groups[(tk, s, r[f"p_{s}"])].append(r)
+                groups[(tk, s, r.get(f"p_{s}", none_part_id(s)))].append(r)  # pre-v2 rows lack new slots
     return {k: _agg(v) for k, v in groups.items()}
 
 
@@ -157,7 +157,7 @@ def pair_stats(rows: Iterable[dict], slots: tuple[str, ...] = SLOTS) -> dict[tup
     ordered = tuple(sorted(slots))
     for r in rows:
         for a, b in combinations(ordered, 2):
-            key = ((a, r[f"p_{a}"]), (b, r[f"p_{b}"]))
+            key = ((a, r.get(f"p_{a}", none_part_id(a))), (b, r.get(f"p_{b}", none_part_id(b))))
             for tk in (r["terrain_kind"], "all"):
                 groups[(tk, *key)].append(r)
     return {k: _agg(v) for k, v in groups.items()}

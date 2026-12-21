@@ -32,6 +32,7 @@ class ViolationCode(str, Enum):
     MOTOR_TORQUE = "MOTOR_TORQUE"
     POWER_BUDGET = "POWER_BUDGET"
     BATTERY_RESERVE = "BATTERY_RESERVE"
+    STEERING = "STEERING"  # phase 10: more steered wheels than the suspension carries
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ def daily_energy_in_wh(parts: Parts, mission: Mission, tilt_deg: float = 0.0) ->
 
 def standby_loads_w(parts: Parts, mission: Mission) -> tuple[float, float]:
     """(day_w, night_w) non-driving electrical loads."""
-    av = parts["chassis"].avionics_power_w  # type: ignore[attr-defined]
+    av = parts["chassis"].avionics_power_w + parts["avionics"].power_w  # type: ignore[attr-defined]
     heater = parts["heater"].power_w  # type: ignore[attr-defined]
     day = av
     night = av * mission.sleep_avionics_fraction + heater * mission.heater_night_duty
@@ -141,6 +142,10 @@ def check_compatibility(parts: Parts, mission: Mission, tilt_deg: float = 0.0) -
     usable = batt.capacity_wh * mission.battery_dod  # type: ignore[attr-defined]
     if night_need > usable:
         out.append(Violation(V.BATTERY_RESERVE, f"night survival needs {night_need:.0f} Wh, battery usable {usable:.0f} Wh", usable, night_need))
+
+    steer = parts["steering"]
+    if steer.steered_wheels > n:  # type: ignore[attr-defined]
+        out.append(Violation(V.STEERING, f"{steer.steered_wheels} steered wheels on a {n}-wheel rover", steer.steered_wheels, n))  # type: ignore[attr-defined]
 
     return out
 

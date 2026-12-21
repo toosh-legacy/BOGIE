@@ -145,6 +145,68 @@ residual that makes the parts add up to the published vehicle mass.
 | Opportunity steering | right-front steering actuator stalled sol 433 (Apr 2005) | [SpaceRef MER status 18 Apr 2005](https://spaceref.com/status-report/nasa-mars-rover-status-report-18-april-2005/) | verified | Sol and month added to the string. |
 | Motor degradation | 0.005 /km | | estimated | |
 
+## 4. Catalog v2 components and wheel details (`catalog/v2/`, phase 10)
+
+`catalog/v1/` is frozen so old runs stay reproducible. `catalog/v2/` is the default from phase 10.
+For every flown rover, the masses of the three new parts were taken out of the chassis residual and
+their always-on power out of the chassis bus load, so each rover still sums to its published mass
+and draws the same always-on power (tests/test_phase10.py checks both).
+
+| Item | Value used | Source | Status | Note |
+|---|---|---|---|---|
+| RAD750 throughput / dose class (Perseverance, Curiosity) | 400 MIPS, 100 krad | BAE Systems RAD750 product sheet | verified (class) | Board mass and power estimated. |
+| RAD6000 (MER) | 22 MIPS at 20 MHz, 100 krad | BAE RAD6000 sheet (~35 MIPS at 33 MHz); JPL-MER (20 MHz) | estimated | Scaled by clock. |
+| Sojourner computer | 80C85, ~0.1 MIPS | JPL-MPF | estimated | |
+| Lunokhod-1 electronics | +5 C survival minimum | NSSDCA-L1 (pressurised, thermally controlled tub) | estimated | No autonomy: compute ~0, driven from Earth. |
+| Yutu-2, Pragyan computers | 100 / 50 MIPS | not published | estimated | |
+| HPSC, Snapdragon (concept options) | 20 000 / 10 000 MIPS; 100 / 10 krad | NASA HPSC project; JPL Ingenuity press kit | estimated | |
+| AutoNav rates | MER ~10 m/h, blind ~124 m/h; M2020 up to ~120 m/h | Biesiadecki & Maimone 2006 (IEEE Aerospace); NASA M2020 press kit | verified (secondary) | `processing_s` back-solved to reproduce these. |
+| Steering | 4 corner steering actuators on MER/MSL/M2020/Sojourner/Yutu-2; skid steer on Lunokhod-1, Pragyan | mission pages | verified (Lunokhod: NSSDCA), estimated (Pragyan, Yutu-2) | Actuator mass/power/yaw rate estimated. |
+| Curiosity grousers | 24 chevron grousers, ~7.5 mm | NASA "Curiosity's and Perseverance's wheels"; Arvidson et al. 2017, J. Field Robotics 34(3):495 | verified | |
+| Perseverance grousers | 48, gently curved | NASA wheels page | verified (count) | Height assumed as MSL's. |
+| Other grousers | MER 31 x 5 mm, Sojourner 20 x 10 mm, Lunokhod 24 x 20 mm (wire mesh), Yutu-2 24 x 10 mm, Pragyan 12 x 8 mm | photographs | estimated | |
+| **Lunokhod-1 body width** | 1.3 m (v1: 1.6 m) | ru.wikipedia "Луноход-1" (citing kem93): track 1600 mm, wheelbase 1705 mm, wheels 510 x 200 mm, clearance 380 mm, width over wheels 1.60 m, 2.15 m at the upper part | **corrected** | v1 put a 1.6 m box on a 1.6 m track, overlapping the wheels. The tub is a truncated cone, small end down; between the wheels (inner edges 1.4 m apart) it is modelled as 1.3 m wide. The en.wikipedia figures (1.7 m long, 1.6 m wide, 1.35 m high) disagree with ru.wikipedia (1.92 m high, 4.42 m long with the lid open); the NSSDCA page could not be loaded on 2026-12-21. |
+
+## 5. Downloaded real data and derived routes (phase 10)
+
+Downloaded 2026-12-21 with `python scripts/fetch_external.py --ids ... --yes` into `runs/external/`
+(gitignored). Parsed only by our own numpy PDS3 / JSON readers; nothing in them is executed.
+
+| Dataset | Bytes | sha256 |
+|---|---|---|
+| hirise_dtm_jezero_002387_003798 (DTEEC_002387_1985_003798_1985_A01.IMG) | 320 045 704 | 268bd5912f0aa0e0b0be8db9004085c2ace78f559377acad0a47b32878c7ccea |
+| hirise_dtm_gale_009149_009294 (DTEEC_009149_1750_009294_1750_U01.IMG) | 390 551 132 | 74881a6f7af9f3dcacbee72cf148020467bba5fac5dec4b5349a614397455e32 |
+| hirise_dtm_gale_001488_001752 (DTEEC_001488_1750_001752_1750_U02.IMG) | 360 402 944 | 9359ca71b31e2689d9e2f38dd56fa83b051a09e360f8566730092a0f4cbe80bb |
+| mola_megdr_128ppd_jezero_tile (megt44n000hb.img) | 129 761 280 | 14022166079edafc99650f354e5a634e6eb2c2ea544b444c01cd8ee55437df36 |
+| mola_megdr_128ppd_gale_tile (megt00n090hb.img) | 129 761 280 | 764946162d4c650abfb22aa284595a15374a7185f302a639c19e6602c67a1d6e |
+| mola_megdr_4ppd_topo (megt90n000cb.img, fetched earlier) | 2 073 600 | 25f16fb7aaf857898dcf98bc4f841341a24f8b9f7e98453ca083bc45d897ca2c |
+| m2020_traverse (M20_traverse.json) | 1 726 404 | 529fd1cc12542ca019877ed98f8b8b616fcf5e32071feab5e292ac5ef1453387 |
+| m2020_waypoints (M20_waypoints.json) | 606 614 | 81773ca36b97779769ddd2b74b7d9e7449810a14c044b9504f24789075d3a15d |
+| msl_traverse (MSL_traverse.json) | 1 362 825 | 6416beba1ba678dbde62b9d986f40184b49ed9e4e6211c13a156ec482804a818 |
+| msl_waypoints (MSL_waypoints.json) | 669 944 | 67c8399144b03c63e0ce1df8b20fc7c59a3b464b33101dafc9117a653f2d25cc |
+
+The fixed PDS products are now pinned in `catalog/external/manifest.yaml`; the MMGIS traverse layers
+grow as the rovers drive, so they stay unpinned.
+
+**Routes** (`catalog/routes/*.json`, built by `python scripts/fetch_external.py --build-routes`):
+the traverse's lon/lat points are projected into DTM pixels with the PDS equirectangular formulas,
+the longest stretch inside valid DTM data is resampled every 5 m, and slope, side slope (2 m baseline),
+heading change and elevation are cached for the first 600 segments (3 km). Each file records both
+input digests.
+
+| Route | DTM overlap | Slope mean / std / corr. length | Side-slope std | Relief |
+|---|---|---|---|---|
+| jezero_m20_v1 (Perseverance, crater floor) | 13.6 km of the M20 path inside the DTM; first 3 km used | 0.4 / 2.5 deg / 5 m | 2.6 deg | 23 m |
+| gale_msl_v1 (Curiosity, lower Mount Sharp) | 24 km of the MSL path inside the DTM; first 3 km (file order) used | 3.3 / 3.3 deg / 20 m | 4.5 deg | 171 m |
+
+Caveats: the MSL layer carries no sol field, so file order is taken as drive order; DTM-to-traverse
+registration error (tens of metres is typical between HiRISE products and MMGIS basemaps) can put a
+5 m segment on a scarp edge, so slopes are clipped at +-30 deg (the 3 km stretches used never reach
+that: raw maxima 10.7 / 12.2 deg slope). The second Gale DTM (001488_001752) does not overlap the MSL path at all; the
+MOLA tiles cover both sites but at ~463 m/px are far too coarse for 5 m segments, so they stay as
+regional context / a fallback. Rocks, soil and ripples on the real
+routes are still procedural (Golombek–Rapp k from Golombek et al. 2012, Space Sci. Rev. 170:641).
+
 ## Open discrepancies
 
 All discrepancies found in the audit have been fixed except one, which is deliberate:

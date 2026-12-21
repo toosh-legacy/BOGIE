@@ -67,6 +67,21 @@ class TerrainConfig(BaseModel):
     soft_patch_fraction: float = Field(default=0.0, ge=0, le=1, description="Fraction of segments in soft patches.")
     soft_patch_corr_m: float = Field(default=60.0, gt=0)
     soft_slope_max_deg: float = Field(default=8.0, gt=0, description="Planners keep the path through sand gentle.")
+    # --- phase 10 terrain realism (every default = off, so older missions are unchanged) ---
+    rock_model: Literal["exponential", "golombek_rapp"] = Field(
+        default="exponential", description="golombek_rapp: size-frequency from cumulative fractional area k (Golombek & Rapp 1997).")
+    rock_k: float = Field(default=0.0, ge=0, le=0.5, description="Golombek-Rapp rock abundance k outside rock fields (Mars landing sites 0.02-0.2).")
+    rock_band_m: float = Field(default=2.0, gt=0, description="Half-width of the swept band in which rocks are placed laterally.")
+    ground_avoid_fraction: float = Field(
+        default=0.0, ge=0, le=1,
+        description="Share of wheel-hazard rocks the ground team plans around from navcam images (physics v2; onboard navigation handles the rest).")
+    ripple_fraction: float = Field(default=0.0, ge=0, le=1, description="Fraction of the route crossing aeolian ripples / TARs.")
+    ripple_height_m: float = Field(default=0.3, ge=0, description="Ripple crest height.")
+    ripple_wavelength_m: float = Field(default=4.0, gt=0, description="Crest-to-crest spacing.")
+    crater_per_km: float = Field(default=0.0, ge=0, description="Small craters whose rims the route crosses or skirts, per km.")
+    crater_d_mean_m: float = Field(default=20.0, gt=0, description="Mean crater diameter (exponential, >= 5 m).")
+    heading_change_std_deg: float = Field(default=0.0, ge=0, description="Std of the heading change per segment (turns).")
+    route: str | None = Field(default=None, description="Real route profile id in catalog/routes/ (slopes/side slopes/heading from a DTM).")
 
 
 class Mission(BaseModel):
@@ -101,6 +116,12 @@ class Mission(BaseModel):
     environment_preset: str = Field(default="benign", description="environment.ENV_PRESETS key.")
     environment: dict = Field(default_factory=dict, description="Overrides on top of the preset.")
     terrain: TerrainConfig
+    physics: Literal["v1", "v2"] = Field(
+        default="v1",
+        description=("v2 (phase 10, needs drive_model terramechanics): suspension load sharing, geometric step climb, "
+                     "grousers and wheel material, temperature-dependent ice friction, slip-sinkage, steering costs, "
+                     "autonomous navigation, lateral rock contact and dynamic tipping."),
+    )
     # --- phase 9 hazards (all off by default) -------------------------------
     convection_multiplier: float = Field(default=1.0, gt=0, description="Warm-box conductance multiplier (thick atmospheres).")
     electronics_max_c: float = Field(default=1000.0, description="Hot-case electronics limit; OVERHEAT above it.")
@@ -129,6 +150,12 @@ class Mission(BaseModel):
         terrain.setdefault("soft_soil", terrain["soil"])
         data["terrain"] = terrain
         return data
+
+    @model_validator(mode="after")
+    def _v2_needs_terramechanics(self):
+        if self.physics == "v2" and self.drive_model != "terramechanics":
+            raise ValueError("physics v2 builds on the terramechanics drive model; set drive_model: terramechanics")
+        return self
 
     @field_validator("body")
     @classmethod

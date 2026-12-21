@@ -2,6 +2,14 @@
 # Earth's, so solar designs cannot balance their loads; the radiation clock (behind-chassis
 # total dose vs part tolerance) and ice traction decide the rest. A 30 krad tolerance is
 # typical of radiation-tolerant commercial-derived avionics (fully hardened parts reach 300 krad-1 Mrad).
+# Phase 10 (harder, physics v2): ice friction now follows temperature (Schulson & Fortt 2012:
+# ~0.5 at ~110 K, which on its own makes ice *grippier* than v1's 0.25), but the surface is
+# rough at the rover scale: sublimation-sculpted ice blades/ridges (Hobley et al. 2018, Nature
+# Geoscience 11:901, predict penitentes up to metres tall near the equator; we take a 0.3 m,
+# 2 m-spaced field over 30% of the route, the stuff a rover would have to cross between larger
+# ones) and blocky ice debris (Golombek-Rapp k ~0.04, an estimate for chaos-terrain margins).
+# The avionics part's own dose tolerance now also counts, and the radiation-tolerant limit
+# below is the mission's.
 id: europa_ice_v1
 name: "Europa: 500 m on cryogenic ice under Jovian radiation"
 body_ref: europa
@@ -11,6 +19,7 @@ design_slope_deg: 10
 max_drive_hours_per_sol: 4
 max_sols: 10
 drive_model: terramechanics
+physics: v2
 radiation_tolerance_krad: 30
 terrain:
   kind: ice_plains
@@ -33,6 +42,13 @@ terrain:
   soft_soil: ice_regolith_mix
   soft_patch_fraction: 0.3
   soft_slope_max_deg: 15
+  rock_model: golombek_rapp
+  rock_k: 0.04
+  ground_avoid_fraction: 0.7
+  ripple_fraction: 0.3
+  ripple_height_m: 0.3
+  ripple_wavelength_m: 2
+  heading_change_std_deg: 8
 # Earth is hidden behind Jupiter for part of each Europa orbit on the sub-Jovian side; the
 # rover holds in safe mode during these windows (sol = one 85 h Europa day).
 comms_blackout_sols: [[1.3, 1.6], [2.3, 2.6], [3.3, 3.6], [4.3, 4.6], [5.3, 5.6], [6.3, 6.6]]

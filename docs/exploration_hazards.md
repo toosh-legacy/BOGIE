@@ -6,14 +6,16 @@ Status key: **Modelled** = in the simulator and tested · **Partial** = a simpli
 
 ## How the simulation works
 
-A *design* is 10 part slots plus 2 settings: array tilt and drive speed. A *mission* is a YAML file with the body, terrain, soil, environment preset, time limit and mass cap. The pipeline:
+A *design* is 13 part slots (catalog v2 added avionics, navigation and steering) plus 2 settings: array tilt and drive speed. A *mission* is a YAML file with the body, terrain, soil, environment preset, time limit and mass cap. The pipeline:
 
 1. **Compatibility rules** (`compat.py`) reject designs that cannot be built: over the mass cap, motors too weak, battery can't cover a night, wheels too small for the clearance.
 2. **Terrain** (`terrain.py`) generates a seeded route of 5–10 m segments. Each segment has a slope, a side slope, a soil type (firm or soft patch), and rocks with a size distribution. Science stops are placed along the route.
+   - Phase 10, opt-in per mission: Golombek–Rapp rock abundance with each rock's lateral position, ripple fields, crater rims, heading changes, and **real routes**: slope, side slope and heading of Perseverance's and Curiosity's actual paths over HiRISE DTMs (`catalog/routes/`).
 3. **Per-segment physics** (`physics.py`, `terramechanics.py`):
    - Wheel–soil forces give slip, speed, drive power, or a stall.
    - Rocks bigger than the wheels can climb force a detour or a block.
    - Static tip margins check whether the rover rolls over.
+   - **Physics v2** (`physics: v2`, phase 10): suspension load sharing, geometric step climb, grousers, wheel material, temperature-dependent ice friction, slip–sinkage, a slip-fault limit, steering costs on turns, autonomous navigation (slower, but routes around rocks; stereo is blind in shadow), rocks that hit one wheel line, and dynamic tipping from speed over bumps.
 4. **Time stepping** (`simulator.py`) drives each rover on its own clock: drive in daylight, stop for science, sleep through the night.
    - Every step balances energy exactly: solar + RTG − loads → battery.
    - Every night checks heat: if heaters + RHUs + RTG waste heat can't keep electronics warm, the rover cold-soaks.
@@ -39,16 +41,20 @@ Around that core:
 |---|---|---|
 | Soil bearing / sinkage | Soft ground swallows wheels and raises resistance | **Modelled**: Bekker pressure–sinkage, 10 soils (incl. lunar polar, Titan organic sand) |
 | Soil shear strength | Limits traction, so slopes become impassable | **Modelled**: Mohr–Coulomb + Janosi slip |
-| Loose drift / sand ripples | Embedding (Spirit at Troy, Opportunity at Purgatory) | **Partial**: soft patches; no ripple geometry |
+| Loose drift / sand ripples | Embedding (Spirit at Troy, Opportunity at Purgatory) | **Modelled** (v2): ripple fields = drift sand + stoss-flank climb + bump height; slip fault at 60% |
 | Slope (pitch) | Traction and torque limits | **Modelled** |
-| Side slope (roll) | Tip-over, sideways slip | **Partial**: tip modelled; lateral slip not |
-| Rocks / obstacles | Block, detour, high-centring | **Modelled**: size distribution, rock limit, MuJoCo check |
+| Side slope (roll) | Tip-over, sideways slip | **Partial**: static + rock-lift + dynamic tip modelled; `mars_steep_traverse_v1` makes TIP_OVER happen; lateral slip still not |
+| Rocks / obstacles | Block, detour, high-centring | **Modelled**: Golombek–Rapp size–frequency (v2), lateral position (wheel line vs belly), geometric step climb, ground + onboard avoidance, MuJoCo check |
 | Sharp rocks | Wheel puncture and tear (Curiosity 2013–17) | **Modelled**: pressure-scaled wear → WHEEL_FAILURE |
 | Bedrock / duricrust | Hard ground; little sinkage, high traction | **Modelled** (soils) |
 | Ice / regolith-ice mix | Low friction, very high strength | **Modelled**: `water_ice` (rigid, mu ~0.25), `ice_regolith_mix`; Europa mission |
 | Crevasses, voids, lava tubes | Sudden loss of vehicle | **Not yet** |
 | Repeated passes (multipass) | Soil compaction changes traction | **Not yet** |
-| Slip–sinkage coupling | Spinning wheels dig in | **Not yet** (roadmap) |
+| Slip–sinkage coupling | Spinning wheels dig in | **Modelled** (v2): z = z0 (1 + 0.6 s) feeds shear patch and bulldozing |
+| Suspension load sharing | Uneven ground overloads some wheels | **Modelled** (v2): rocker-bogie / independent / rigid spread vs travel |
+| Grousers, wheel material | Thrust in soil; grip on rock and ice | **Modelled** (v2): grouser height/count; material factor on rigid ground; rubber brittle below −60 °C |
+| Crater rims | Pitch bumps, rim-skirting cross slope | **Modelled** (v2 terrain) |
+| Real terrain | Measured slopes, not statistics | **Modelled**: Jezero + Gale routes from HiRISE DTMs |
 
 ### 2. Energy
 
@@ -60,7 +66,7 @@ Around that core:
 | Global dust storms | Weeks of near-darkness (Opportunity 2018) | **Modelled**: preset |
 | Dust settling on arrays | Slow power loss, random cleaning | **Modelled** |
 | Sun elevation / latitude / season | Low sun at poles, polar night | **Partial**: fixed sun elevation per mission (lunar pole 3 deg); seasons via tau only |
-| Terrain shadowing (craters, PSRs) | No sun at all in shadowed regions | **Partial**: `shadow_fraction` of route segments get no sun (seeded); no shadow-map geometry, no extra PSR cold |
+| Terrain shadowing (craters, PSRs) | No sun at all in shadowed regions | **Partial**: `shadow_fraction` of route segments get no sun (seeded); stereo navigation and ground planning are blind there (v2), lidar is not; no shadow-map geometry, no extra PSR cold |
 | RTG decay | Pu-238 half-life + thermocouple loss | **Modelled** |
 | Battery fade / cold capacity loss | Capacity drops with cycles and cold | **Partial**: cycle fade only |
 | Power for science, comms, heaters | Competes with driving | **Modelled** |
@@ -69,11 +75,11 @@ Around that core:
 
 | Factor | What it does | Status |
 |---|---|---|
-| Night cold | Electronics and batteries freeze | **Modelled**: cold-soak check |
+| Night cold | Electronics and batteries freeze | **Modelled**: cold-soak check against max(mission, avionics part) minimum temperature |
 | Day/night swing | Thermal cycling fatigue of solder and joints | **Not yet** |
 | Storm thermal effects | Warmer nights, cooler days | **Modelled** |
 | Lunar night (~14 Earth days, ~-170 °C) | Most solar rovers can't survive without RHUs | **Partial**: `lunar_south_pole_v1` (~9-day night, -200 °C), lumped thermal |
-| Extreme heat (Venus ~460 °C, Mercury day) | Electronics overheat | **Partial**: `OVERHEAT` (hot-case box temperature vs `electronics_max_c`); Atacama mission; no Venus |
+| Extreme heat (Venus ~460 °C, Mercury day) | Electronics overheat | **Partial**: `OVERHEAT` (hot-case box temperature vs `electronics_max_c`, tightened by the avionics part's maximum where the mission opts in (the three phase-10 Mars missions do: a small body around an RTG cooks)); Atacama mission; no Venus |
 | Thick atmosphere (Titan, Venus) | Convective heat loss | **Partial**: body `convection_multiplier` on box conductance (Titan 3, Earth 1.5) |
 
 ### 4. Atmosphere and weather
@@ -91,13 +97,13 @@ Around that core:
 |---|---|---|
 | Surface gravity | Traction ∝ weight; low g means low traction, easier tipping in rough motion | **Modelled** (body catalog: Moon, Mars, Earth, Europa, Titan) |
 | Microgravity (asteroids, comets) | Wheels barely grip; hopping locomotion needed | **Not yet** |
-| Dynamic tipping, bouncing | Speed over bumps | **Partial**: MuJoCo tier only |
+| Dynamic tipping, bouncing | Speed over bumps | **Modelled** (v2): bump acceleration 8 h v² / l² vs g, by suspension kind; MuJoCo tier for full dynamics |
 
 ### 6. Radiation and space environment
 
 | Factor | What it does | Status |
 |---|---|---|
-| Total ionizing dose | Electronics degrade over the mission | **Partial**: `RADIATION_DOSE` = body rate × chassis shielding × time vs `radiation_tolerance_krad` |
+| Total ionizing dose | Electronics degrade over the mission | **Partial**: `RADIATION_DOSE` = body rate × chassis shielding × time vs min(mission, avionics part) tolerance |
 | Single-event upsets | Resets, safe-mode days lost | **Not yet** |
 | Jupiter system radiation (Europa) | Mission-limiting dose in days or weeks | **Partial**: `europa_ice_v1` (~40 krad/day behind 100 mil Al, order of magnitude) |
 | UV / atomic oxygen | Material degradation | **Not yet** |
@@ -119,7 +125,8 @@ Around that core:
 |---|---|
 | Comm windows and relay availability (Earth-planet geometry, conjunction) | **Partial**: fixed comm hours per sol; no solar conjunction blackout |
 | Drive time per sol (planning cycles) | **Modelled** (max drive hours) |
-| Autonomy / hazard avoidance | **Partial**: pre-planned path with slope caps |
+| Autonomy / hazard avoidance | **Modelled** (v2): navigation part (blind / teleop / stereo / lidar), stop-and-look speed from range and compute, rock avoidance, switchbacks |
+| Steering and turning | **Modelled** (v2): skid (scrub energy), Ackermann (turning radius), explicit (point turns) |
 | Localization error, getting lost | **Not yet** |
 | Science stops and instrument time | **Modelled** |
 | Faults and safe-mode recovery | **Not yet** |

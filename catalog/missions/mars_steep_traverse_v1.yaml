@@ -1,0 +1,54 @@
+# Steep cross-slope traverse (physics v2): a contour drive along a crater wall / mesa flank.
+# Rovers often traverse across slopes rather than up them (Curiosity on the Vera Rubin ridge
+# and Mount Sharp flanks, Spirit on Husband Hill at up to ~30 deg tilt), so roll, not pitch,
+# is the limit. Side slopes here are AR(1) with std 18 deg, up to 36 deg (bedrock wall: steeper than the ~30-35 deg angle of repose of loose soil) (Spirit's steepest
+# tilts were ~30 deg: Arvidson et al. 2008, JGR 113:E12S33); crater rims are skirted, rocks
+# under one wheel line add roll, and faster driving over bumps eats dynamic margin.
+# Built so that TIP_OVER actually occurs (0 of ~660k sims before phase 10).
+id: mars_steep_traverse_v1
+name: "Steep cross-slope traverse on a crater wall (physics v2)"
+body_ref: mars
+gravity_mps2: 3.71
+solar_irradiance_w_m2: 590
+atmos_transmission: 0.75
+dust_factor: 1.0
+daylight_hours: 12.3
+sun_profile: diurnal
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.5
+ambient_day_c: -20
+ambient_night_c: -80
+electronics_min_c: -40
+electronics_max_c: 50          # warm-electronics-box allowable; hot case on (small body + RTG cooks)
+mass_cap_kg: 1100
+design_slope_deg: 20
+max_drive_hours_per_sol: 6
+drive_model: terramechanics
+physics: v2
+environment_preset: mars_nominal
+max_sols: 40
+terrain:
+  kind: crater_wall_contour
+  distance_m: 1500
+  segment_m: 5
+  slope_mean_deg: 0
+  slope_std_deg: 4
+  slope_max_deg: 15
+  slope_corr_m: 40
+  side_slope_std_deg: 18
+  side_slope_max_deg: 36
+  rock_model: golombek_rapp
+  rock_k: 0.05
+  rock_size_max_m: 0.5
+  ground_avoid_fraction: 0.8
+  rock_field_fraction: 0.3
+  rock_field_multiplier: 2.5
+  crater_per_km: 6
+  crater_d_mean_m: 30
+  heading_change_std_deg: 8
+  soil_slip_mean: 0.12
+  science_stops: 4
+  stop_duration_h: 2
+  soil: mars_regolith_nominal
+  soft_soil: mars_drift_sand
+  soft_patch_fraction: 0.05

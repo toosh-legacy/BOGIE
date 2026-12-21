@@ -1,0 +1,52 @@
+# Curiosity's real drive path up lower Mount Sharp, Gale crater (physics v2).
+# Route: 3 km of the MSL traverse (NASA/JPL-Caltech MMGIS layer) inside the HiRISE stereo DTM
+# DTEEC_009149_1750_009294_1750_U01 (NASA/JPL-Caltech/UArizona); cached profile in
+# catalog/routes/gale_msl_v1.json (mean grade ~3 deg, ~170 m of relief). The MSL layer has no
+# sol field, so file order is taken as drive order. Rocks: k ~0.06 with sharp-rock fields
+# (Golombek et al. 2012 for Gale k < ~10%; Curiosity's 2013 wheel damage came from embedded
+# ventifacts, Arvidson et al. 2017, J. Field Robotics 34(3):495). Ripples: Gale's sand patches
+# (Hidden Valley, 2014) and Bagnold-dune margins.
+id: mars_gale_real_v1
+name: "Gale, real Curiosity route over a HiRISE DTM (physics v2)"
+body_ref: mars
+gravity_mps2: 3.71
+solar_irradiance_w_m2: 590
+atmos_transmission: 0.75
+dust_factor: 1.0
+daylight_hours: 12.3
+sun_profile: diurnal
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.5
+ambient_day_c: -15
+ambient_night_c: -85
+electronics_min_c: -40
+electronics_max_c: 50          # warm-electronics-box allowable; hot case on (small body + RTG cooks)
+mass_cap_kg: 1100
+design_slope_deg: 20
+max_drive_hours_per_sol: 6
+drive_model: terramechanics
+physics: v2
+environment_preset: mars_nominal
+max_sols: 60
+terrain:
+  kind: gale_mount_sharp_real
+  route: gale_msl_v1
+  distance_m: 3000
+  segment_m: 5
+  slope_max_deg: 30
+  side_slope_max_deg: 30
+  rock_model: golombek_rapp
+  rock_k: 0.06
+  rock_size_max_m: 0.6
+  ground_avoid_fraction: 0.9   # drivers plan around wheel hazards seen in navcam stereo (Rankin et al. 2022)
+  rock_field_fraction: 0.25
+  rock_field_multiplier: 3
+  ripple_fraction: 0.08
+  ripple_height_m: 0.2
+  ripple_wavelength_m: 5
+  soil_slip_mean: 0.12
+  science_stops: 6
+  stop_duration_h: 2
+  soil: mars_regolith_nominal
+  soft_soil: mars_drift_sand
+  soft_patch_fraction: 0.1

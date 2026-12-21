@@ -31,6 +31,22 @@ Assumptions and limits
 * Soil constants are representative literature values, not site measurements;
   results are for ranking designs, not certifying traverses.
 
+Phase 10 additions (used only by physics v2; the functions above are unchanged)
+-------------------------------------------------------------------------------
+* Slip-sinkage: z(s) = z0 (1 + k_ss s). Driven wheels dig in as they slip
+  (Lyasko 2010, J. Terramech. 47(1):21; Ding et al. 2011 measured 1.5-3x the static
+  sinkage at high slip); k_ss = 0.6. Pull then peaks at some slip and falls beyond
+  it (the wheel digs in and bulldozes), so the slip solver searches only the rising
+  branch. Compaction resistance stays at the static sinkage: the extra rut is soil
+  excavated and carried backward (Lyasko 2010), not compacted.
+* Load sharing: on uneven ground half the wheels carry W (1 + d), half W (1 - d);
+  drawbar pull and resistances are averaged over the two, so a suspension that
+  spreads load unevenly (large d) loses pull through the overloaded, deeper-sinking
+  wheels (sinkage grows faster than linearly with load).
+* Grousers: thrust x (1 + min(n_c h / L, 1)), n_c = grousers in the contact patch.
+* Ice friction falls with temperature rising toward the melting point (Schulson &
+  Fortt 2012, JGR 117:B12204: mu ~0.5-0.6 at ~100 K, ~0.1 near 263 K).
+
 Units: SI everywhere except Soil constants, which are stored as published
 (k_c kN/m^(n+1), k_phi kN/m^(n+2), cohesion kPa) and converted internally.
 Gravity is always an argument (Mars 3.71, Moon 1.62 m/s^2).
@@ -288,3 +304,77 @@ def max_slope_deg(mass_kg, n_wheels, wheel_d, wheel_w, soil: Soil, gravity,
         hi = np.where(ok, hi, mid)
     out = np.where(top_ok, float(max_deg), lo)
     return np.where(np.broadcast_to(m0 < 0, shape), 0.0, out)
+
+
+
+# ----------------------------------------------------------------------------- phase 10 (physics v2)
+SLIP_SINKAGE_K = 0.6  # sinkage x1.36 at 60% slip: low end of Ding et al. 2011's 1.5-3x at high slip
+ICE_MU_T_K = (98.0, 263.0)
+ICE_MU = (0.55, 0.08)
+
+
+def ice_friction_deg(temp_c) -> np.ndarray:
+    """Friction angle of cryogenic water ice at `temp_c` (Schulson & Fortt 2012, linear in T)."""
+    t = _f(temp_c) + 273.15
+    mu = np.interp(t, ICE_MU_T_K, ICE_MU)
+    return np.degrees(np.arctan(mu))
+
+
+def grouser_thrust_factor(n_grousers, grouser_h, wheel_d, contact_len) -> np.ndarray:
+    """Thrust multiplier from grousers: 1 + min(n_contact h / L, 1); 1 where there are none."""
+    L = np.maximum(_f(contact_len), EPS)
+    n_c = np.maximum(_f(n_grousers) * L / (np.pi * np.maximum(_f(wheel_d), EPS)), np.minimum(_f(n_grousers), 1.0))
+    return 1.0 + np.minimum(n_c * _f(grouser_h) / L, 1.0)
+
+
+def _wheel_terms(load_n, wheel_d, wheel_w, soil: Soil, slip, gravity, slip_sinkage, grousers):
+    """(thrust, compaction + bulldozing resistance, sinkage) for one wheel load class."""
+    w = np.maximum(_f(load_n), 0.0)
+    z0 = sinkage_m(w, wheel_d, wheel_w, soil)
+    z = z0 * (1.0 + _f(slip_sinkage) * np.maximum(_f(slip), 0.0))
+    L = contact_length_m(wheel_d, z)
+    k, n = _moduli(wheel_w, soil)
+    # Slip sinkage is excavation (soil carried backward), not extra compaction: compaction stays at
+    # the static sinkage; the deeper rut lengthens the shear patch and feeds bulldozing.
+    rc = k * z0 ** (n + 1.0) / (n + 1.0)
+    rb = bulldozing_resistance_n(z, wheel_d, wheel_w, soil, gravity)
+    gf = grousers(L) if callable(grousers) else _f(grousers)
+    h = max_thrust_n(w, L, wheel_w, soil, slip, gf)
+    return h, rc + rb, z
+
+
+def drawbar_pull_v2(load_n, wheel_d, wheel_w, soil: Soil, slip, gravity, *, load_spread=0.0,
+                    slip_sinkage=SLIP_SINKAGE_K, grousers=1.0, rolling_coeff=0.0):
+    """Mean per-wheel (drawbar pull, soil resistance, sinkage) with load sharing and slip-sinkage.
+
+    `grousers` is a thrust multiplier or a callable contact_len -> multiplier.
+    """
+    dp = res = zz = 0.0
+    for sgn in (1.0, -1.0):
+        w = _f(load_n) * (1.0 + sgn * _f(load_spread))
+        h, r, z = _wheel_terms(w, wheel_d, wheel_w, soil, slip, gravity, slip_sinkage, grousers)
+        dp = dp + 0.5 * (h - r - _f(rolling_coeff) * w)
+        res = res + 0.5 * r
+        zz = zz + 0.5 * z
+    return dp, res, zz
+
+
+def slip_for_pull(pull_fn, required_pull_n, slip_max=SLIP_MAX, iters=_BISECT_ITERS, grid=16):
+    """Smallest slip with pull_fn(slip) >= required, searched on the rising branch only
+    (pull can fall past its peak once slip-sinkage digs the wheel in).
+    Returns (slip, stalled); stalled where even the peak pull is not enough (slip reported as 1)."""
+    req = _f(required_pull_n)
+    ss = np.linspace(0.0, slip_max, grid)
+    vals = np.stack(np.broadcast_arrays(*[pull_fn(x) for x in ss]))
+    shape = np.broadcast(req, vals[0]).shape
+    peak = ss[np.argmax(vals, axis=0)]
+    dp_peak = np.max(vals, axis=0)
+    lo, hi = np.zeros(shape), np.broadcast_to(peak, shape).astype(float)
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        ok = pull_fn(mid) >= req
+        hi = np.where(ok, mid, hi)
+        lo = np.where(ok, lo, mid)
+    stalled = np.broadcast_to(dp_peak < req, shape).copy()
+    zero_ok = np.broadcast_to(vals[0] >= req, shape)
+    return np.where(stalled, 1.0, np.where(zero_ok, 0.0, hi)), stalled

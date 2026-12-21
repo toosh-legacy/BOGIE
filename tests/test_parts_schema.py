@@ -6,6 +6,9 @@ from pydantic import ValidationError
 from rover_sim.parts import (
     SLOTS,
     Arm,
+    Avionics,
+    Navigation,
+    Steering,
     Battery,
     Chassis,
     Comms,
@@ -40,6 +43,10 @@ def sample_parts():
         Arm(id="a", name="a", mass_kg=80, reach_m=2.1, power_w=40, **COMMON),
         Heater(id="h", name="h", mass_kg=15, power_w=30, rhu_thermal_w=0, **COMMON),
         Comms(id="co", name="co", mass_kg=30, power_w=30, data_rate_kbps=2, **COMMON),
+        Avionics(id="av", name="av", mass_kg=10, power_w=25, compute_mips=400, **COMMON),
+        Navigation(id="nv", name="nv", mass_kg=5, kind="stereo", power_w=15, hazard_range_m=6, avoid_fraction=0.8,
+                   processing_s=30, **COMMON),
+        Steering(id="st", name="st", mass_kg=8, kind="explicit", steered_wheels=4, power_w=10, turn_rate_deg_s=1, **COMMON),
     ]
 
 
@@ -47,6 +54,7 @@ def test_slots_cover_all_part_types():
     assert set(SLOTS) == {
         "wheel", "chassis", "suspension", "motor", "battery",
         "power", "mast", "arm", "heater", "comms",
+        "avionics", "navigation", "steering",  # phase 10
     }
 
 

@@ -20,7 +20,7 @@ import json
 import re
 import struct
 import urllib.request
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -370,8 +370,76 @@ def dtm_to_terrain(dtm: DTM, path_polyline: np.ndarray, segment_m: float, config
     if clip_to_config:
         slope = np.clip(slope, -cfg.slope_max_deg, cfg.slope_max_deg)
         side = np.clip(side, -cfg.side_slope_max_deg, cfg.side_slope_max_deg)
-    return Terrain(cfg2, seed, base.x_m, slope, side, base.slip, z - z[0], base.rock_field, base.rock_seg,
-                   base.rock_size_m, base.stop_seg, base.soft)
+    head = np.degrees(np.arctan2(h[:, 1], h[:, 0]))
+    dpsi = np.concatenate([[0.0], (np.diff(head) + 180.0) % 360.0 - 180.0])
+    return replace(base, slope_deg=slope, side_slope_deg=side, elevation_m=z - z[0], heading_change_deg=dpsi)
+
+
+def lonlat_to_dtm_xy(dtm: DTM, lonlat: np.ndarray) -> np.ndarray:
+    """Planetocentric (lon E, lat) degrees -> (x east, y south) metres from the DTM's top-left pixel
+    centre, for EQUIRECTANGULAR / SIMPLE CYLINDRICAL PDS3 products (PDS map-projection formulas:
+    sample = SAMPLE_PROJECTION_OFFSET + R (lon - lon0) cos(lat0) / scale, line = LINE_PROJECTION_OFFSET
+    - R lat / scale, both 1-based)."""
+    proj = dtm.label["IMAGE_MAP_PROJECTION"]
+    kind = str(proj.get("MAP_PROJECTION_TYPE", "")).upper()
+    if kind not in ("EQUIRECTANGULAR", "SIMPLE CYLINDRICAL"):
+        raise ValueError(f"unsupported projection {kind!r}")
+    radius = float(_num(proj["A_AXIS_RADIUS"])) * 1000.0
+    lat0 = float(_num(proj.get("CENTER_LATITUDE", 0.0)))
+    lon0 = float(_num(proj.get("CENTER_LONGITUDE", 0.0)))
+    s0, l0 = float(_num(proj["SAMPLE_PROJECTION_OFFSET"])), float(_num(proj["LINE_PROJECTION_OFFSET"]))
+    ll = np.asarray(lonlat, dtype=np.float64)
+    k = np.pi / 180.0 * radius / dtm.scale_m
+    dlon = (ll[:, 0] - lon0 + 180.0) % 360.0 - 180.0
+    sample = s0 + dlon * k * np.cos(np.radians(lat0))
+    line = l0 - ll[:, 1] * k
+    return np.stack([(sample - 1.0) * dtm.scale_m, (line - 1.0) * dtm.scale_m], 1)
+
+
+def ordered_traverse(trav: dict) -> np.ndarray:
+    """Traverse points in drive order: stable sort by sol when sols are known, else file order."""
+    ll, sol = trav["lonlat"], trav["sol"]
+    if (sol >= 0).any():
+        return ll[np.argsort(sol, kind="stable")]
+    return ll
+
+
+def dtm_route_profile(dtm: DTM, path_xy_m: np.ndarray, segment_m: float, side_baseline_m: float = 2.0,
+                      max_segments: int | None = None) -> dict:
+    """Longest stretch of `path_xy_m` inside the DTM's valid data, resampled to `segment_m`:
+    per-segment slope, side slope, heading change and elevation (the small, cacheable part)."""
+    pts = resample_polyline(path_xy_m, segment_m)
+    z = dtm.sample(pts)
+    ok = np.isfinite(z)
+    best, cur, start = (0, 0), 0, 0
+    for i, v in enumerate(ok):
+        cur = cur + 1 if v else 0
+        if cur == 1:
+            start = i
+        if cur > best[1] - best[0]:
+            best = (start, i + 1)
+    a, b = best
+    if max_segments is not None:
+        b = min(b, a + max_segments + 1)
+    pts = pts[a:b]
+    if len(pts) < 3:
+        raise ValueError("path does not overlap the DTM")
+    z = dtm.sample(pts)
+    d = np.diff(pts, axis=0)
+    h = d / np.hypot(*d.T)[:, None]
+    right = np.stack([-h[:, 1], h[:, 0]], 1)
+    mid = 0.5 * (pts[:-1] + pts[1:])
+    zr = _fill_nan(dtm.sample(mid + right * side_baseline_m / 2))
+    zl = _fill_nan(dtm.sample(mid - right * side_baseline_m / 2))
+    head = np.degrees(np.arctan2(h[:, 1], h[:, 0]))
+    return {
+        "segment_m": segment_m,
+        "slope_deg": np.degrees(np.arctan(np.diff(z) / segment_m)),
+        "side_slope_deg": np.degrees(np.arctan((zr - zl) / side_baseline_m)),
+        "heading_deg": np.concatenate([[0.0], (np.diff(head) + 180.0) % 360.0 - 180.0]),
+        "elevation_m": z,
+        "start_index": a,
+    }
 
 
 def dtm_path_stats(t: Terrain) -> dict:
@@ -408,3 +476,53 @@ def lonlat_to_local_m(lonlat: np.ndarray, origin: tuple[float, float] | None = N
 
 def manifest_table(entries: list[ExternalDataset]) -> list[dict]:
     return [{k: v for k, v in asdict(e).items() if k in ("id", "site", "expected_size_bytes", "url", "license")} for e in entries]
+
+
+# ----------------------------------------------------------------------------- cached real routes
+ROUTE_SLOPE_CLIP_DEG = 30.0  # DTM/traverse misregistration can put a 5 m segment on a scarp edge
+
+
+def build_route_file(route_id: str, dtm_path: Path | str, traverse_path: Path | str, out_dir: Path | str,
+                     segment_m: float = 5.0, max_segments: int = 600, provenance: dict | None = None) -> Path:
+    """Drive the real rover path over the DTM and cache the small per-segment profile as JSON.
+
+    The DTM (hundreds of MB) and traverse stay in runs/external/ (gitignored); only this profile
+    (a few kB) is committed, so missions using it run in CI without the big files.
+    """
+    from .terrain import profile_stats
+
+    dtm = read_dtm(dtm_path)
+    ll = ordered_traverse(read_traverse_geojson(traverse_path))
+    xy = lonlat_to_dtm_xy(dtm, ll)
+    keep = np.concatenate([[True], np.hypot(*np.diff(xy, axis=0).T) > 1e-6])
+    prof = dtm_route_profile(dtm, xy[keep], segment_m, max_segments=max_segments)
+    raw_max = float(np.abs(prof["slope_deg"]).max()), float(np.abs(prof["side_slope_deg"]).max())
+    clip = ROUTE_SLOPE_CLIP_DEG
+    slope = np.clip(prof["slope_deg"], -clip, clip)
+    side = np.clip(prof["side_slope_deg"], -clip, clip)
+    rec = {
+        "id": route_id,
+        "segment_m": segment_m,
+        "n_segments": int(len(slope)),
+        "provenance": {
+            **(provenance or {}),
+            "dtm_file": Path(dtm_path).name,
+            "dtm_sha256": _sha256(Path(dtm_path)),
+            "traverse_file": Path(traverse_path).name,
+            "traverse_sha256": _sha256(Path(traverse_path)),
+            "path_start_segment": int(prof["start_index"]),
+            "method": ("traverse lon/lat -> DTM pixels (PDS equirectangular formulas), resampled every segment_m, "
+                       "bilinear elevation; side slope across a 2 m baseline; slopes clipped to +-30 deg "
+                       "(raw max |slope| %.1f, |side| %.1f deg)" % raw_max),
+        },
+        "stats": {**profile_stats(slope, segment_m), "side_slope_std_deg": float(np.std(side)),
+                  "relief_m": float(np.ptp(prof["elevation_m"]))},
+        "slope_deg": [round(float(v), 3) for v in slope],
+        "side_slope_deg": [round(float(v), 3) for v in side],
+        "heading_deg": [round(float(v), 2) for v in prof["heading_deg"]],
+        "elevation_m": [round(float(v), 3) for v in prof["elevation_m"]],
+    }
+    out = Path(out_dir) / f"{route_id}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    return out

@@ -194,5 +194,16 @@ def layout(design: Design, cat: Catalog) -> RoverGeometry:
         items.append(MassItem("mast", ma.mass_kg, mast_x, 0.0, top + 0.6 * (mast_h - top)))
     items.append(MassItem("arm", arm.mass_kg, shoulder_x + 0.05, 0.0, shoulder_z))
     items.append(MassItem("comms", comms.mass_kg, comms_xy[0], comms_xy[1], top + 0.1))
+    # phase 10 slots (skipped when massless, e.g. the v1 placeholders, so v1 layouts are unchanged)
+    if p["avionics"].mass_kg > 0:
+        items.append(MassItem("avionics", p["avionics"].mass_kg, 0.0, 0.0, clr + 0.5 * H))
+    if p["navigation"].mass_kg > 0:  # hazard cameras low on the body, nav cameras on the mast: split
+        nav_m = p["navigation"].mass_kg
+        items.append(MassItem("navigation", nav_m / 2, L / 2, 0.0, clr + 0.2 * H))
+        items.append(MassItem("navigation", nav_m / 2, mast_x, 0.0, max(mast_h, top)))
+    if p["steering"].mass_kg > 0:  # actuators on the corner wheels
+        corners = [(x, y) for x in (wheel_x[0], wheel_x[-1]) for y in (tw / 2, -tw / 2)]
+        for x, y in corners:
+            items.append(MassItem("steering", p["steering"].mass_kg / len(corners), x, y, r + 0.1))
 
     return RoverGeometry(**geo_wo_com, mass_items=tuple(items), com=_com(items))

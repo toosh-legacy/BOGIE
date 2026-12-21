@@ -8,6 +8,18 @@ Slots and how many copies a rover carries:
     wheel, motor   -> one per wheel (count comes from the suspension part)
     everything else -> exactly one
 
+Catalog v2 (phase 10) adds three slots, appended so the first ten keep their order:
+
+    avionics    flight computer: always-on power, compute throughput, temperature
+                limits, total-dose tolerance (feeds COLD_SOAK / OVERHEAT / RADIATION_DOSE)
+    navigation  hazard cameras / lidar: lets the rover route around rocks and steep
+                cells, at the cost of slower stop-and-look autonomous driving
+    steering    skid, Ackermann or explicit corner steering: what a heading change costs
+
+A catalog that has no section for a new slot (catalog v1) gets one neutral
+``<slot>_none`` part (zero mass and power, no limits), and a design that omits
+a new slot is filled with it, so v1 designs keep their hash and their results.
+
 The `power` slot holds both solar arrays and radioisotope generators (MMRTG),
 discriminated by `kind`, because Curiosity and Perseverance fly an RTG where the
 other rovers fly solar arrays - both answer "where does the energy come from".
@@ -37,7 +49,17 @@ SLOTS: tuple[str, ...] = (
     "arm",
     "heater",
     "comms",
+    # phase 10 (catalog v2)
+    "avionics",
+    "navigation",
+    "steering",
 )
+NEW_SLOTS: tuple[str, ...] = ("avionics", "navigation", "steering")
+
+
+def none_part_id(slot: str) -> str:
+    """Id of the neutral placeholder part for a phase-10 slot."""
+    return f"{slot}_none"
 
 PER_WHEEL_SLOTS = frozenset({"wheel", "motor"})
 
@@ -50,7 +72,7 @@ class PartBase(BaseModel):
     id: str
     name: str
     source_rover: str
-    mass_kg: Pos
+    mass_kg: NonNeg = Field(description="Mass in kg; > 0 except for the neutral <slot>_none placeholders.")
     source: str = Field(description="Citation for the published spec this part is built from.")
     estimated: bool = Field(
         default=False,
@@ -60,6 +82,12 @@ class PartBase(BaseModel):
     synthetic: bool = False
     parents: tuple[str, ...] = ()
 
+    @model_validator(mode="after")
+    def _mass_positive(self):
+        if self.mass_kg <= 0 and not self.id.endswith("_none"):
+            raise ValueError(f"{self.id}: mass_kg must be > 0")
+        return self
+
 
 class Wheel(PartBase):
     slot: Literal["wheel"] = "wheel"
@@ -68,6 +96,10 @@ class Wheel(PartBase):
     grip: Annotated[float, Field(gt=0, le=1)] = Field(
         description="Effective traction coefficient on reference regolith (0-1)."
     )
+    # phase 10 (used by physics v2; defaults mean "not specified" and keep v1 behaviour)
+    grouser_height_m: NonNeg = Field(default=0.0, description="Grouser (cleat) height; 0 = derive traction from `grip`.")
+    grouser_count: Annotated[int, Field(ge=0)] = Field(default=0, description="Grousers around the rim.")
+    material: Literal["aluminium", "titanium", "wire_mesh", "rubber", "composite"] = "aluminium"
 
 
 class Chassis(PartBase):
@@ -79,15 +111,22 @@ class Chassis(PartBase):
 
 
 class RockerBogie(PartBase):
-    """Suspension. `kind` covers rocker-bogie and Lunokhod-style independent suspension."""
+    """Suspension.
+
+    `kind`: ``rocker_bogie`` (passive differential linkage, MER/MSL/M2020),
+    ``independent`` (sprung arms per wheel, Lunokhod) or ``rigid`` (no articulation:
+    a fixed frame, the passive baseline). Physics v2 uses the kind for load sharing
+    on uneven ground, step-climb push and how much of a one-side bump reaches the body.
+    """
 
     slot: Literal["suspension"] = "suspension"
-    kind: Literal["rocker_bogie", "independent"]
+    kind: Literal["rocker_bogie", "independent", "rigid"]
     wheel_count: Literal[4, 6, 8]
     wheelbase_m: Pos
     track_width_m: Pos
     ground_clearance_m: Pos
     rated_mass_kg: Pos = Field(description="Vehicle mass the linkage was designed to carry.")
+    travel_m: NonNeg = Field(default=0.0, description="Vertical wheel travel; 0 = default for the kind (physics v2).")
 
 
 class Motor(PartBase):
@@ -145,8 +184,40 @@ class Comms(PartBase):
     data_rate_kbps: Pos
 
 
+class Avionics(PartBase):
+    """Flight computer and its warm box electronics (phase 10)."""
+
+    slot: Literal["avionics"] = "avionics"
+    power_w: NonNeg = Field(description="Always-on draw, added to the chassis bus load.")
+    compute_mips: NonNeg = Field(description="Throughput; scales autonomous-navigation image processing (RAD750 ~ 200-400).")
+    min_temp_c: float | None = Field(default=None, description="Survival minimum; tightens the mission's electronics_min_c.")
+    max_temp_c: float | None = Field(default=None, description="Operating maximum; tightens the mission's electronics_max_c.")
+    radiation_tolerance_krad: float | None = Field(default=None, gt=0, description="Total dose; tightens the mission's tolerance.")
+
+
+class Navigation(PartBase):
+    """Hazard sensing for autonomous driving (phase 10)."""
+
+    slot: Literal["navigation"] = "navigation"
+    kind: Literal["blind", "teleop", "stereo", "lidar"]
+    power_w: NonNeg = Field(description="Draw while driving (cameras/lidar + their share of processing).")
+    hazard_range_m: NonNeg = Field(description="How far ahead hazards are mapped per look.")
+    avoid_fraction: Annotated[float, Field(ge=0, le=1)] = Field(description="Share of untraversable rocks/cells it routes around.")
+    processing_s: NonNeg = Field(description="Stop-and-look time per step at 300 MIPS (scaled by the avionics).")
+
+
+class Steering(PartBase):
+    """Steering actuators (phase 10). Mass is the total for all actuators."""
+
+    slot: Literal["steering"] = "steering"
+    kind: Literal["skid", "ackermann", "explicit"]
+    steered_wheels: Annotated[int, Field(ge=0)] = 0
+    power_w: NonNeg = Field(default=0.0, description="Draw per steering actuator while turning.")
+    turn_rate_deg_s: NonNeg = Field(default=0.0, description="Point-turn yaw rate (explicit steering).")
+
+
 Part = Annotated[
-    Union[Wheel, Chassis, RockerBogie, Motor, Battery, SolarArray, Mast, Arm, Heater, Comms],
+    Union[Wheel, Chassis, RockerBogie, Motor, Battery, SolarArray, Mast, Arm, Heater, Comms, Avionics, Navigation, Steering],
     Field(discriminator="slot"),
 ]
 PartAdapter: TypeAdapter[Part] = TypeAdapter(Part)
@@ -162,7 +233,15 @@ SLOT_TYPES: dict[str, type[PartBase]] = {
     "arm": Arm,
     "heater": Heater,
     "comms": Comms,
+    "avionics": Avionics,
+    "navigation": Navigation,
+    "steering": Steering,
 }
+
+# Neutral placeholders: no mass, no power, no limits (physics v2 treats blind + skid as the
+# v1 lumped behaviour). Injected into catalogs that do not define the slot.
+_NONE_SOURCE = "neutral placeholder: the slot did not exist before catalog v2"
+NONE_PARTS: dict[str, "PartBase"] = {}
 
 
 # --------------------------------------------------------------------------- catalog
@@ -238,6 +317,16 @@ class Catalog:
         return Catalog(self.parts + list(extra), list(self.rovers.values()), v)
 
 
+def _none_parts() -> dict[str, PartBase]:
+    if not NONE_PARTS:
+        common = dict(name="(none)", source_rover="-", mass_kg=0.0, source=_NONE_SOURCE, synthetic=False)
+        NONE_PARTS["avionics"] = Avionics(id=none_part_id("avionics"), power_w=0.0, compute_mips=300.0, **common)
+        NONE_PARTS["navigation"] = Navigation(id=none_part_id("navigation"), kind="blind", power_w=0.0,
+                                              hazard_range_m=0.0, avoid_fraction=0.0, processing_s=0.0, **common)
+        NONE_PARTS["steering"] = Steering(id=none_part_id("steering"), kind="skid", **common)
+    return NONE_PARTS
+
+
 def _version_of(files: list[Path]) -> str:
     h = hashlib.sha256()
     for f in sorted(files):
@@ -246,7 +335,10 @@ def _version_of(files: list[Path]) -> str:
     return h.hexdigest()[:12]
 
 
-def load_catalog(version: str = "v1", root: Path | None = None) -> Catalog:
+DEFAULT_CATALOG = "v2"
+
+
+def load_catalog(version: str = DEFAULT_CATALOG, root: Path | None = None) -> Catalog:
     """Load the real-rover parts catalog from `catalog/<version>/`.
 
     The catalog version string is `<version>@<content hash>`, so any edit to a
@@ -262,7 +354,13 @@ def load_catalog(version: str = "v1", root: Path | None = None) -> Catalog:
             raise ValueError(f"unknown slot section {slot!r} in {part_file}")
         for item in items:
             parts.append(SLOT_TYPES[slot].model_validate({**item, "slot": SLOT_TYPES[slot].model_fields["slot"].default}))
+    for slot in NEW_SLOTS:  # pre-v2 catalogs: one neutral part per missing slot
+        if slot not in raw:
+            parts.append(_none_parts()[slot])
     rovers_raw = yaml.safe_load(rover_file.read_text(encoding="utf-8"))
+    for r in rovers_raw:
+        for slot in NEW_SLOTS:
+            r.setdefault("parts", {}).setdefault(slot, none_part_id(slot))
     rovers = [RoverReconstruction.model_validate(r) for r in rovers_raw]
     return Catalog(parts, rovers, f"{version}@{_version_of([part_file, rover_file])}")
 

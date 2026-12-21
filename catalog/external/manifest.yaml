@@ -2,7 +2,9 @@
 # Sizes were taken from HTTP HEAD (Content-Length) on 2026-12-20; nothing here is downloaded
 # automatically. `python scripts/fetch_external.py` lists them; downloading needs `--yes`.
 # sha256: null = not published by the archive; fetch records the digest it computed in
-# runs/external/<id>/fetch.json so later fetches can be pinned.
+# runs/external/<id>/fetch.json so later fetches can be pinned. Fixed PDS products were pinned
+# after the first fetch (2026-12-21); the MMGIS traverse layers change as the rovers drive, so
+# they stay unpinned (their digests at build time are in catalog/routes/*.json).
 # Terms: NASA/PDS data are public (no copyright in the US; NASA media guidelines ask for credit,
 # e.g. "NASA/JPL-Caltech/UArizona" for HiRISE, "NASA/JPL-Caltech" for MMGIS rover layers).
 
@@ -16,7 +18,7 @@ datasets:
     url: https://hirise-pds.lpl.arizona.edu/PDS/DTM/PSP/ORB_002300_002399/PSP_002387_1985_PSP_003798_1985/DTEEC_002387_1985_003798_1985_A01.IMG
     expected_size_bytes: 320045704
     license: NASA/PDS public data; credit NASA/JPL-Caltech/UArizona
-    sha256: null
+    sha256: 268bd5912f0aa0e0b0be8db9004085c2ace78f559377acad0a47b32878c7ccea  # computed on first fetch 2026-12-21
     parser: pds3_dtm
 
   - id: hirise_dtm_gale_009149_009294
@@ -26,7 +28,7 @@ datasets:
     url: https://hirise-pds.lpl.arizona.edu/PDS/DTM/PSP/ORB_009100_009199/PSP_009149_1750_PSP_009294_1750/DTEEC_009149_1750_009294_1750_U01.IMG
     expected_size_bytes: 390551132
     license: NASA/PDS public data; credit NASA/JPL-Caltech/UArizona
-    sha256: null
+    sha256: 74881a6f7af9f3dcacbee72cf148020467bba5fac5dec4b5349a614397455e32  # computed on first fetch 2026-12-21
     parser: pds3_dtm
 
   - id: hirise_dtm_gale_001488_001752
@@ -36,7 +38,7 @@ datasets:
     url: https://hirise-pds.lpl.arizona.edu/PDS/DTM/PSP/ORB_001400_001499/PSP_001488_1750_PSP_001752_1750/DTEEC_001488_1750_001752_1750_U02.IMG
     expected_size_bytes: 360402944
     license: NASA/PDS public data; credit NASA/JPL-Caltech/UArizona
-    sha256: null
+    sha256: 9359ca71b31e2689d9e2f38dd56fa83b051a09e360f8566730092a0f4cbe80bb  # computed on first fetch 2026-12-21
     parser: pds3_dtm
 
   - id: mola_megdr_4ppd_topo
@@ -49,7 +51,7 @@ datasets:
     label_url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg004/megt90n000cb.lbl
     expected_size_bytes: 2073600
     license: NASA/PDS public data; credit NASA/GSFC MOLA Science Team
-    sha256: null
+    sha256: 25f16fb7aaf857898dcf98bc4f841341a24f8b9f7e98453ca083bc45d897ca2c  # computed on first fetch 2026-12-21
     parser: pds3_dtm
 
   - id: mola_megdr_128ppd_jezero_tile
@@ -59,7 +61,7 @@ datasets:
     label_url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg128/megt44n000hb.lbl
     expected_size_bytes: 129761280
     license: NASA/PDS public data; credit NASA/GSFC MOLA Science Team
-    sha256: null
+    sha256: 14022166079edafc99650f354e5a634e6eb2c2ea544b444c01cd8ee55437df36  # computed on first fetch 2026-12-21
     parser: pds3_dtm
 
   - id: mola_megdr_128ppd_gale_tile
@@ -69,7 +71,7 @@ datasets:
     label_url: https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg128/megt00n090hb.lbl
     expected_size_bytes: 129761280
     license: NASA/PDS public data; credit NASA/GSFC MOLA Science Team
-    sha256: null
+    sha256: 764946162d4c650abfb22aa284595a15374a7185f302a639c19e6602c67a1d6e  # computed on first fetch 2026-12-21
     parser: pds3_dtm
 
   - id: m2020_traverse

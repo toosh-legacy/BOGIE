@@ -1,0 +1,53 @@
+# Perseverance's real drive path on the Jezero crater floor (physics v2).
+# Route: the first 3 km of the M20 traverse (NASA/JPL-Caltech MMGIS layer) that lies inside the
+# HiRISE stereo DTM DTEEC_002387_1985_003798_1985_A01 (NASA/JPL-Caltech/UArizona, ~1 m/px).
+# Slope, side slope, heading and elevation per 5 m segment are cached in
+# catalog/routes/jezero_m20_v1.json (built by `python scripts/fetch_external.py --build-routes`),
+# so the mission runs without the 320 MB DTM. Rocks: Golombek-Rapp abundance k ~0.05 on the
+# crater floor, higher in rock fields (Golombek et al. 2012, Space Sci. Rev. 170:641, k 2-10% at
+# MSL candidate sites; HiRISE rock counts for the M2020 ellipse fall in the same range). Rocks
+# taller than 0.6 m are taken as planned around from orbit (HiRISE resolves ~1 m boulders).
+id: mars_jezero_real_v1
+name: "Jezero, real Perseverance route over a HiRISE DTM (physics v2)"
+body_ref: mars
+gravity_mps2: 3.71
+solar_irradiance_w_m2: 590
+atmos_transmission: 0.75
+dust_factor: 1.0
+daylight_hours: 12.3
+sun_profile: diurnal
+comm_hours_per_sol: 2.0
+heater_night_duty: 0.5
+ambient_day_c: -20
+ambient_night_c: -80
+electronics_min_c: -40
+electronics_max_c: 50          # warm-electronics-box allowable; hot case on (small body + RTG cooks)
+mass_cap_kg: 1100
+design_slope_deg: 20
+max_drive_hours_per_sol: 6
+drive_model: terramechanics
+physics: v2
+environment_preset: mars_nominal
+max_sols: 60
+terrain:
+  kind: jezero_floor_real
+  route: jezero_m20_v1
+  distance_m: 3000
+  segment_m: 5
+  slope_max_deg: 30
+  side_slope_max_deg: 30
+  rock_model: golombek_rapp
+  rock_k: 0.05
+  rock_size_max_m: 0.6
+  ground_avoid_fraction: 0.9   # drivers plan around wheel hazards seen in navcam stereo (Rankin et al. 2022)
+  rock_field_fraction: 0.2
+  rock_field_multiplier: 3
+  ripple_fraction: 0.05
+  ripple_height_m: 0.15
+  ripple_wavelength_m: 3
+  soil_slip_mean: 0.12
+  science_stops: 6
+  stop_duration_h: 2
+  soil: mars_regolith_nominal
+  soft_soil: mars_drift_sand
+  soft_patch_fraction: 0.08

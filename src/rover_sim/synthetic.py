@@ -30,9 +30,14 @@ NUMERIC_FIELDS: dict[str, tuple[str, ...]] = {
     "arm": ("mass_kg", "reach_m", "power_w"),
     "heater": ("mass_kg", "power_w", "rhu_thermal_w"),
     "comms": ("mass_kg", "power_w", "data_rate_kbps"),
+    # phase 10 (catalog v2)
+    "avionics": ("mass_kg", "power_w", "compute_mips"),
+    "navigation": ("mass_kg", "power_w", "hazard_range_m", "avoid_fraction", "processing_s"),
+    "steering": ("mass_kg", "steered_wheels", "power_w", "turn_rate_deg_s"),
 }
 
-HARD_CAPS = {"grip": 1.0, "efficiency": 0.95}
+HARD_CAPS = {"grip": 1.0, "efficiency": 0.95, "avoid_fraction": 1.0}
+INT_FIELDS = frozenset({"steered_wheels"})
 
 
 def _anchors(cat: Catalog, slot: str, group: str | None) -> list[PartBase]:
@@ -85,6 +90,8 @@ def generate_variants(
                 v *= float(np.exp(rng.normal(0.0, jitter)))
                 lo, hi = bounds[f]
                 data[f] = float(min(max(v, lo), hi))
+                if f in INT_FIELDS:
+                    data[f] = int(round(data[f]))
             parents = (a.id,) if a.id == b.id else (a.id, b.id)
             data.update(
                 id=f"{slot}_syn{seed}_{i:03d}",

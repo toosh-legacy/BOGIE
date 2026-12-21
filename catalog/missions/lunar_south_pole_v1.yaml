@@ -4,6 +4,12 @@
 # never exceeds ~1.5 deg at the pole itself, a few degrees at 85-88 S), so tilted arrays matter.
 # Shadowed stretches (PSR margins) get no sun at all; nights and PSRs reach ~40-70 K
 # (Paige et al. 2010, Science 330:479, Diviner), taken here as -200 C.
+# Phase 10 (harder, physics v2): the polar highlands are saturated with small craters, so the
+# route crosses or skirts ~10 rims per km (fresh simple-crater rims 0.036 D, Pike 1977) and turns
+# often; boulders follow a Golombek-Rapp law with k ~0.01 on mature regolith and x5 on fresh
+# crater ejecta (Diviner rock abundance: <1% over most of the Moon, ~10% on young ejecta,
+# Bandfield et al. 2011, JGR 116:E00H02). In 1/6 g a bump at speed tips a rover far more easily
+# (dynamic tipping), and stereo hazard cameras are blind in the shadowed stretches.
 id: lunar_south_pole_v1
 name: "Lunar south pole: grazing sun, 9-day nights, shadowed crossings"
 body_ref: moon
@@ -19,6 +25,7 @@ design_slope_deg: 20
 max_drive_hours_per_sol: 60
 max_sols: 2.5
 drive_model: terramechanics
+physics: v2
 environment_preset: lunar
 motor_failure_threshold: 0.5
 shadow_fraction: 0.35
@@ -37,9 +44,15 @@ terrain:
   rock_size_scale_m: 0.12
   rock_size_max_m: 0.7
   rock_field_fraction: 0.25
-  rock_field_multiplier: 3
   science_stops: 4
   stop_duration_h: 3
   soil: lunar_polar_regolith
   soft_soil: ice_regolith_mix
   soft_patch_fraction: 0.1
+  rock_model: golombek_rapp
+  rock_k: 0.01
+  rock_field_multiplier: 5
+  ground_avoid_fraction: 0.85
+  crater_per_km: 10
+  crater_d_mean_m: 25
+  heading_change_std_deg: 10

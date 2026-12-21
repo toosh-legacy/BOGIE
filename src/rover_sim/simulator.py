@@ -40,6 +40,12 @@ bit-identical):
                     hazard n_wheels x motor_degradation_per_km per km.
     shadow_fraction route segments in terrain shadow (PSRs) get no sunlight.
 
+Phase 10: missions with ``physics: v2`` get their per-segment time, power, stall,
+block and tip tables from ``physics.segments_v2`` (suspension, grousers, slip-sinkage,
+steering, navigation, lateral rock contact, dynamic tipping); the time stepping
+below is the same for both. Avionics parts tighten the cold, hot (where the mission
+opts in) and dose limits per design.
+
 Physics limits: see physics.py's module docstring (no terramechanics, no dust
 storms, rigid body, no wheel wear, lumped thermal node).
 """
@@ -162,6 +168,15 @@ class Hazards:
 
 def segment_hazards(p: Params, terrain: Terrain, mission: Mission) -> Hazards:
     N, S = p.n, terrain.n_segments
+    if mission.physics == "v2":
+        from .physics import segments_v2
+
+        v2 = segments_v2(p, terrain, mission, shadow_mask(mission, terrain), ROCK_BLOCK_COUNT)
+        fatal = np.zeros((N, S), dtype=int)
+        fatal[v2.stall] = _CODE[FailureMode.SLOPE_STALL]
+        fatal[v2.blocked] = _CODE[FailureMode.ROCK_BLOCK]
+        fatal[v2.tip_margin < 0] = _CODE[FailureMode.TIP_OVER]
+        return Hazards(v2.seg_time_h, v2.drive_w, fatal, v2.tip_margin)
     drive = drive_segments(p, terrain.slope_deg, terrain.slip, mission, terrain.soft)
     lim = rock_limit_m(p, mission)
     over = terrain.rock_size_m[None, :] > lim[:, None]  # (N,R)
@@ -257,7 +272,7 @@ def simulate_batch(
 
         env = generate_environment(ecfg, int(np.ceil(mission.max_sols)) + 2, seed)
         sun_f = env.solar_transmission_factor * env.dust_factor
-        span = max(mission.electronics_min_c - mission.ambient_night_c, 1e-6)
+        span = np.maximum(p.elec_min_c - mission.ambient_night_c, 1e-6)
         rocky_cum = np.concatenate([[0], np.cumsum(terrain.rock_field.astype(float))])
         # wheel wear scales with ground pressure (Curiosity-class ~11 kPa = reference)
         press_kpa = p.weight_n / p.n_wheels / (p.wheel_w * 0.25 * p.wheel_d) / 1000.0
@@ -270,9 +285,10 @@ def simulate_batch(
     hot_margin = overheat_margin_c(p_base, mission)
     hot = hot_margin < 0
     rad_t = np.full(N, np.inf)
-    if mission.radiation_tolerance_krad is not None and mission.radiation_dose_rad_per_day > 0:
+    if np.isfinite(p_base.rad_tol_krad).any() and mission.radiation_dose_rad_per_day > 0:
+        # tolerance = min(mission, avionics part); dose rates are per Earth day
         rate = mission.radiation_dose_rad_per_day * radiation_shielding_factor(shielding_areal_density_g_cm2(designs, cat))
-        rad_t = START_H + mission.radiation_tolerance_krad * 1000.0 / rate * 24.0  # dose rates are per Earth day
+        rad_t = START_H + p_base.rad_tol_krad * 1000.0 / rate * 24.0
     blackouts = [(float(a) * L, float(b) * L) for a, b in mission.comms_blackout_sols]
     shade = shadow_mask(mission, terrain)
     shadow_on = bool(shade.any())
@@ -299,7 +315,7 @@ def simulate_batch(
         day_of = np.maximum(day_of, sol)
         if live_env:
             si = np.minimum(sol.astype(int), len(sun_f) - 1)
-            night_gap = np.maximum(mission.electronics_min_c - (mission.ambient_night_c + env.ambient_night_delta_c[si]), 0.0)
+            night_gap = np.maximum(p0.elec_min_c - (mission.ambient_night_c + env.ambient_night_delta_c[si]), 0.0)
             p = _replace(
                 p0,
                 solar_peak_w=p0.solar_peak_w * sun_f[si],
@@ -310,7 +326,7 @@ def simulate_batch(
             soc = np.minimum(soc, p.batt_wh)
             reserve = np.where(p.rechargeable > 0.5, RESERVE_FRACTION * p.batt_wh, 0.0)
             cold = thermal_margin_w(p, mission) < 0
-            if mission.electronics_max_c < 1000.0:
+            if (p0.elec_max_c < 1000.0).any():
                 hot = overheat_margin_c(p0, mission, mission.ambient_day_c + env.ambient_day_delta_c[si]) < 0
 
         seg_c = np.minimum(seg, S - 1)

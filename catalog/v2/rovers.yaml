@@ -1,0 +1,69 @@
+# Real flown rovers reconstructed as one part per slot (catalog v2: 13 slots).
+# published_mass_kg is the headline vehicle mass from the cited source.
+
+- id: perseverance
+  name: Perseverance (Mars 2020)
+  published_mass_kg: 1025
+  mass_source: "JPL-M2020"
+  parts: {chassis: chassis_perseverance, suspension: susp_perseverance, wheel: wheel_perseverance,
+          motor: motor_perseverance, battery: batt_perseverance, power: power_mmrtg,
+          mast: mast_perseverance, arm: arm_perseverance, heater: heater_perseverance,
+          comms: comms_perseverance,
+          avionics: avionics_perseverance, navigation: nav_perseverance, steering: steer_perseverance}
+
+- id: curiosity
+  name: Curiosity (MSL)
+  published_mass_kg: 899
+  mass_source: "JPL-MSL"
+  parts: {chassis: chassis_curiosity, suspension: susp_curiosity, wheel: wheel_curiosity,
+          motor: motor_curiosity, battery: batt_curiosity, power: power_mmrtg,
+          mast: mast_curiosity, arm: arm_curiosity, heater: heater_curiosity,
+          comms: comms_curiosity,
+          avionics: avionics_curiosity, navigation: nav_curiosity, steering: steer_curiosity}
+
+- id: mer
+  name: Spirit / Opportunity (MER)
+  published_mass_kg: 174
+  mass_source: "JPL-MER"
+  parts: {chassis: chassis_mer, suspension: susp_mer, wheel: wheel_mer, motor: motor_mer,
+          battery: batt_mer, power: power_mer_array, mast: mast_mer, arm: arm_mer,
+          heater: heater_mer, comms: comms_mer,
+          avionics: avionics_mer, navigation: nav_mer, steering: steer_mer}
+
+- id: sojourner
+  name: Sojourner (Mars Pathfinder)
+  published_mass_kg: 10.5
+  mass_source: "JPL-MPF"
+  parts: {chassis: chassis_sojourner, suspension: susp_sojourner, wheel: wheel_sojourner,
+          motor: motor_sojourner, battery: batt_sojourner, power: power_sojourner_array,
+          mast: mast_sojourner, arm: arm_sojourner, heater: heater_sojourner,
+          comms: comms_sojourner,
+          avionics: avionics_sojourner, navigation: nav_sojourner, steering: steer_sojourner}
+
+- id: lunokhod1
+  name: Lunokhod-1
+  published_mass_kg: 756
+  mass_source: "NSSDCA-L1"
+  parts: {chassis: chassis_lunokhod1, suspension: susp_lunokhod1, wheel: wheel_lunokhod1,
+          motor: motor_lunokhod1, battery: batt_lunokhod1, power: power_lunokhod1_lid,
+          mast: mast_lunokhod1, arm: arm_lunokhod1, heater: heater_lunokhod1,
+          comms: comms_lunokhod1,
+          avionics: avionics_lunokhod1, navigation: nav_lunokhod1, steering: steer_lunokhod1}
+
+- id: yutu2
+  name: Yutu-2 (Chang'e-4)
+  published_mass_kg: 140
+  mass_source: "CNSA-CE4"
+  parts: {chassis: chassis_yutu2, suspension: susp_yutu2, wheel: wheel_yutu2, motor: motor_yutu2,
+          battery: batt_yutu2, power: power_yutu2_array, mast: mast_yutu2, arm: arm_yutu2,
+          heater: heater_yutu2, comms: comms_yutu2,
+          avionics: avionics_yutu2, navigation: nav_yutu2, steering: steer_yutu2}
+
+- id: pragyan
+  name: Pragyan (Chandrayaan-3)
+  published_mass_kg: 26
+  mass_source: "ISRO-CH3"
+  parts: {chassis: chassis_pragyan, suspension: susp_pragyan, wheel: wheel_pragyan,
+          motor: motor_pragyan, battery: batt_pragyan, power: power_pragyan_array,
+          mast: mast_pragyan, arm: arm_pragyan, heater: heater_pragyan, comms: comms_pragyan,
+          avionics: avionics_pragyan, navigation: nav_pragyan, steering: steer_pragyan}

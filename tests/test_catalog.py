@@ -14,7 +14,7 @@ def cat():
 
 def test_catalog_loads(cat):
     assert len(cat) > 0
-    assert cat.version.startswith("v1@")
+    assert cat.version.startswith("v2@")  # phase 10: default catalog is v2
 
 
 def test_version_stable(cat):

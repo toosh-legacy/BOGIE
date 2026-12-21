@@ -1,0 +1,49 @@
+{
+  "env": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "jax": "unavailable",
+    "torch": "2.4.1+cpu",
+    "torch_device": "privateuseone:0",
+    "cuda": false
+  },
+  "rows": 20000,
+  "predict_rows": 100000,
+  "results": [
+    {
+      "model": "small (default)",
+      "device": "cpu",
+      "fit_s": 36.9,
+      "predict_s": 0.43
+    },
+    {
+      "model": "small (default)",
+      "device": "privateuseone:0",
+      "fit_s": 327.13,
+      "predict_s": 0.96
+    },
+    {
+      "model": "wide",
+      "device": "cpu",
+      "fit_s": 58.82,
+      "predict_s": 3.94
+    },
+    {
+      "model": "wide",
+      "device": "privateuseone:0",
+      "fit_s": 56.2,
+      "predict_s": 3.81
+    },
+    {
+      "model": "large",
+      "device": "cpu",
+      "fit_s": 184.7,
+      "predict_s": 14.46
+    },
+    {
+      "model": "large",
+      "device": "privateuseone:0",
+      "fit_s": 67.0,
+      "predict_s": 10.58
+    }
+  ]
+}

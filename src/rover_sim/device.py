@@ -1,8 +1,12 @@
 """Accelerator selection for PyTorch and JAX.
 
 `torch_device()` picks CUDA (NVIDIA, or AMD via ROCm builds), then Apple MPS,
-then DirectML (any DX12 GPU on Windows, if `torch-directml` is installed),
-then CPU. Override with the env var BOGIE_DEVICE (e.g. "cpu", "cuda:1").
+then CPU. Override with the env var BOGIE_DEVICE (e.g. "cpu", "cuda:1", "dml").
+
+DirectML (any DX12 GPU on Windows, e.g. AMD/Intel integrated graphics) is
+opt-in with BOGIE_DEVICE=dml: on a Radeon 860M it was 9x slower than 16 CPU
+cores for the default surrogate and only broke even on wide models
+(runs/summaries/bench_gpu.json), so it is never picked automatically.
 
 `jax_backend()` reports what JAX will run on (gpu/tpu/cpu). JAX picks its
 backend at import; install `jax[cuda12]` on Linux + NVIDIA for GPU.
@@ -29,12 +33,6 @@ def torch_device():
         return torch.device("cuda")
     if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
         return torch.device("mps")
-    try:
-        import torch_directml  # type: ignore
-
-        return torch_directml.device()
-    except Exception:  # noqa: BLE001 - optional backend
-        pass
     return torch.device("cpu")
 
 

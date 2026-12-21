@@ -20,3 +20,4 @@ runs/*
 .claude/
 .impeccable/
 skills-lock.json
+.venv-gpu/

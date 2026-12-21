@@ -162,7 +162,8 @@ class Ensemble:
     def save(self, path: Path | str) -> Path:
         p = Path(path)
         p.mkdir(parents=True, exist_ok=True)
-        torch.save([m.state_dict() for m in self.models], p / "members.pt")
+        # weights go to CPU first so checkpoints from any device (CUDA, DirectML) load anywhere
+        torch.save([{k: v.detach().cpu() for k, v in m.state_dict().items()} for m in self.models], p / "members.pt")
         (p / "model.json").write_text(
             json.dumps({"config": _hash_cfg(self.cfg), "d_in": self.d_in, "n_train": self.n_train, "version": self.version}, indent=2),
             encoding="utf-8",

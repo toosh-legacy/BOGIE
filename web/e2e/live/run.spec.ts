@@ -13,7 +13,7 @@ const MID = process.env.QA_MISSION ?? 'titan_dunes_v1'
 test.describe('Live (rover-sim serve on :8790, scratch DB)', () => {
   test('picker uses the server: missions with chips; live hint', async ({ page, problems }) => {
     void problems
-    await go(page, '#/mission')
+    await go(page, '#/missions')
     await expect(page.locator('.mcards > li')).toHaveCount(14)
     await go(page, `#/mission/${MID}`)
     await expect(page.locator('.mhead-a .fine', { hasText: 'saved to SQLite' })).toBeVisible()
@@ -104,7 +104,8 @@ test.describe('Live (rover-sim serve on :8790, scratch DB)', () => {
     // reload the replay from the store
     await page.locator(`table.runs-t a[href="#/mission/${MID}/run/${runId}"]`).click()
     await expect(page.locator('.rp-iters > li.rp-row')).toHaveCount(nIt)
-    await expect(status).toHaveText(/Converged|iteration limit|No untried change/)
+    // the replay streams every stored drive before "done" (slow under software WebGL)
+    await expect(status).toHaveText(/Converged|iteration limit|No untried change/, { timeout: 90_000 })
   })
 
   test('Logs live: totals match SQLite; filters work against the server', async ({ page, problems }) => {

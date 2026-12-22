@@ -1,9 +1,10 @@
 import { test, expect, go, noHOverflow } from '../fixtures'
+import { SNAP } from '../snapshot'
 
 const VIEWS: [string, string][] = [
-  ['home', '#/'], ['results', '#/home/results'], ['catalog', '#/home/catalog'], ['picker', '#/mission'],
+  ['home', '#/'], ['results', '#/home/results'], ['catalog', '#/home/catalog'], ['picker', '#/missions'],
   ['mission', '#/mission/titan_dunes_v1'], ['gallery', '#/mission/titan_dunes_v1/gallery'], ['repairs', '#/mission/titan_dunes_v1/repairs'],
-  ['replay', '#/mission/titan_dunes_v1/run/20261221-205500-e912a0'], ['logs', '#/logs'], ['experiments', '#/logs/experiments'],
+  ['replay', `#/mission/titan_dunes_v1/run/${SNAP.runs.find((r) => r.mission === 'titan_dunes_v1')!.id}`], ['logs', '#/logs'], ['experiments', '#/logs/experiments'],
 ]
 const SIZES = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } }
 

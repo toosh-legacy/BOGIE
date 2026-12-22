@@ -13,18 +13,20 @@ const ResultsView = lazy(() => import('./components/Results').then((m) => ({ def
 
 /* Three views, hash-routed:
  *   #/                     Home (overview)       #/home/results, #/home/catalog
- *   #/mission[/<id>]       Mission (run)         #/mission/<id>/gallery, /repairs, /run/<runId>
+ *   #/mission[/<id>]       Mission: opens the mission's best run (#/mission: the last mission
+ *                          viewed, else the best run overall)   #/missions: the picker
+ *                          #/mission/<id>/gallery, /repairs, /run/<runId>
  *   #/logs[?filters]       Logs (runs)           #/logs/experiments */
 
 type Theme = 'auto' | 'light' | 'dark'
 type Route =
   | { view: 'home'; tab: HomeTab }
-  | { view: 'mission'; id: string | null; tab: MissionTab; run: string | null }
+  | { view: 'mission'; id: string | null; tab: MissionTab; run: string | null; pick?: boolean }
   | { view: 'logs'; tab: LogsTab; query: string }
 
 // links from before the three-view layout keep working
 const LEGACY: Record<string, string> = {
-  studio: '#/mission', past: '#/mission', gallery: '#/mission/mars_rocky_v1/gallery', results: '#/home/results',
+  studio: '#/missions', past: '#/missions', gallery: '#/mission/mars_rocky_v1/gallery', results: '#/home/results',
   runs: '#/logs/experiments', repairs: '#/mission/mars_rocky_v1/repairs', catalog: '#/home/catalog',
 }
 
@@ -32,6 +34,7 @@ const parse = (): Route => {
   const raw = location.hash.replace(/^#\/?/, '')
   const [path, query = ''] = raw.split('?')
   const p = path.split('/').filter(Boolean)
+  if (p[0] === 'missions') return { view: 'mission', id: null, tab: 'run', run: null, pick: true }
   if (p[0] === 'mission') {
     const tab = (p[2] === 'gallery' || p[2] === 'repairs' ? p[2] : 'run') as MissionTab
     return { view: 'mission', id: p[1] ?? null, tab, run: p[2] === 'run' ? p[3] ?? null : null }
@@ -192,6 +195,7 @@ export default function App() {
             missionId={route.id}
             tab={route.tab}
             runId={route.run}
+            pick={!!route.pick}
             gallery={withData('the gallery', () => gallery)}
             repairs={withData('repair cases', (d) => <RepairsView data={d} />)}
           />

@@ -8,7 +8,8 @@ is stored and how the Logs filter it.
 Code: `search/run_loop.py` (the loop), `sim/terrain_classes.py` (terrain "suspects"),
 `data/run_store.py` (SQLite), `viz/studio.py` (`stream_run`: events with geometry and MuJoCo
 drives), `server.py` (`rover-sim serve`), `scripts/web/seed_runs.py` (seed runs and the static
-snapshot), `web/src/components/{MissionView,RunPlayer,Logs,Home}.tsx`.
+snapshot), `search/playthrough.py` (full-route playthrough records),
+`web/src/components/{MissionView,RunPlayer,Playthrough,MissionStrip,Logs,Home}.tsx`, `web/src/playback.ts`.
 
 ## The loop
 
@@ -136,18 +137,77 @@ The calibration alone does not unstick them; the multi-change proposals do.
 
 ![Single vs multi-change](../../runs/summaries/multichange.png)
 
-## The animation
+## The playthrough (full route, start to end)
+
+`#/mission` opens the last mission viewed (else the mission whose best run scores highest) and
+`#/mission/<id>` opens that mission's **best saved run**: converged runs first, then the highest
+best score, then fewer iterations (`runs.ts::bestRun`). The player starts on the run's best kept
+design and plays it start to end; its side schematic (plan view too for kept designs) sits beside
+the player. `#/missions` is the mission picker; the saved runs are listed under the player.
+
+**Data** (`search/playthrough.py`, attached by `run_loop._entry` as `entry.play`, one record per
+terrain seed; per-seed `header.tracks` from `route_track`):
+
+| Field | Content |
+|---|---|
+| `t, x, s, a` | The fast simulator's trace, at most 300 rows: time (0.01 h), chainage (m), charge (0.1 %), activity per row (`0` wait, `1` drive, `2` science stop, from the new `Result.act_trace`). Rows where the activity changes are always kept |
+| `events` | start, science stops reached, up to 8 close calls (tip margin under 5°, a rock over the climb limit detoured, a slope over 85 % of the climb limit), finish or failure, each with chainage and time |
+| `fail` | **what** (plain words), **where/when** (m, h, terrain classes at that segment), **why** (each number against its limit: rock height vs `rock_limit_m`, slope vs the climb limit (`max_climbable_slope_deg`, or a bisection on `drive_v2` for physics v2), tip margin and side slope vs the static roll-over angle, energy in per sol vs standby need, night heat balance, electronics temperature vs limit, dose, data rate, mission time), **which parts** (`diagnose_any`'s suspect slots with part names) |
+| `out` | energy used and generated, minimum charge, tip and thermal margins, sols, science stops |
+| `tracks[seed]` | elevation (400 points), terrain-class bands (`[from, to]` m per class), the 80 largest rocks, science stops |
+
+The numbers explain the simulator's verdict with the same physics; they do not re-decide it.
+Live runs stream the same fields (`iteration` events carry `play`, the `header` carries `tracks`),
+so a new run gets the full playthrough as it streams. While a live run is still searching, the
+player stays on the random start (any design can be picked); when the search ends it moves to the
+best design. `GET /api/runs/<id>/schematic/<idx>/<role>`
+draws a design's schematics; the snapshot has one `schematics/<hash>.json` per distinct design.
+
+**Clock** (`web/src/playback.ts`): one playback clock over the whole traverse. Drive and science
+stop time play at full weight; each wait (night, low battery, blackout) is capped at 0.5 h, so a
+long traverse does not spend most of its playback parked. The best design of the run on that
+seed sets the scale (240 s at 1×; speed 1–64×, default 8×). When the rover reaches the MuJoCo
+window (seed `seed` only, where the drive was recorded) the clock switches to the drive's own
+time: the 3D rover moves, the strip marker follows its x, the badge says "MuJoCo physics", and the
+fast simulator's time and charge advance by chainage. Before the window the 3D rover is parked at
+the window start ("MuJoCo window at 315–335 m"); after it the strip continues on the fast
+simulator. If MuJoCo and the fast simulator disagree about the window, the player says so; the
+score follows the fast simulator over the whole route.
+
+**Player** (`components/{Playthrough,MissionStrip}.tsx`): the mission strip has terrain-class
+lanes, an event lane (click or Enter to jump), the elevation profile with big rocks and the
+MuJoCo window, the route inked to where the rover is, and the battery line with the 25 % reserve.
+Hover shows chainage, elevation, terrain, when the rover got there and its charge; click jumps
+there. Controls: play/pause, previous/next event, scrub, speed. A design stepper walks every
+simulated design of the run in order; the seed switcher shows each seed's outcome (seeds other
+than the drive's play with a close-up follow view instead of 3D); "Compare with the previous
+design" overlays the design the round started from (ghost marker at the same mission time, dashed
+battery line). At the end: an outcome bar on success, or a failure callout anchored at the stop
+chainage with what, where/when, why, responsible parts, MuJoCo's own verdict when the failure is
+inside the window (a "fast sim stop" post marks it in 3D), and what the next iteration changed
+and whether that fixed it (with a link to play that design). With reduced motion the player does
+not autoplay: it opens at the end state.
+
+Example callout (Mars rocky, seed 0 run, its random start on seed 0):
+
+> **Rock block** Rocks blocked the way. At 1,255 m of 2,000 m (63%), sol 7, 2.6 h · Rock field ·
+> seed 0. *Largest rock* 0.20 m rock vs 0.19 m the rover can climb. *Rocks over the limit* 2 rocks
+> too tall in one 5 m segment (2 leave no way through). *Wheel diameter* wheels 0.35 m, belly
+> clearance 0.36 m (independent). *Responsible* Wheels, Suspension. *Next* Iteration 1, surrogate:
+> Wheels → Lunokhod-1 wire-mesh wheel, Chassis → Synthetic chassis 1, Heater → MER RHUs + electric
+> heaters. Now finishes every seed (score 0.63 → 0.88). [Play that design]
+
+## The MuJoCo drive
 
 After the decisions (about one to three seconds of fast simulation), every simulated design is
 driven in MuJoCo (`fidelity.trajectory.record_drive`) over the route's hardest 20 m window for seed
 `seed` (`mujoco_rover.hardest_start`, design-independent, so all designs drive identical ground),
 recorded at 4 frames per simulated second. A drive takes 2–13 s of wall time, so live runs show all
-iterations first and fill in the animations, kept designs first. The player auto-plays every
-simulation in order (start, then surrogate and critic per round) at 8× by default; "Winners only"
-skips the losing proposals.
+iterations first and fill in the drives, kept designs first; until a design's drive arrives its
+playthrough runs on the fast simulator with the close-up view.
 
 The drive is a mobility check over 20 m. Energy, thermal, radiation and comms failures happen
-elsewhere on the route; they show in the outcome and the per-seed results, not in the drive.
+elsewhere on the route; the playthrough shows them on the strip and in the callout.
 
 ## Terrain suspects
 
@@ -204,10 +264,11 @@ cd web && npm run dev           # "Run simulation" is enabled when the page find
 | `GET /api/health` | `{"ok": true, "ready": bool, "surrogate": bool, "notes": [...]}`; answers at once while models load |
 | `GET /api/missions` | missions with their suspects |
 | `POST /api/runs` | body `{"mission", "seed"?, "max_iter"? (≤ 10), "n_seeds"? (≤ 5)}` → `{"id", "seed"}`; the run starts on a background thread |
-| `GET /api/runs/<id>/stream` | Server-Sent Events: `header`, `iteration` (per round), `summary`, `drive` (per trajectory), `done` or `error`. A finished run replays from the database |
+| `GET /api/runs/<id>/stream` | Server-Sent Events: `header` (with per-seed `tracks`), `iteration` (per round; entries carry their per-seed `play`), `summary`, `drive` (per trajectory), `done` or `error`. A finished run replays from the database |
 | `GET /api/runs?filters` | `{"runs", "iterations", "stats"}` |
 | `GET /api/runs/<id>` | a run with its iterations (no trajectories) |
 | `GET /api/runs/<id>/drive/<idx>/<role>` | one trajectory |
+| `GET /api/runs/<id>/schematic/<idx>/<role>` | that design's side and plan schematics (SVG) |
 | `GET /api/iterate?...` | the older Design Studio stream (`search.iterate`), kept for scripts |
 
 The server binds loopback only (it has no authentication), answers cross-origin requests only from
@@ -223,8 +284,12 @@ python scripts/web/seed_runs.py --export-only       # re-export from runs/studio
 
 replaces any earlier run of the same mission and seed, then writes
 `web/public/data/runs_snapshot/`: `index.json` (missions with suspects, runs, iteration rows),
-`runs/<id>.json` and `drives/<id>/<idx>-<role>.json` (every third frame, `--stride`). The committed
-snapshot holds the 42 runs above: 406 files, 12.3 MB (10 MB of it drives). Without the server
+`runs/<id>.json` (with every design's per-seed playthrough and the per-seed tracks),
+`drives/<id>/<idx>-<role>.json` (every third frame, `--stride`) and `schematics/<hash>.json` (side
+view per distinct design, plus the plan view for kept designs). The committed snapshot holds the
+42 runs above: 690 files, 22.7 MB (drives 10 MB, runs with playthroughs 7.9 MB, schematics 4.9 MB,
+index 0.5 MB). Regenerating with the playthrough left every run's decisions unchanged (same
+iterations, stop reasons and scores). Without the server
 the Mission view plays these runs and the Logs filter them in the browser with the same rules.
 
 ## The older Design Studio loop
@@ -250,3 +315,9 @@ picker. The run loop above reuses its single-change enumeration, diagnosis and p
   (split conformal, one quantile per mission): 0.90 held-out coverage at 90 %, 0.92 on beam
   proposals. They are wider than before (0.38 vs 0.35 mean width), because the old ones
   under-covered (0.84); see [calibration.md](calibration.md#three-seed-calibration-for-mission-runs-runssummariescalibration_3seedjson).
+- **Playthrough explanations are post hoc.** They re-read the physics at the failure segment;
+  for physics v2 the rock numbers use the v1 climb limit (v2 also lets rovers steer around rocks)
+  and the climb limit comes from a bisection on a uniform slope with ripple bumps but no rock lift.
+  The fast simulator has no temperature or slip trace over time, so the strip shows charge only;
+  temperatures and margins appear in the callout and outcome as single numbers. The trace is
+  downsampled to 300 rows (activity changes kept), so short events between rows are interpolated.

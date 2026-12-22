@@ -21,6 +21,10 @@ interface Props {
   onEnd?: () => void
   /** no HUD or controls (the Home page's looping example) */
   compact?: boolean
+  /** external playback clock (drive seconds): the mission player drives the replay, no own controls */
+  clockRef?: { current: number }
+  /** where the fast simulator stopped inside this window (section-local m): a marker post */
+  failX?: number | null
 }
 
 type Pal = Record<'paper' | 'sheet' | 'ink' | 'ink2' | 'contour' | 'rule' | 'body' | 'cell' | 'rtg' | 'rust' | 'sage' | 'ochre' | 'basalt', THREE.Color>
@@ -333,6 +337,18 @@ function buildRoute(drive: StudioDrive, route: StudioRoute, P: Pal): THREE.Group
 }
 
 /** Flag where the drive ended: green at the finish, rust cross where it stalled or tipped. */
+/** The fast simulator's stop point inside the window: a rust post with a cross bar. */
+function buildFail(drive: StudioDrive, x: number, P: Pal): THREE.Group {
+  const g = new THREE.Group()
+  const z = heightAt(drive.terrain, x, 0)
+  g.add(rod(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, 0, z + 1.6), 0.03, P.rust, P))
+  g.add(rod(new THREE.Vector3(x, -0.6, z + 1.6), new THREE.Vector3(x, 0.6, z + 1.6), 0.03, P.rust, P))
+  const lb = label('fast sim stop', P, 0.55)
+  lb.position.set(x, 0, z + 2.1)
+  g.add(lb)
+  return g
+}
+
 function buildOutcome(drive: StudioDrive, P: Pal): THREE.Group {
   const g = new THREE.Group()
   const last = drive.pose[drive.pose.length - 1]
@@ -363,7 +379,8 @@ const quatToRollPitch = (q: THREE.Quaternion) => {
   return { roll: (Math.atan2(R21, R22) * 180) / Math.PI, pitch: (Math.asin(Math.max(-1, Math.min(1, -R20))) * 180) / Math.PI }
 }
 
-export default function StudioDrive3D({ drive, geometry, route, step, autoplay, speed, onSpeed, onEnd, compact }: Props) {
+export default function StudioDrive3D({ drive, geometry, route, step, autoplay, speed, onSpeed, onEnd, compact, clockRef, failX = null }: Props) {
+  const controlled = !!clockRef
   const host = useRef<HTMLDivElement>(null)
   const timeRef = useRef(0)
   const playRef = useRef(false)
@@ -416,7 +433,8 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
     let routeG = buildRoute(drive, route, P)
     let outcome = buildOutcome(drive, P)
     let rig = buildRig(drive, geometry, P)
-    world.add(terrain, routeG, outcome, rig.root)
+    let failG = failX === null ? new THREE.Group() : buildFail(drive, failX, P)
+    world.add(terrain, routeG, outcome, rig.root, failG)
     let cad: THREE.Object3D | null = null
 
     // CAD mesh (rigid, follows the chassis) when one was exported for this design
@@ -498,7 +516,12 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
     const render = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.1)
       last = now
-      if (playRef.current) {
+      if (clockRef) {
+        const t = Math.max(0, Math.min(duration, clockRef.current))
+        const end = t >= duration - 1e-6
+        if (end !== outcome.visible) { outcome.visible = end; setEnded(end) }
+        timeRef.current = t
+      } else if (playRef.current) {
         timeRef.current += dt * speedRef.current
         if (timeRef.current >= duration) {
           timeRef.current = duration
@@ -553,7 +576,9 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
       scene.background = P.paper.clone()
       ;(scene.fog as THREE.Fog).color = P.paper.clone()
       const vis = outcome.visible
-      for (const o of [terrain, routeG, outcome, rig.root]) { world.remove(o); dispose(o) }
+      for (const o of [terrain, routeG, outcome, rig.root, failG]) { world.remove(o); dispose(o) }
+      failG = failX === null ? new THREE.Group() : buildFail(drive, failX, P)
+      world.add(failG)
       terrain = buildTerrain(drive, P)
       routeG = buildRoute(drive, route, P)
       outcome = buildOutcome(drive, P)
@@ -569,7 +594,7 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
     // reset playback for this drive
     timeRef.current = 0
     setEnded(false)
-    const go = autoplay && !reducedMotion()
+    const go = !controlled && autoplay && !reducedMotion()
     playRef.current = go
     setPlaying(go)
 
@@ -585,7 +610,7 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
       renderer.domElement.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drive, geometry, route, step.hash, step.cad_glb])
+  }, [drive, geometry, route, step.hash, step.cad_glb, failX])
 
   const toggle = () => {
     if (!playing && timeRef.current >= duration) seekRef.current(0)
@@ -612,7 +637,7 @@ export default function StudioDrive3D({ drive, geometry, route, step, autoplay, 
           </p>
         )}
       </div>
-      {!compact && <div className="sd3-controls">
+      {!compact && !controlled && <div className="sd3-controls">
         <button type="button" className="btn sd3-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             {playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" /> : <path d="M4 2.5v11l9-5.5z" fill="currentColor" />}

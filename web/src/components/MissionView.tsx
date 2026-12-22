@@ -3,13 +3,18 @@ import type { PastMission, StudioDrive, StudioIndex, Terrain } from '../types'
 import { MODE_LABEL, shortName } from '../format'
 import RunPlayer from './RunPlayer'
 import {
-  getJSON, getMissions, getRun, ITER_CHOICES, listRuns, runStatusText, serverUp, startRun, streamRun,
+  bestRun, getJSON, getMissions, getRun, ITER_CHOICES, listRuns, runStatusText, serverUp, startRun, streamRun,
   type MissionInfo, type RunFinal, type RunHeader, type RunIteration, type RunRow,
 } from '../runs'
 
-/* Mission view: choose a mission, run a simulation (random start, then surrogate vs critic
- * proposals of one to three part swaps, up to 10 iterations), watch every simulated design drive. Subsections: the
- * mission's design gallery and the repair cases. */
+/* Mission view: a mission opens on its best saved run, playing the best design over the whole
+ * route; run a new simulation (random start, then surrogate vs critic proposals of one to three
+ * part swaps, up to 10 iterations); pick another mission at #/missions. Subsections: the mission's
+ * design gallery and the repair cases. */
+
+const LAST = 'bogie-mission'
+const remember = (id: string) => { try { localStorage.setItem(LAST, id) } catch { /* storage blocked */ } }
+const recall = () => { try { return localStorage.getItem(LAST) } catch { return null } }
 
 export type MissionTab = 'run' | 'gallery' | 'repairs'
 const TABS: { id: MissionTab; label: string }[] = [
@@ -151,7 +156,7 @@ function RunSession({ runId, live, terrainLabel }: { runId: string; live: boolea
   )
 }
 
-function SavedRuns({ runs, missionId }: { runs: RunRow[]; missionId: string }) {
+function SavedRuns({ runs, missionId, playing }: { runs: RunRow[]; missionId: string; playing?: string | null }) {
   if (!runs.length) return <p className="fine">No saved runs for this mission yet.</p>
   return (
     <div className="table-wrap">
@@ -159,8 +164,8 @@ function SavedRuns({ runs, missionId }: { runs: RunRow[]; missionId: string }) {
         <thead><tr><th>Run</th><th className="num">Seed</th><th className="num">Iterations</th><th>Stop</th><th className="num">Score</th><th>Outcome</th></tr></thead>
         <tbody>
           {runs.map((r) => (
-            <tr key={r.id}>
-              <th><a href={`#/mission/${missionId}/run/${r.id}`}>{when(r.created_at)}</a></th>
+            <tr key={r.id} className={r.id === playing ? 'on' : undefined}>
+              <th><a href={`#/mission/${missionId}/run/${r.id}`} aria-current={r.id === playing ? 'true' : undefined}>{when(r.created_at)}</a>{r.id === playing && <small className="muted"> · playing</small>}</th>
               <td className="num">{r.seed}</td>
               <td className="num">{r.n_iterations}</td>
               <td className={r.status === 'done' ? undefined : `st-${r.status}`}>{runStatusText(r)}</td>
@@ -180,9 +185,11 @@ interface Props {
   runId: string | null
   gallery: ReactNode
   repairs: ReactNode
+  /** #/missions: show the picker */
+  pick?: boolean
 }
 
-export default function MissionView({ missionId, tab, runId, gallery, repairs }: Props) {
+export default function MissionView({ missionId, tab, runId, gallery, repairs, pick = false }: Props) {
   const [live, setLive] = useState<boolean | null>(null)
   const [missions, setMissions] = useState<MissionInfo[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -192,6 +199,7 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
   const [startErr, setStartErr] = useState<string | null>(null)
 
   const [retrying, setRetrying] = useState(false)
+  const [runsLoaded, setRunsLoaded] = useState(false)
   const [maxIter, setMaxIter] = useState<number>(10)
 
   useEffect(() => { serverUp().then(setLive) }, [])
@@ -202,7 +210,7 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
   useEffect(() => {
     if (live === null) return
     getMissions(live).then(setMissions).catch((e: Error) => setErr(e.message))
-    listRuns({}, live).then((l) => setRuns(l.runs)).catch(() => setRuns([]))
+    listRuns({}, live).then((l) => setRuns(l.runs)).catch(() => setRuns([])).finally(() => setRunsLoaded(true))
   }, [live, runId])
   useEffect(() => {
     getJSON<StudioIndex>('./data/studio/index.json')
@@ -217,9 +225,18 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
   }, [missions])
   const counts = useMemo(() => runs.reduce<Record<string, number>>((a, r) => ({ ...a, [r.mission]: (a[r.mission] ?? 0) + 1 }), {}), [runs])
   const m = missions?.find((x) => x.id === missionId) ?? null
+  useEffect(() => { if (m) remember(m.id) }, [m])
+  // #/mission: the last mission viewed, else the mission whose best run scores highest
+  useEffect(() => {
+    if (pick || missionId || !missions || !runsLoaded) return
+    const last = recall()
+    const id = missions.some((x) => x.id === last) ? last : bestRun(runs)?.mission ?? missions[0]?.id
+    if (id) location.replace(`#/mission/${id}`)
+  }, [pick, missionId, missions, runs, runsLoaded])
 
   if (err) return <div className="empty" role="alert"><p><strong>Couldn’t load the missions.</strong> {err}</p><p>Start <code>rover-sim serve</code>, or export the snapshot with <code>python scripts/web/seed_runs.py</code>.</p></div>
   if (!missions) return <p className="loading" aria-live="polite">Loading missions…</p>
+  if (!pick && !missionId) return <p className="loading" aria-live="polite">Opening the best run…</p>
   if (!missionId || !m) return <Picker missions={missions} past={past} counts={counts} />
 
   const run = async () => {
@@ -238,6 +255,7 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
     }
   }
   const mine = runs.filter((r) => r.mission === m.id)
+  const best = bestRun(mine)
   const p = past[m.id]
 
   const offline = live === false
@@ -266,6 +284,7 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
       {runId ? (
         <header className="mhead compact">
           <h1><a href={`#/mission/${m.id}`}>{shortName(m.name)}</a></h1>
+          <a className="fine mhead-all" href="#/missions">All missions</a>
           <Suspects m={m} />
           <div className="mhead-a">
             {runBtn}
@@ -276,8 +295,8 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
       ) : (
         <header className="mhead">
           <div className="mhead-t">
-            <p className="kicker"><a href="#/mission">All missions</a> / {cap(m.body)}{m.distance_m ? ` · ${(m.distance_m / 1000).toFixed(1)} km route` : ''}</p>
             <h1>{shortName(m.name)}</h1>
+            <p className="fine mhead-meta"><a href="#/missions">All missions</a> · {cap(m.body)}{m.distance_m ? ` · ${(m.distance_m / 1000).toFixed(1)} km route` : ''}</p>
             <Suspects m={m} />
             {p && <p className="fine">Past designs on this route finish {pct(p.success_rate)} of the time{p.key_hazard ? `; the most common failure is ${MODE_LABEL[p.key_hazard].toLowerCase()}` : ''}.</p>}
           </div>
@@ -301,7 +320,13 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
             <RunSession key={runId} runId={runId} live={!!live} terrainLabel={(c) => labels[c] ?? c} />
           </>
         ) : (
-          <div className="mrun-empty">
+          <div className="mrun-best">
+            {best ? (
+              <>
+                <h2 className="h-sub">Best saved run <small className="muted code">seed {best.seed} · {best.start_score?.toFixed(2)} → {best.best_score?.toFixed(2)} · {runStatusText(best)}</small></h2>
+                <RunSession key={best.id} runId={best.id} live={!!live} terrainLabel={(c) => labels[c] ?? c} />
+              </>
+            ) : null}
             <p className="lede">
               A run starts from a random valid design, then lets two proposers suggest one to three part swaps each: the <b>surrogate</b> (a trained
               network searching combinations of changes by their conformal lower bound) and the <b>critic</b> (diagnosis of where and why the design
@@ -309,7 +334,7 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
               Both are simulated on three terrain seeds; the better one is kept if it improves the score. Up to 10 iterations, or until neither can improve a design that finishes.
             </p>
             <h2 className="h-sub">Saved runs</h2>
-            <SavedRuns runs={mine} missionId={m.id} />
+            <div className="mrun-saved"><SavedRuns runs={mine} missionId={m.id} playing={best?.id} /></div>
           </div>
         )
       )}

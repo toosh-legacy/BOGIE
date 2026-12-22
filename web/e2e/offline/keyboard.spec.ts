@@ -22,7 +22,7 @@ test('Tab: Home -> Get started -> mission picker, focus visible', async ({ page,
   }
   expect(f?.text).toBe('Get started')
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/#\/mission$/)
+  await expect(page).toHaveURL(/#\/missions$/)
   await expect(page.getByRole('heading', { name: 'Choose a mission' })).toBeVisible()
   for (let i = 0; i < 30; i++) {
     await page.keyboard.press('Tab')

@@ -391,9 +391,11 @@ def critic_pick(
     return None
 
 
-def _entry(role: str, d: Design, chs, why: str, source: str, pred, ev: Evaluation, cat: Catalog, mission: Mission):
+def _entry(
+    role: str, d: Design, chs, why: str, source: str, pred, ev: Evaluation, cat: Catalog, mission: Mission, play: bool
+):
     chs = list(chs or [])
-    return {
+    out = {
         "role": role,
         "source": source,
         "hash": d.hash,
@@ -415,6 +417,11 @@ def _entry(role: str, d: Design, chs, why: str, source: str, pred, ev: Evaluatio
         "won": False,
         "kept": False,
     }
+    if play:  # the web player's full-route record, one per terrain seed (`search.playthrough`)
+        from rover_sim.search.playthrough import playthrough
+
+        out["play"] = [playthrough(d, r, t, cat, mission) for r, t in zip(ev.results, ev.terrains)]
+    return out
 
 
 def run_iterations(
@@ -428,6 +435,7 @@ def run_iterations(
     llm=None,
     start: Design | None = None,
     max_changes: int = MAX_CHANGES,
+    play: bool = True,
 ) -> Iterator[dict]:
     """Yield one record per iteration ({"idx", "entries", "winner", "kept", ...}), then a final
     {"done": True, "stop_reason", ...}. See the module docstring for the rules. Each iteration
@@ -435,7 +443,8 @@ def run_iterations(
 
     predict: surrogate predictions (defaults to the models' ensemble; None disables the
     surrogate proposer). llm: an optional `search.llm` proposer for the critic.
-    max_changes: changes per proposal (1 = the original single-change loop)."""
+    max_changes: changes per proposal (1 = the original single-change loop).
+    play: attach each entry's full-route playthrough per seed (`search.playthrough`, "play")."""
     max_changes = max(1, min(int(max_changes), MAX_CHANGES))
     max_iter = max(0, min(int(max_iter), MAX_ITER))
     if predict is None and models is not None and models.ensemble is not None:
@@ -444,7 +453,7 @@ def run_iterations(
     cur = start or random_start(cat, mission, seed)
     (ev,) = evaluate([cur], mission, cat, terrains)
     p0 = predict([cur])[0] if predict else None
-    e0 = _entry("start", cur, None, f"Random valid design (seed {seed})", "random", p0, ev, cat, mission)
+    e0 = _entry("start", cur, None, f"Random valid design (seed {seed})", "random", p0, ev, cat, mission, play)
     e0["won"] = e0["kept"] = True
     yield {
         "idx": 0,
@@ -486,7 +495,7 @@ def run_iterations(
         n_sims += len(props) * len(terrains)
         preds = predict([p[1] for p in props]) if predict else [None] * len(props)
         entries = [
-            _entry(role, d, ch, why, src, pr, e, cat, mission)
+            _entry(role, d, ch, why, src, pr, e, cat, mission, play)
             for (role, d, ch, why, src), pr, e in zip(props, preds, evs)
         ]
         scores = [e.score for e in evs]

@@ -46,7 +46,9 @@ SNAP = WEB_DIR / "public" / "data" / "runs_snapshot" / "index.json"
 def one_run(mission_id: str, seed: int, cat, models, max_changes: int) -> dict:
     t0 = time.time()
     its, done = [], None
-    for rec in run_iterations(load_mission(mission_id), cat, seed, 10, 3, models=models, max_changes=max_changes):
+    for rec in run_iterations(
+        load_mission(mission_id), cat, seed, 10, 3, models=models, max_changes=max_changes, play=False
+    ):
         if rec.get("done"):
             done = rec
         else:

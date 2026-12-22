@@ -80,7 +80,7 @@ export default function Home({ tab, results, catalog }: { tab: HomeTab; results:
                 each propose one to three part swaps. Both rovers are simulated, the better one is kept, and every drive is animated.
               </p>
               <p className="hero-a">
-                <a className="btn btn-primary" href="#/mission">Get started</a>
+                <a className="btn btn-primary" href="#/missions">Get started</a>
                 <a className="btn" href="#/logs">Browse the logs</a>
               </p>
             </div>

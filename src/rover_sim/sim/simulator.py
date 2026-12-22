@@ -133,6 +133,7 @@ class Result:
     soc_trace: np.ndarray = field(repr=False)  # (k, 3): t_h, x_m, soc_frac
     mission_id: str = ""
     terrain_seed: int = 0
+    act_trace: np.ndarray | None = field(default=None, repr=False)  # (k,) per soc_trace row: 0 wait, 1 drive, 2 stop
 
     @property
     def completed(self) -> bool:
@@ -275,6 +276,7 @@ def simulate_batch(
     load = np.zeros(N)
     fail_seg = np.full(N, -1)
     traces_t, traces_x, traces_s, traces_m = [np.full(N, START_H)], [np.zeros(N)], [np.ones(N)], [np.ones(N, bool)]
+    traces_a = [np.zeros(N, dtype=np.int8)]
 
     # Weather + ageing (benign environment skips all of this, keeping old missions bit-identical)
     ecfg = mission.env_config()
@@ -437,13 +439,14 @@ def simulate_batch(
         traces_x.append(seg * terrain.segment_m)
         traces_s.append(np.clip(soc / p.batt_wh, 0, 1))
         traces_m.append(moving)
+        traces_a.append(np.where(do_drive, 1, np.where(do_stop, 2, 0)).astype(np.int8))
     else:  # pragma: no cover
         raise RuntimeError("simulation did not terminate")
 
     progress = seg / S
     trav_margin = np.array([hz.tip_margin[i, : max(seg[i], 1)].min() for i in range(N)])
     score = _score(status, progress, t - START_H, min_soc, trav_margin, p.mass, mission)
-    T, X, Sc, M = (np.stack(a, axis=1) for a in (traces_t, traces_x, traces_s, traces_m))
+    T, X, Sc, M, A = (np.stack(a, axis=1) for a in (traces_t, traces_x, traces_s, traces_m, traces_a))
     therm = thermal_margin_w(p0 if live_env else p, mission)
 
     out = []
@@ -468,6 +471,7 @@ def simulate_batch(
             soc_trace=tr,
             mission_id=mission.id,
             terrain_seed=terrain.seed,
+            act_trace=A[i, M[i]],
         )
         r._sol_h = L
         out.append(r)

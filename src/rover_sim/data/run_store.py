@@ -528,12 +528,17 @@ def decimate_drive(drive: dict, stride: int = 2) -> dict:
     return {**drive, **{k: [drive[k][i] for i in keep] for k in ("t", "pose", "q")}}
 
 
-def export_snapshot(store: RunStore, out_dir: Path | str, missions: list[dict], stride: int = 2) -> dict:
+def export_snapshot(
+    store: RunStore, out_dir: Path | str, missions: list[dict], stride: int = 2, schematic=None
+) -> dict:
     """Write a read-only copy of the store for the static site:
 
         index.json                      missions (with suspects), runs, iteration rows
         runs/<id>.json                  one run with its iterations (as `get_run`)
         drives/<id>/<idx>-<role>.json   trajectories, every `stride`-th frame
+        schematics/<hash>.json          schematics per distinct design, when
+                                        `schematic(design_json, kept) -> dict` is given (the
+                                        caller adds the plan view for kept designs only)
 
     Returns {"files": n, "bytes": total}."""
     out = Path(out_dir)
@@ -550,14 +555,20 @@ def export_snapshot(store: RunStore, out_dir: Path | str, missions: list[dict], 
         files, total = files + 1, total + path.stat().st_size
 
     runs = store.list_runs(status="done")
+    designs: dict[str, tuple[dict, bool]] = {}
     for r in runs:
         run = store.get_run(r["id"])
         dump(out / "runs" / f"{r['id']}.json", run)
         for it in run["iterations"]:
             for e in it["entries"]:
+                d0, k0 = designs.get(e["hash"], (e["design"], False))
+                designs[e["hash"]] = (d0, k0 or bool(e.get("kept")))
                 if e.get("has_drive"):
                     dr = store.get_drive(r["id"], it["idx"], e["role"])
                     dump(out / "drives" / r["id"] / f"{it['idx']}-{e['role']}.json", decimate_drive(dr, stride))
+    if schematic is not None:
+        for h, (d, kept) in designs.items():
+            dump(out / "schematics" / f"{h}.json", {**schematic(d, kept), "hash": h})
     ids = {r["id"] for r in runs}
     rows = [x for x in store.query_iterations(limit=100_000) if x["run_id"] in ids]
     dump(out / "index.json", {"generated": _now(), "missions": missions, "runs": runs, "iterations": rows})

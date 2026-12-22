@@ -1,14 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import type { StudioDrive, StudioRoute, StudioStep } from '../types'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import type { StudioDrive, StudioStep } from '../types'
 import { MODE_LABEL, partName, SLOT_LABEL } from '../format'
-import { changesOf, getDrive, ROLE_LABEL, STOP_TEXT, type Role, type RunEntry, type RunFinal, type RunHeader, type RunIteration } from '../runs'
+import { changesOf, getDrive, getSchematic, ROLE_LABEL, STOP_TEXT, type Role, type RunEntry, type RunFinal, type RunHeader, type RunIteration, type Schematic } from '../runs'
+import { effHours, playsOf } from '../playback'
+import Playthrough, { type NextFix } from './Playthrough'
 
 /* One mission run: iteration 0 is a random design; each later iteration pits the surrogate's
  * proposed change against the critic's, both simulated; the better is kept if it improves.
- * The 3D view plays each simulated design's MuJoCo drive over the same stretch of route. */
+ * The player replays the selected design over the whole route (fast simulator), with the
+ * MuJoCo drive of the route's hardest window in sync, and explains where and why it failed. */
 
-const StudioDrive3D = lazy(() => import('./StudioDrive3D'))
-const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const key = (idx: number, role: Role) => `${idx}-${role}`
 
 type Short = { slot: string; to: string; from?: string; full?: string }
@@ -105,82 +106,95 @@ function Card({ e, idx, on, onPick, drive }: { e: RunEntry; idx: number; on: boo
   )
 }
 
-/** While a design's MuJoCo drive is still recording: the whole route profile with the replay
- * window marked and the fast simulator's result inked to where it stopped. */
-function Pending({ route, entry, recorded, total, msg }: { route: StudioRoute; entry: RunEntry; recorded: number; total: number; msg: string }) {
-  const W = 1000, H = 120, pad = 10
-  const xs = route.x_m, es = route.elevation_m
-  const L = Math.max(route.length_m, xs[xs.length - 1] ?? 1, 1)
-  const lo = Math.min(...es), hi = Math.max(...es), span = Math.max(hi - lo, 1)
-  const X = (x: number) => (x / L) * W
-  const Y = (z: number) => H - pad - ((z - lo) / span) * (H - 2 * pad - 14)
-  const line = xs.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(es[i]).toFixed(1)}`).join('')
-  const stop = entry.sim.robust_success ? L : Math.min(entry.sim.fail_x_m ?? entry.sim.distance_m, L)
-  const done = xs.map((x, i) => [x, es[i]] as const).filter(([x]) => x <= stop)
-  const inked = done.map(([x, z], i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join('')
-  const w0 = X(route.window.start_m), w1 = X(route.window.start_m + route.window.length_m)
-  const zs = (x: number) => {
-    let k = 0
-    while (k < xs.length - 1 && xs[k + 1] < x) k++
-    return Y(es[k])
+type Sel = { idx: number; role: Role }
+const findEntry = (its: RunIteration[], s: Sel) => its.find((x) => x.idx === s.idx)?.entries.find((e) => e.role === s.role) ?? null
+
+/** The design a run lands on: the best kept design (latest entry with the best hash), else the last kept one. */
+function defaultSel(its: RunIteration[], final: RunFinal | null): Sel {
+  const kept = its.flatMap((x) => x.entries.filter((e) => e.kept || x.idx === 0).map((e) => ({ idx: x.idx, role: e.role, e })))
+  const best = final?.best_design_hash ? [...kept].reverse().find((k) => k.e.hash === final.best_design_hash) : null
+  const pick = best ?? kept[kept.length - 1]
+  return pick ? { idx: pick.idx, role: pick.role } : { idx: 0, role: 'start' }
+}
+
+/** The design that was current when round `idx` proposed (what a proposal is compared with). */
+function previousCurrent(its: RunIteration[], idx: number): { idx: number; e: RunEntry } | null {
+  for (const x of [...its].filter((x) => x.idx < idx).sort((a, b) => b.idx - a.idx)) {
+    const e = x.entries.find((y) => y.kept || x.idx === 0)
+    if (e) return { idx: x.idx, e }
   }
+  return null
+}
+
+const changesText = (e: RunEntry) => changeShort(e).map((c) => `${c.slot} ${changeText(c)}`).join(', ')
+
+/** What the iteration after this design changed, and whether that fixed it. */
+function nextFix(its: RunIteration[], s: Sel, e: RunEntry): NextFix | 'final' | 'discarded' {
+  if (s.idx > 0 && !e.kept) return 'discarded'
+  const nx = its.find((x) => x.idx === s.idx + 1)
+  if (!nx || !nx.entries.length) return 'final'
+  const k = nx.entries.find((y) => y.kept) ?? nx.entries.find((y) => y.won) ?? nx.entries[0]
+  const before = e.sim
+  const after = k.sim
+  const outcome = after.robust_success
+    ? `Now finishes every seed (score ${before.score.toFixed(2)} → ${after.score.toFixed(2)})`
+    : after.mode === before.mode
+      ? `Still ${MODE_LABEL[after.mode].toLowerCase()}, at ${Math.round(after.distance_m)} m (score ${before.score.toFixed(2)} → ${after.score.toFixed(2)})`
+      : `Now ${MODE_LABEL[after.mode].toLowerCase()} at ${Math.round(after.distance_m)} m instead (score ${before.score.toFixed(2)} → ${after.score.toFixed(2)})`
+  return { idx: nx.idx, role: k.role, roleLabel: ROLE_LABEL[k.role].toLowerCase(), changes: changesText(k), outcome, ok: after.robust_success, kept: !!k.kept }
+}
+
+function SchematicView({ runId, sel, entry, live }: { runId: string | null; sel: Sel; entry: RunEntry; live: boolean }) {
+  const [sv, setSv] = useState<Schematic | null>(null)
+  const [view, setView] = useState<'side' | 'top'>('side')
+  const [err, setErr] = useState(false)
+  useEffect(() => {
+    let ok = true
+    setErr(false)
+    getSchematic(runId, sel.idx, sel.role, entry.hash, live).then((x) => ok && setSv(x)).catch(() => ok && setErr(true))
+    return () => { ok = false }
+  }, [runId, sel.idx, sel.role, entry.hash, live])
+  const cur = sv?.hash === entry.hash ? sv : null
+  const v = view === 'top' && cur?.top ? 'top' : 'side'
   return (
-    <div className="sd3-ph rp-pending" role="status">
-      <svg className="rp-prof" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-        <rect className="rp-win" x={w0} y={0} width={Math.max(w1 - w0, 3)} height={H} />
-        <path className="rp-ground" d={`${line}L${W},${H}L0,${H}Z`} />
-        <path className="rp-route" d={line} />
-        {inked && <path className={`rp-inked ${entry.sim.robust_success ? 'ok' : 'bad'}`} d={inked} />}
-        {!entry.sim.robust_success && <line className="rp-stop" x1={X(stop)} x2={X(stop)} y1={zs(stop) - 12} y2={zs(stop) + 6} />}
-      </svg>
-      <div className="rp-pending-t">
-        <p><b>{msg}</b></p>
-        <p className="muted">
-          Fast simulator: {outcomeText(entry)} · score {entry.sim.score.toFixed(3)}. The shaded band is the {route.window.length_m} m window MuJoCo replays, from {route.window.start_m} m.
-        </p>
-        <p className="code">MuJoCo drives recorded: {recorded} of {total}</p>
-      </div>
-    </div>
+    <figure className="rp-schem">
+      <figcaption>
+        <span className="pt-lab">Schematic</span>
+        {cur?.top && (
+          <span className="rp-schem-tabs" role="group" aria-label="Schematic view">
+            <button type="button" className={v === 'side' ? 'on' : ''} aria-pressed={v === 'side'} onClick={() => setView('side')}>Side</button>
+            <button type="button" className={v === 'top' ? 'on' : ''} aria-pressed={v === 'top'} onClick={() => setView('top')}>Top</button>
+          </span>
+        )}
+        <span className="code muted">{entry.hash.slice(0, 8)} · {entry.mass_kg.toFixed(0)} kg</span>
+      </figcaption>
+      {cur ? <div className="rp-schem-svg" dangerouslySetInnerHTML={{ __html: cur[v] ?? cur.side }} /> : <div className="rp-schem-svg ph">{err ? 'No schematic exported for this design.' : 'Drawing…'}</div>}
+    </figure>
   )
 }
 
 export default function RunPlayer({ runId, header, iterations, final, liveDrives, running, live, terrainLabel }: Props) {
-  const [sel, setSel] = useState<{ idx: number; role: Role }>({ idx: 0, role: 'start' })
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [pinned, setPinned] = useState(false)
   const [fetched, setFetched] = useState<Record<string, StudioDrive>>({})
   const [driveErr, setDriveErr] = useState<string | null>(null)
-  const [auto, setAuto] = useState(!reduced())
-  const [winnersOnly, setWinnersOnly] = useState(false)
   const [speed, setSpeed] = useState(8)
-  /** the viewer picked this entry by hand: auto-advance leaves it alone */
-  const [pinned, setPinned] = useState(false)
-  /** auto-play reached the last entry; move on when the next iteration arrives */
-  const [waiting, setWaiting] = useState<string | null>(null)
-  const played = useRef(new Set<string>())
+  const [seed, setSeed] = useState<number | null>(null)
+  const [compare, setCompare] = useState(false)
 
-  const seq = useMemo(
-    () =>
-      iterations.flatMap((it) =>
-        it.entries.filter((e) => !winnersOnly || it.idx === 0 || e.won || (it.winner === 'tie' && e.role === 'surrogate')).map((e) => ({ idx: it.idx, role: e.role })),
-      ),
-    [iterations, winnersOnly],
-  )
-  const it = iterations.find((x) => x.idx === sel.idx) ?? iterations[0]
-  const entry = it?.entries.find((e) => e.role === sel.role) ?? it?.entries[0]
+  // land on the best design; while a live run is still searching, stay on the random start (re-mounting
+  // the 3D view per streamed iteration would stall the page) until the viewer picks a design
+  const auto: Sel = final || !running ? defaultSel(iterations, final) : { idx: 0, role: 'start' }
+  const cur = pinned && sel && findEntry(iterations, sel) ? sel : auto
+  const it = iterations.find((x) => x.idx === cur.idx) ?? iterations[0]
+  const entry = it ? findEntry(iterations, cur) ?? it.entries[0] : null
   const k = it && entry ? key(it.idx, entry.role) : ''
   const drive = liveDrives[k] ?? fetched[k] ?? null
-  const isReady = useCallback(
-    (idx: number, e: RunEntry) => !!(liveDrives[key(idx, e.role)] || fetched[key(idx, e.role)] || e.has_drive),
-    [liveDrives, fetched],
-  )
-  const status = (idx: number, e: RunEntry): 'ready' | 'pending' | 'none' => (isReady(idx, e) ? 'ready' : running ? 'pending' : 'none')
-  const all = iterations.flatMap((x) => x.entries.map((e) => ({ idx: x.idx, e })))
-  const recorded = all.filter(({ idx, e }) => isReady(idx, e)).length
+  const seq = useMemo(() => iterations.flatMap((x) => x.entries.map((e) => ({ idx: x.idx, role: e.role }))), [iterations])
+  const pos = seq.findIndex((s) => key(s.idx, s.role) === k)
 
-  const pick = (s: { idx: number; role: Role }) => { setPinned(true); setWaiting(null); setSel(s) }
+  const pick = (s: Sel) => { setPinned(true); setSel(s); setSeed(null) }
 
-  useEffect(() => { if (drive) played.current.add(k) }, [drive, k])
-
-  // replay: fetch the selected drive (and prefetch the next one)
   useEffect(() => {
     setDriveErr(null)
     if (!runId || !it || !entry || liveDrives[k] || fetched[k] || !entry.has_drive) return
@@ -188,47 +202,18 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
     getDrive(runId, it.idx, entry.role, live)
       .then((d) => ok && setFetched((f) => ({ ...f, [k]: d })))
       .catch((e: Error) => ok && setDriveErr(e.message))
-    const j = seq.findIndex((s) => s.idx === it.idx && s.role === entry.role)
-    const nx = seq[j + 1]
-    const ne = nx && iterations.find((x) => x.idx === nx.idx)?.entries.find((e) => e.role === nx.role)
-    if (nx && ne?.has_drive) getDrive(runId, nx.idx, nx.role, live).catch(() => {})
     return () => { ok = false }
-  }, [runId, it, entry, k, liveDrives, fetched, live, seq, iterations])
+  }, [runId, it, entry, k, liveDrives, fetched, live])
 
-  const next = useCallback(() => {
-    if (!auto) return
-    setPinned(false)
-    const j = seq.findIndex((s) => s.idx === sel.idx && s.role === sel.role)
-    const nx = seq[j + 1]
-    if (nx) setSel(nx)
-    else setWaiting(key(sel.idx, sel.role))
-  }, [auto, seq, sel])
-
-  // auto-play ran out of entries: continue as soon as the next iteration streams in
-  useEffect(() => {
-    if (!waiting || !auto) return
-    const j = seq.findIndex((s) => key(s.idx, s.role) === waiting)
-    if (j >= 0 && seq[j + 1]) { setWaiting(null); setSel(seq[j + 1]) }
-  }, [waiting, auto, seq])
-
-  // live run, this entry's MuJoCo drive is still recording: watch the next drive that is ready
-  useEffect(() => {
-    if (!auto || pinned || !running || !entry || drive || entry.has_drive) return
-    const j = seq.findIndex((s) => s.idx === sel.idx && s.role === sel.role)
-    const order = [...seq.slice(j + 1), ...seq.slice(0, Math.max(j, 0))]
-    const nx = order.find((s) => {
-      const e = iterations.find((x) => x.idx === s.idx)?.entries.find((y) => y.role === s.role)
-      return e && isReady(s.idx, e) && !played.current.has(key(s.idx, s.role))
-    })
-    if (nx) { setWaiting(null); setSel(nx) }
-  }, [auto, pinned, running, entry, drive, seq, sel, iterations, isReady])
-
-  // no animation for this entry (fast-sim only): hold briefly, then move on
-  useEffect(() => {
-    if (!auto || !entry || drive || (running && !entry.has_drive) || entry.has_drive) return
-    const t = window.setTimeout(next, 1600)
-    return () => window.clearTimeout(t)
-  }, [auto, entry, drive, running, next])
+  const bestEntry = findEntry(iterations, auto)
+  const plays = entry ? playsOf(entry, header) : []
+  // default seed: the recorded-drive seed, unless the design fails only on another seed
+  const failSeed = entry && !entry.sim.robust_success ? (plays.find((p) => p.seed === header.seed && p.mode !== 'SUCCESS') ? header.seed : entry.sim.fail_seed) : null
+  const showSeed = seed !== null && plays.some((p) => p.seed === seed) ? seed : failSeed ?? header.seed
+  const refEff = useMemo(() => {
+    const bp = bestEntry ? playsOf(bestEntry, header).find((p) => p.seed === showSeed) : null
+    return bp ? Math.max(effHours(bp), 0.5) : 1
+  }, [bestEntry, header, showSeed])
 
   if (!it || !entry) return <p className="loading" aria-live="polite">Simulating the random start…</p>
   const step = { ...entry, index: it.idx } as unknown as StudioStep
@@ -237,46 +222,64 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
   const sw = rounds.filter((x) => x.winner === 'surrogate').length, cw = rounds.filter((x) => x.winner === 'critic').length
   const start = iterations[0]?.entries[0]
   const best = final?.best_score ?? Math.max(...iterations.map((x) => x.current_score ?? 0))
+  const all = iterations.flatMap((x) => x.entries.map((e) => ({ idx: x.idx, e })))
+  const recorded = all.filter(({ idx, e }) => liveDrives[key(idx, e.role)] || e.has_drive).length
   const remaining = all.length - recorded
   const statusText = running
     ? final
       ? `Search ${final.stop_reason === 'converged' ? 'converged' : 'finished'}; recording ${remaining} remaining drive${remaining === 1 ? '' : 's'}…`
       : 'Running'
     : final?.stop_reason ? STOP_TEXT[final.stop_reason] ?? final.stop_reason : '–'
-  const pendingMsg = driveErr
-    ? `Drive not available: ${driveErr}`
-    : entry.has_drive ? 'Loading drive…' : running ? 'Recording this design’s MuJoCo drive…' : 'No MuJoCo drive recorded for this design.'
+  const drivePending = drive ? null : driveErr ? null : entry.has_drive ? 'Loading the MuJoCo drive…' : null
+  const prev = it.idx > 0 ? previousCurrent(iterations, it.idx) : null
+  const isBest = key(auto.idx, auto.role) === k
+  const st = (idx: number, e: RunEntry): 'ready' | 'pending' | 'none' => (liveDrives[key(idx, e.role)] || fetched[key(idx, e.role)] || e.has_drive ? 'ready' : running ? 'pending' : 'none')
 
   return (
     <div className="rp">
       <div className="rp-main">
         <div className="rp-stage">
-          <p className="rp-caption" aria-live="polite">
-            <span className="rp-n">{it.idx === 0 ? 'Start' : `Iteration ${it.idx}`}</span>
-            <span className={`st-badge p-${entry.role}`}>{ROLE_LABEL[entry.role]}</span>
-            {cs.map((c, i) => (
-              <span key={`${k}-${i}`} className="rp-cap-change">{i > 0 && <span className="muted" aria-hidden="true"> · </span>}<b className="rp-slot">{c.slot}</b> <span className="muted" title={c.full}>{changeText(c)}</span></span>
-            ))}
-            {drive && reduced() && <span className="rp-hint">Press Play to watch this drive</span>}
-          </p>
-          <div className="rp-view" key={k}>
-            {drive ? (
-              <Suspense fallback={<div className="sd3-ph">Loading 3D view…</div>}>
-                <StudioDrive3D key={k} drive={drive} geometry={entry.geometry} route={header.route} step={step} autoplay={auto} speed={speed} onSpeed={setSpeed} onEnd={next} />
-              </Suspense>
-            ) : (
-              <Pending route={header.route} entry={entry} recorded={recorded} total={all.length} msg={pendingMsg} />
-            )}
+          <div className="rp-stepper">
+            <button type="button" className="btn pt-step" onClick={() => pos > 0 && pick(seq[pos - 1])} disabled={pos <= 0} aria-label="Previous design">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+            </button>
+            <p className="rp-caption" aria-live="polite">
+              <span className="rp-n">{it.idx === 0 ? 'Start' : `Iteration ${it.idx}`}</span>
+              <span className={`st-badge p-${entry.role}`}>{ROLE_LABEL[entry.role]}</span>
+              {isBest && <span className="rp-tag kept">{final ? 'best design' : 'current best'}</span>}
+              {cs.map((c, i) => (
+                <span key={`${k}-${i}`} className="rp-cap-change">{i > 0 && <span className="muted" aria-hidden="true"> · </span>}<b className="rp-slot">{c.slot}</b> <span className="muted" title={c.full}>{changeText(c)}</span></span>
+              ))}
+              <span className="rp-of code muted">design {pos + 1} of {seq.length}</span>
+            </p>
+            <button type="button" className="btn pt-step" onClick={() => pos < seq.length - 1 && pick(seq[pos + 1])} disabled={pos >= seq.length - 1} aria-label="Next design">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+            </button>
           </div>
-          <div className="studio-bar">
-            <label className="check"><input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); setPinned(false) }} /> Auto-play each simulation</label>
-            <label className="check"><input type="checkbox" checked={winnersOnly} onChange={(e) => setWinnersOnly(e.target.checked)} /> Winners only</label>
-            <span className="fine">Same {header.route.window.length_m} m stretch for every design: the route’s hardest window, from {header.route.window.start_m} m.</span>
-          </div>
+          {driveErr && <p className="fine" role="alert">MuJoCo drive not available: {driveErr}</p>}
+          <Playthrough
+            key={`${k}-${showSeed}`}
+            header={header}
+            entry={entry}
+            plays={plays}
+            seed={showSeed}
+            onSeed={setSeed}
+            drive={drive}
+            drivePending={drivePending}
+            ghost={prev ? { label: prev.idx === 0 ? 'the random start' : `iteration ${prev.idx}’s design`, plays: playsOf(prev.e, header) } : null}
+            compare={compare}
+            onCompare={setCompare}
+            next={nextFix(iterations, { idx: it.idx, role: entry.role }, entry)}
+            onOpen={(idx, role) => pick({ idx, role: role as Role })}
+            refEff={refEff}
+            speed={speed}
+            onSpeed={setSpeed}
+            terrainLabel={terrainLabel}
+            step={step}
+          />
         </div>
         <aside className="rp-side">
-          <ScoreChart its={iterations} maxIter={header.max_iter} sel={k} onPick={(idx, role) => pick({ idx, role })} />
-          <p className="rp-key fine"><i className="k-line" /> kept design <i className="k-sq" /> surrogate <i className="k-ci" /> critic · filled = round winner</p>
+          <SchematicView runId={runId} sel={{ idx: it.idx, role: entry.role }} entry={entry} live={live} />
           <div className="rp-detail">
             <p className="sd-why">{entry.why}</p>
             <dl className="margins sd-nums">
@@ -284,12 +287,10 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
               <div><dt>Simulated</dt><dd><b>{entry.sim.score.toFixed(3)}</b></dd></div>
               <div><dt>Mass</dt><dd>{entry.mass_kg.toFixed(0)} kg</dd></div>
               <div><dt>Min charge</dt><dd>{Math.round(entry.sim.energy_margin * 100)}%</dd></div>
-              <div className="wide"><dt>Per seed</dt><dd className="rp-seeds">{entry.sim.per_seed.map((p) => <span key={p.seed} className={`mode m-${p.mode}`}>{p.mode === 'SUCCESS' ? '✓' : MODE_LABEL[p.mode]} <small>{p.score.toFixed(2)}</small></span>)}</dd></div>
-              {entry.sim.fail_terrain.length > 0 && (
-                <div className="wide"><dt>Failed on</dt><dd>{entry.sim.fail_terrain.map(terrainLabel).join(', ')} at {Math.round(entry.sim.fail_x_m ?? 0)} m (seed {entry.sim.fail_seed})</dd></div>
-              )}
             </dl>
           </div>
+          <ScoreChart its={iterations} maxIter={header.max_iter} sel={k} onPick={(idx, role) => pick({ idx, role })} />
+          <p className="rp-key fine"><i className="k-line" /> kept design <i className="k-sq" /> surrogate <i className="k-ci" /> critic · filled = round winner</p>
         </aside>
       </div>
 
@@ -306,7 +307,7 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
           <li key={x.idx} className={`rp-row${x.idx === 0 ? ' start' : ''}`}>
             <span className="rp-n">{x.idx === 0 ? '0' : x.idx}</span>
             {x.entries.map((e) => (
-              <Card key={e.role} e={e} idx={x.idx} on={k === key(x.idx, e.role)} drive={status(x.idx, e)} onPick={() => pick({ idx: x.idx, role: e.role })} />
+              <Card key={e.role} e={e} idx={x.idx} on={k === key(x.idx, e.role)} drive={st(x.idx, e)} onPick={() => pick({ idx: x.idx, role: e.role })} />
             ))}
             {x.idx > 0 && x.entries.length === 1 && <span className="rp-card rp-none">{x.entries[0].role === 'critic' ? 'Surrogate unavailable (no trained model)' : 'Critic had no untried change'}</span>}
           </li>
@@ -315,8 +316,9 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
       </ol>
       <p className="fine">
         {!running && final?.stop_reason && <>{STOP_TEXT[final.stop_reason] ?? final.stop_reason}. </>}
-        Scores are fast-simulator means over {header.seeds.length} terrain seeds (finishers score above 0.5);
-        the 3D view replays a MuJoCo drive of each CAD-built design over one window of seed {header.seed}.
+        Scores are fast-simulator means over {header.seeds.length} terrain seeds (finishers score above 0.5). The player replays the fast
+        simulator over the whole route of the chosen seed; the {header.route.window.length_m} m window from {header.route.window.start_m} m
+        is replayed in MuJoCo (seed {header.seed} only), from the CAD-built design.
         {header.model_notes.length > 0 && <> Models: {header.model_notes.join('; ')}.</>}
       </p>
     </div>

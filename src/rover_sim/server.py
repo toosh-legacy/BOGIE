@@ -14,6 +14,7 @@ Standard library only (`http.server`), bound to the loopback interface. Endpoint
                                          simulated), summary, drive (one per MuJoCo trajectory),
                                          done | error. A finished run replays from the database.
     GET  /api/runs/<id>/drive/<idx>/<role>   one stored trajectory
+    GET  /api/runs/<id>/schematic/<idx>/<role>   side and top schematic SVGs of that design
     GET  /api/iterate?...                the older Design Studio stream (`viz.studio.stream_scenario`)
 
 Runs are written to SQLite (`data.run_store`, runs/studio.sqlite) as they progress; status goes
@@ -366,7 +367,20 @@ def make_handler(state: _State):
                 if len(parts) == 6 and parts[3] == "drive" and parts[4].isdigit():
                     dr = state.store.get_drive(rid, int(parts[4]), parts[5])
                     return self._json(dr) if dr else self._json({"error": "no drive"}, 404)
+                if len(parts) == 6 and parts[3] == "schematic" and parts[4].isdigit():
+                    return self._schematic(rid, int(parts[4]), parts[5])
             return self._json({"error": "not found"}, 404)
+
+        def _schematic(self, rid: str, idx: int, role: str) -> None:
+            from rover_sim.viz.studio import schematic_payload
+
+            run = state.store.get_run(rid)
+            it = next((x for x in (run or {}).get("iterations", []) if x["idx"] == idx), None)
+            e = next((x for x in (it or {}).get("entries", []) if x["role"] == role), None)
+            if e is None:
+                return self._json({"error": "no such design"}, 404)
+            cat, _ = state.get()
+            return self._json({**schematic_payload(e["design"], cat), "hash": e["hash"]})
 
         def _stream(self, rid: str) -> None:
             job = state.jobs.get(rid)

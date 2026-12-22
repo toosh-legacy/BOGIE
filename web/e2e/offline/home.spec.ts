@@ -14,7 +14,7 @@ test.describe('Home', () => {
     expect(box!.height).toBeGreaterThan(120)
     await expect(page.locator('.home-ex figcaption a', { hasText: 'Open this run' })).toHaveAttribute('href', /#\/mission\/[^/]+\/run\//)
     await page.getByRole('link', { name: 'Get started' }).click()
-    await expect(page).toHaveURL(/#\/mission$/)
+    await expect(page).toHaveURL(/#\/missions$/)
     await expect(page.getByRole('heading', { name: 'Choose a mission' })).toBeVisible()
   })
 

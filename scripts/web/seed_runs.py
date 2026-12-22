@@ -75,7 +75,12 @@ def main() -> None:
         finally:
             if pool is not None:
                 pool.shutdown(cancel_futures=True)
-    info = export_snapshot(store, a.out, missions, a.stride)
+    from rover_sim.viz.studio import schematic_payload
+
+    scat = experiment_catalog()
+    info = export_snapshot(
+        store, a.out, missions, a.stride, schematic=lambda d, kept: schematic_payload(d, scat, top=kept)
+    )
     print(f"snapshot: {info['files']} files, {info['bytes'] / 1e6:.2f} MB in {a.out}")
 
 

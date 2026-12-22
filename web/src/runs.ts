@@ -25,6 +25,39 @@ export interface RunSim {
   per_seed: { seed: number; mode: Mode; score: number; distance_m: number }[]
 }
 
+/** Full-route playthrough of one design on one terrain seed (rover_sim.search.playthrough). */
+export interface PlayEvent { k: 'start' | 'stop' | 'close' | 'fail' | 'finish'; x: number; t: number; label: string; cause?: string }
+export interface WhyItem { label: string; value: number | null; limit: number | null; unit: string; text: string; bad: boolean }
+export interface PlayFail { mode: Mode; what: string; x_m: number; t_h: number; seg: number; classes: string[]; why: WhyItem[]; parts: { slot: string; id: string; name: string }[]; evidence: string[] }
+export interface PlayOut { energy_wh: number | null; solar_wh: number | null; min_soc: number | null; tip_deg: number | null; thermal_w: number | null; sols: number | null; drive_h: number | null; stops: number; n_stops: number }
+export interface PlaySeed {
+  seed: number
+  mode: Mode
+  score: number
+  distance_m: number
+  time_h: number
+  /** time (0.01 h), chainage (m), charge (0.1 %), activity per row: "0" wait, "1" drive, "2" science stop */
+  t: number[]
+  x: number[]
+  s: number[]
+  a: string
+  events: PlayEvent[]
+  fail: PlayFail | null
+  out: PlayOut | null
+}
+/** Design-independent strip data for one seed. */
+export interface Track {
+  seed: number
+  length_m: number
+  segment_m: number
+  x_m: number[]
+  elevation_m: number[]
+  bands: Record<string, [number, number][]>
+  labels: Record<string, string>
+  rocks: [number, number][]
+  stops: number[]
+}
+
 export interface RunEntry {
   role: Role
   source: string
@@ -46,6 +79,8 @@ export interface RunEntry {
   geometry: Geometry
   cad_glb?: boolean
   has_drive?: boolean
+  /** per terrain seed (runs from before the full playthrough: absent) */
+  play?: PlaySeed[]
 }
 
 export interface RunIteration { idx: number; entries: RunEntry[]; winner: Role | 'tie' | null; kept: Role | null; current_score?: number }
@@ -61,6 +96,8 @@ export interface RunHeader {
   surrogate: boolean
   critic: string
   model_notes: string[]
+  tracks?: Track[]
+  sol_h?: number
 }
 
 export interface RunFinal { stop_reason: string | null; stop_label?: string; n_iterations: number; best_score: number | null; best_design_hash: string | null; best_mode: Mode | null }
@@ -298,6 +335,29 @@ export async function getDrive(id: string, idx: number, role: Role, live: boolea
     }
   }
   return getJSON<StudioDrive>(`${SNAP}/drives/${encodeURIComponent(id)}/${idx}-${role}.json`)
+}
+
+export interface Schematic { hash: string; side: string; top?: string }
+/** Side (and for kept designs plan) schematic of a design: server renders it, the snapshot has one file per design. */
+export async function getSchematic(id: string | null, idx: number, role: Role, hash: string, live: boolean): Promise<Schematic> {
+  if (live && id) {
+    try {
+      return await getJSON<Schematic>(`${API}/api/runs/${encodeURIComponent(id)}/schematic/${idx}/${role}`)
+    } catch {
+      /* fall through */
+    }
+  }
+  return getJSON<Schematic>(`${SNAP}/schematics/${encodeURIComponent(hash)}.json`)
+}
+
+/** The run a mission opens on: converged first, then the highest best score, then fewer iterations. */
+export function bestRun(runs: RunRow[]): RunRow | null {
+  const done = runs.filter((r) => r.status === 'done' && r.best_score !== null)
+  done.sort((a, b) =>
+    Number(b.stop_reason === 'converged') - Number(a.stop_reason === 'converged') ||
+    (b.best_score ?? 0) - (a.best_score ?? 0) ||
+    a.n_iterations - b.n_iterations)
+  return done[0] ?? null
 }
 
 /** text/plain avoids a CORS preflight. */

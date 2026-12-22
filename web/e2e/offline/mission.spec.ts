@@ -7,7 +7,7 @@ const SNAP_RUN = SNAP.runs.find((r) => r.mission === MID)!.id
 test.describe('Mission picker (server down)', () => {
   test('all missions render with suspect chips; select one', async ({ page, problems }) => {
     void problems
-    await go(page, '#/mission')
+    await go(page, '#/missions')
     const cards = page.locator('.mcards > li')
     await expect(cards).toHaveCount(SNAP.missions.length)
     for (let i = 0; i < SNAP.missions.length; i++) {
@@ -30,7 +30,7 @@ test.describe('Mission picker (server down)', () => {
       return { h: el.getBoundingClientRect().height, lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4 }
     })
     expect.soft(Math.round(lh.h / lh.lh), `offline hint should be one line (height ${lh.h}px, line ${lh.lh}px)`).toBeLessThanOrEqual(1)
-    await expect(page.locator('.mrun-empty table tbody tr')).toHaveCount(SNAP.runs.filter((r) => r.mission === MID).length)
+    await expect(page.locator('.mrun-saved table tbody tr')).toHaveCount(SNAP.runs.filter((r) => r.mission === MID).length)
     // clicking Run simulation with no server: stays put and keeps the hint
     const btn = page.getByRole('button', { name: 'Run simulation' })
     if (await btn.isDisabled()) {
@@ -104,7 +104,7 @@ test.describe('Mission picker (server down)', () => {
     await expect(page.locator('.rp-iters > li.rp-row').first()).toBeVisible()
   })
 
-  for (const [legacy, target] of [['#gallery', /#\/mission\/mars_rocky_v1\/gallery$/], ['#runs', /#\/logs\/experiments$/], ['#studio', /#\/mission$/], ['#results', /#\/home\/results$/], ['#catalog', /#\/home\/catalog$/], ['#repairs', /#\/mission\/mars_rocky_v1\/repairs$/], ['#past', /#\/mission$/]] as const) {
+  for (const [legacy, target] of [['#gallery', /#\/mission\/mars_rocky_v1\/gallery$/], ['#runs', /#\/logs\/experiments$/], ['#studio', /#\/missions$/], ['#results', /#\/home\/results$/], ['#catalog', /#\/home\/catalog$/], ['#repairs', /#\/mission\/mars_rocky_v1\/repairs$/], ['#past', /#\/missions$/]] as const) {
     test(`legacy ${legacy} redirects`, async ({ page, problems }) => {
       void problems
       await go(page, legacy)

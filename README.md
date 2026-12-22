@@ -81,8 +81,9 @@ rover-sim simulate --log runs/experience.sqlite && rover-sim report
 
 ### Web app
 
-Three views: **Home** (what BOGIE does, headline results, the parts catalog) → **Mission** (pick a
-mission and run a simulation) → **Logs** (every saved run, filterable).
+Three views: **Home** (what BOGIE does, headline results, the parts catalog) → **Mission** (opens on
+the mission's best saved run, playing its best design; pick another mission or run a new
+simulation) → **Logs** (every saved run, filterable).
 
 A run starts from a seeded random design. Each iteration, two proposers suggest one to three
 changes each: the **surrogate** (a trained network; a beam search over combinations of part swaps
@@ -90,8 +91,12 @@ ranked by the 90% conformal lower bound, calibrated on three-seed scores) and th
 (diagnoses where and why the rover fails and swaps a suspect part, or a coupled pair such as battery
 + power when the run stalls). Both
 rovers are simulated on three terrain seeds; the better one is kept if it improves the score. Up
-to 10 iterations, or until neither proposer improves a rover that finishes every seed. Every
-simulated design is driven in MuJoCo over the route's hardest 20 m and animated in 3D. Runs are
+to 10 iterations, or until neither proposer improves a rover that finishes every seed. Any
+simulated design plays start to end on a mission strip (elevation, terrain classes, rocks, battery)
+for each of the three seeds, with its MuJoCo drive of the route's hardest 20 m playing in 3D when
+the rover reaches that window. A failure pauses on a callout that says what failed, where and
+when, why (the numbers against their limits), which parts are responsible and what the next
+iteration changed; "compare" overlays the previous design. Runs are
 saved to SQLite (`runs/studio.sqlite`). Logs filter by mission, by the terrain the rover failed on
 (soft sand, rock field, steep slope, cross-slope, crater rim, shadow, ice...) and by part used or
 not used, and show the surrogate-vs-critic win rate. The mission's design gallery and the repair

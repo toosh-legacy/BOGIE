@@ -64,6 +64,25 @@ def geometry_payload(design, cat: Catalog) -> dict:
     return {k: r(v) for k, v in out.items()}
 
 
+def schematic_payload(design: dict, cat: Catalog, name: str | None = None, top: bool = True) -> dict:
+    """Side (and, with `top`, plan) engineering schematics, SVG strings with whitespace collapsed,
+    of a design given as the run loop's JSON ({"parts", "array_tilt_deg", "drive_speed_frac"})."""
+    import re
+
+    from rover_sim.catalog.design import Design
+    from rover_sim.geometry.schematic import render_side, render_top
+
+    d = Design(**design)
+
+    def tidy(svg: str) -> str:
+        return re.sub(r">\s+<", "><", re.sub(r"\n\s*", "\n", svg)).strip()
+
+    out = {"hash": d.hash, "side": tidy(render_side(d, cat, name=name))}  # callers may key it by the run's hash
+    if top:
+        out["top"] = tidy(render_top(d, cat, name=name))
+    return out
+
+
 def drive_payload(
     step: IterationStep,
     cat: Catalog,
@@ -156,8 +175,13 @@ def run_header(
     critic: str = "rule",
 ) -> dict:
     """Everything about a mission run except its iterations."""
+    from rover_sim.search.playthrough import route_track
     from rover_sim.sim.terrain_classes import suspects
 
+    seeds = [seed + k for k in range(n_seeds)]
+    tracks = [
+        route_track(mission, terrain if s == terrain.seed else generate_terrain(mission.terrain, s)) for s in seeds
+    ]
     return {
         "mission": {
             "id": mission.id,
@@ -166,9 +190,11 @@ def run_header(
             "gravity": mission.gravity_mps2,
         },
         "seed": seed,
-        "seeds": [seed + k for k in range(n_seeds)],
+        "seeds": seeds,
         "max_iter": max_iter,
         "route": route_payload(terrain, start_m, window_m),
+        "tracks": tracks,
+        "sol_h": mission.sol_length_h,
         "suspects": suspects(mission, seed, terrain),
         "surrogate": models.ensemble is not None,
         "critic": critic,
@@ -312,6 +338,7 @@ __all__ = [
     "geometry_payload",
     "route_payload",
     "drive_payload",
+    "schematic_payload",
     "scenario_header",
     "stream_scenario",
     "WINDOW_M",

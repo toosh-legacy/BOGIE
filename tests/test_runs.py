@@ -382,6 +382,12 @@ def test_server_run_post_stream_and_filters(tmp_path):
         its = [o for k, o in ev if k == "iteration"]
         assert its[0]["idx"] == 0 and its[0]["entries"][0]["geometry"]["wheelbase_m"] > 0
         assert len(its) <= 4
+        # the full playthrough streams too: per-seed tracks in the header, per-seed traces per design
+        assert [t["seed"] for t in ev[0][1]["tracks"]] == ev[0][1]["seeds"]
+        assert [p["seed"] for p in its[0]["entries"][0]["play"]] == ev[0][1]["seeds"]
+        with urllib.request.urlopen(f"{base}/api/runs/{rid}/schematic/0/start", timeout=60) as r:
+            sv = json.load(r)
+        assert sv["side"].startswith("<svg") and sv["top"].startswith("<svg")
         time.sleep(0.2)
         # a finished run replays from the database
         ev2 = _sse(f"{base}/api/runs/{rid}/stream")

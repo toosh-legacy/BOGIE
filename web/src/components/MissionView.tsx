@@ -8,7 +8,7 @@ import {
 } from '../runs'
 
 /* Mission view: choose a mission, run a simulation (random start, then surrogate vs critic
- * part swaps, up to 10 iterations), watch every simulated design drive. Subsections: the
+ * proposals of one to three part swaps, up to 10 iterations), watch every simulated design drive. Subsections: the
  * mission's design gallery and the repair cases. */
 
 export type MissionTab = 'run' | 'gallery' | 'repairs'
@@ -303,8 +303,9 @@ export default function MissionView({ missionId, tab, runId, gallery, repairs }:
         ) : (
           <div className="mrun-empty">
             <p className="lede">
-              A run starts from a random valid design, then lets two proposers suggest one part swap each: the <b>surrogate</b> (a trained
-              network ranking every single change by its conformal lower bound) and the <b>critic</b> (diagnosis of where and why the design fails).
+              A run starts from a random valid design, then lets two proposers suggest one to three part swaps each: the <b>surrogate</b> (a trained
+              network searching combinations of changes by their conformal lower bound) and the <b>critic</b> (diagnosis of where and why the design
+              fails; it changes coupled parts together, such as battery and power, when single fixes stall).
               Both are simulated on three terrain seeds; the better one is kept if it improves the score. Up to 10 iterations, or until neither can improve a design that finishes.
             </p>
             <h2 className="h-sub">Saved runs</h2>

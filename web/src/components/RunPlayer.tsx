@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { StudioDrive, StudioRoute, StudioStep } from '../types'
 import { MODE_LABEL, partName, SLOT_LABEL } from '../format'
-import { getDrive, ROLE_LABEL, STOP_TEXT, type Role, type RunEntry, type RunFinal, type RunHeader, type RunIteration } from '../runs'
+import { changesOf, getDrive, ROLE_LABEL, STOP_TEXT, type Role, type RunEntry, type RunFinal, type RunHeader, type RunIteration } from '../runs'
 
 /* One mission run: iteration 0 is a random design; each later iteration pits the surrogate's
  * proposed change against the critic's, both simulated; the better is kept if it improves.
@@ -11,13 +11,19 @@ const StudioDrive3D = lazy(() => import('./StudioDrive3D'))
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const key = (idx: number, role: Role) => `${idx}-${role}`
 
-const changeShort = (e: RunEntry) => {
-  const c = e.change
-  if (!c) return { slot: 'Random start', to: `${Object.keys(e.design.parts).length} parts, seeded` }
-  if (c.kind === 'part') return { slot: SLOT_LABEL[c.slot] ?? c.slot, to: partName(c.new_name), from: partName(c.old_name), full: `${c.old_name} → ${c.new_name}` }
-  return { slot: c.name === 'drive_speed_frac' ? 'Drive speed' : 'Array tilt', to: `${c.new}`, from: `${c.old}` }
+type Short = { slot: string; to: string; from?: string; full?: string }
+/** Every change of an entry, short form ("Battery", "A → B"); the random start as one pseudo-change. */
+const changeShort = (e: RunEntry): Short[] => {
+  const cs = changesOf(e)
+  if (!cs.length) return [{ slot: 'Random start', to: `${Object.keys(e.design.parts).length} parts, seeded` }]
+  return cs.map((c) =>
+    c.kind === 'part'
+      ? { slot: SLOT_LABEL[c.slot] ?? c.slot, to: partName(c.new_name), from: partName(c.old_name), full: `${c.old_name} → ${c.new_name}` }
+      : { slot: c.name === 'drive_speed_frac' ? 'Drive speed' : 'Array tilt', to: `${c.new}`, from: `${c.old}` },
+  )
 }
-const changeText = (c: ReturnType<typeof changeShort>) => `${c.from ? `${c.from} → ` : ''}${c.to}`
+const changeText = (c: Short) => `${c.from ? `${c.from} → ` : ''}${c.to}`
+const changeTitle = (cs: Short[]) => cs.map((c) => `${c.slot}: ${c.full ?? changeText(c)}`).join(' · ')
 
 const outcomeText = (e: RunEntry) =>
   e.sim.robust_success ? 'Finishes every seed' : `${MODE_LABEL[e.sim.mode]} at ${Math.round(e.sim.distance_m)} m`
@@ -77,16 +83,19 @@ function ScoreChart({ its, maxIter, sel, onPick }: { its: RunIteration[]; maxIte
 }
 
 function Card({ e, idx, on, onPick, drive }: { e: RunEntry; idx: number; on: boolean; onPick: () => void; drive: 'ready' | 'pending' | 'none' }) {
-  const c = changeShort(e)
+  const cs = changeShort(e)
   return (
     <button type="button" className={`rp-card r-${e.role}${e.won ? ' won' : ''}${e.kept ? ' kept' : ''}${on ? ' on' : ''}`} aria-pressed={on} onClick={onPick}>
       <span className="rp-card-top">
         <span className={`st-badge p-${e.role}`}>{ROLE_LABEL[e.role]}</span>
         {idx > 0 && e.kept && <span className="rp-tag kept">kept</span>}
         {idx > 0 && e.won && !e.kept && <span className="rp-tag">better, not kept</span>}
+        {cs.length > 1 && <span className="rp-tag multi" title={changeTitle(cs)}>{cs.length} changes</span>}
         <span className={`rp-drive d-${drive}`} title={drive === 'ready' ? 'Animation ready' : drive === 'pending' ? 'Recording the MuJoCo drive…' : 'No drive'} aria-hidden="true" />
       </span>
-      <span className="rp-change" title={c.full}><b>{c.slot}</b> <span>{changeText(c)}</span></span>
+      <span className="rp-change" title={changeTitle(cs)}>
+        {cs.map((c, i) => <span key={i} className="rp-change-1"><b>{c.slot}</b> <span>{changeText(c)}</span></span>)}
+      </span>
       <span className="rp-nums">
         {e.pred && <span title="Surrogate prediction, 90% interval">pred {e.pred.mean.toFixed(2)} <small>[{e.pred.lo.toFixed(2)}–{e.pred.hi.toFixed(2)}]</small></span>}
         <span><b>{e.sim.score.toFixed(3)}</b> <small>{e.sim.n_success}/{e.sim.per_seed.length} seeds</small></span>
@@ -223,7 +232,7 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
 
   if (!it || !entry) return <p className="loading" aria-live="polite">Simulating the random start…</p>
   const step = { ...entry, index: it.idx } as unknown as StudioStep
-  const c = changeShort(entry)
+  const cs = changeShort(entry)
   const rounds = iterations.filter((x) => x.idx > 0)
   const sw = rounds.filter((x) => x.winner === 'surrogate').length, cw = rounds.filter((x) => x.winner === 'critic').length
   const start = iterations[0]?.entries[0]
@@ -245,7 +254,9 @@ export default function RunPlayer({ runId, header, iterations, final, liveDrives
           <p className="rp-caption" aria-live="polite">
             <span className="rp-n">{it.idx === 0 ? 'Start' : `Iteration ${it.idx}`}</span>
             <span className={`st-badge p-${entry.role}`}>{ROLE_LABEL[entry.role]}</span>
-            <b key={k} className="rp-slot">{c.slot}</b> <span className="muted" title={c.full}>{changeText(c)}</span>
+            {cs.map((c, i) => (
+              <span key={`${k}-${i}`} className="rp-cap-change">{i > 0 && <span className="muted" aria-hidden="true"> · </span>}<b className="rp-slot">{c.slot}</b> <span className="muted" title={c.full}>{changeText(c)}</span></span>
+            ))}
             {drive && reduced() && <span className="rp-hint">Press Play to watch this drive</span>}
           </p>
           <div className="rp-view" key={k}>

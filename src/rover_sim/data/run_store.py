@@ -10,7 +10,9 @@ file adds what is missing):
     iterations        one row per simulated design: (run_id, idx, role) with role start |
                       surrogate | critic; won (better of the round's two), kept (became the
                       current design); the design and the change (slot, old, new) as columns
-                      for filtering; the surrogate prediction; the simulated outcome (mode,
+                      for filtering (the first change; `changes` holds every change of a
+                      multi-change proposal as JSON, `n_changes` their count, 0 for the start,
+                      and `change_label` all of them joined by " · "); the surrogate prediction; the simulated outcome (mode,
                       mean score over seeds, distance, robust success, margins, failure segment
                       and the terrain classes there, comma-wrapped: ",rock_field,ice,"); the
                       rest of the record as JSON; the MuJoCo trajectory as zlib-compressed JSON.
@@ -19,7 +21,11 @@ file adds what is missing):
                       (`sim.terrain_classes.suspects`).
 
 `query_iterations` and `list_runs` take the same filters: mission, suspect (a terrain class
-present where the design failed), part + used, mode, proposer_won (surrogate | critic | tie).
+present where the design failed), part + used, mode, proposer_won (surrogate | critic | tie),
+changes (single | multi).
+
+Schema 2 added `iterations.changes` and `iterations.n_changes`; opening a version-1 file adds
+the columns and fills them from each row's stored change.
 Runs match when any of their iterations match.
 """
 
@@ -36,7 +42,7 @@ from pathlib import Path
 from rover_sim.paths import RUNS_DIR
 
 DEFAULT_DB = RUNS_DIR / "studio.sqlite"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
@@ -74,6 +80,8 @@ CREATE TABLE IF NOT EXISTS iterations (
     change_old TEXT,
     change_new TEXT,
     change_label TEXT,
+    changes TEXT,
+    n_changes INTEGER NOT NULL DEFAULT 0,
     pred_mean REAL,
     pred_lo REAL,
     pred_hi REAL,
@@ -140,6 +148,8 @@ _ITER_COLS = (
     "change_old",
     "change_new",
     "change_label",
+    "changes",
+    "n_changes",
     "pred_mean",
     "pred_lo",
     "pred_hi",
@@ -185,6 +195,24 @@ class RunStore:
             self.con.executescript(SCHEMA)
             if self.con.execute("SELECT COUNT(*) FROM schema_version").fetchone()[0] == 0:
                 self.con.execute("INSERT INTO schema_version VALUES (?)", (SCHEMA_VERSION,))
+            self._migrate()
+
+    def _migrate(self) -> None:
+        """Version 1 -> 2: multi-change columns, filled from each row's single change."""
+        cols = {r[1] for r in self.con.execute("PRAGMA table_info(iterations)")}
+        if "changes" not in cols:
+            self.con.execute("ALTER TABLE iterations ADD COLUMN changes TEXT")
+        if "n_changes" not in cols:
+            self.con.execute("ALTER TABLE iterations ADD COLUMN n_changes INTEGER NOT NULL DEFAULT 0")
+        self.con.execute(
+            "UPDATE iterations SET"
+            " changes = CASE WHEN json_extract(payload, '$.change') IS NULL THEN '[]'"
+            " ELSE json_array(json(json_extract(payload, '$.change'))) END,"
+            " n_changes = CASE WHEN json_extract(payload, '$.change') IS NULL THEN 0 ELSE 1 END"
+            " WHERE changes IS NULL"
+        )
+        if (self.con.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] or 0) < SCHEMA_VERSION:
+            self.con.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION,))
 
     # ------------------------------------------------------------------ writes
     def create_run(
@@ -217,6 +245,9 @@ class RunStore:
         with self._lock, self.con:
             for e in rec["entries"]:
                 ch, pr, sm = e.get("change") or {}, e.get("pred") or {}, e["sim"]
+                chs = e.get("changes")
+                if chs is None:
+                    chs = [ch] if ch else []
                 payload = {k: v for k, v in e.items() if k != "drive"}
                 payload["winner"], payload["kept_role"] = rec.get("winner"), rec.get("kept")
                 row = (
@@ -232,6 +263,8 @@ class RunStore:
                     None if not ch else str(ch.get("old")),
                     None if not ch else str(ch.get("new")),
                     e.get("label"),
+                    json.dumps(chs, separators=(",", ":")),
+                    len(chs),
                     pr.get("mean"),
                     pr.get("lo"),
                     pr.get("hi"),
@@ -250,9 +283,10 @@ class RunStore:
                 )
                 self.con.execute(
                     "INSERT OR REPLACE INTO iterations (run_id, idx, role, won, kept, source, design_hash, design,"
-                    " change_slot, change_old, change_new, change_label, pred_mean, pred_lo, pred_hi, p_success,"
-                    " sim_mode, score, distance_m, robust_success, energy_margin, stability_margin_deg, fail_seg,"
-                    " fail_x_m, fail_terrain, payload, drive) VALUES (" + ",".join("?" * 27) + ")",
+                    " change_slot, change_old, change_new, change_label, changes, n_changes, pred_mean, pred_lo,"
+                    " pred_hi, p_success, sim_mode, score, distance_m, robust_success, energy_margin,"
+                    " stability_margin_deg, fail_seg, fail_x_m, fail_terrain, payload, drive)"
+                    " VALUES (" + ",".join("?" * 29) + ")",
                     row,
                 )
                 self.con.executemany(
@@ -386,6 +420,8 @@ class RunStore:
             else:
                 w.append("i.role = ? AND i.won = 1")
                 a.append(pw)
+        if f.get("changes") in ("single", "multi"):
+            w.append("i.n_changes = 1" if f["changes"] == "single" else "i.n_changes >= 2")
         if f.get("part"):
             used = str(f.get("used", "true")).lower() not in ("0", "false", "no")
             sub = "SELECT 1 FROM part_usage u WHERE u.run_id = i.run_id AND u.idx = i.idx AND u.role = i.role AND u.part_id = ?"
@@ -407,6 +443,7 @@ class RunStore:
         for r in rows:
             d = dict(r)
             d["design"] = json.loads(d["design"])
+            d["changes"] = json.loads(d["changes"] or "[]")
             d["fail_terrain"] = [x for x in (d["fail_terrain"] or "").split(",") if x]
             for k in ("won", "kept", "robust_success", "has_drive"):
                 d[k] = bool(d[k])
@@ -415,7 +452,7 @@ class RunStore:
 
     def list_runs(self, **filters) -> list[dict]:
         """Runs (newest first); with iteration filters, only runs with a matching iteration."""
-        iter_f = {k: v for k, v in filters.items() if k in ("suspect", "mode", "proposer_won", "part") and v}
+        iter_f = {k: v for k, v in filters.items() if k in ("suspect", "mode", "proposer_won", "part", "changes") and v}
         a: list = []
         q = f"SELECT {', '.join('r.' + c for c in _RUN_COLS)} FROM runs r WHERE 1=1"
         if filters.get("mission"):

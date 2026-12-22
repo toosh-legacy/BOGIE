@@ -41,9 +41,10 @@ test.describe('Logs (snapshot)', () => {
   test('suspect filter (options follow the mission)', async ({ page, problems }) => {
     void problems
     await go(page, '#/logs?mission=europa_ice_v1')
-    const opts = await combo(page, 'Suspect (failed on)').locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
     const mSus = SNAP.missions.find((m) => m.id === 'europa_ice_v1')!.suspects.map((s) => s.cls)
-    for (const s of mSus) expect(opts).toContain(s)
+    // the options fill in once the (now larger) snapshot has loaded
+    const opts = () => combo(page, 'Suspect (failed on)').locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
+    await expect.poll(async () => { const o = await opts(); return mSus.filter((s) => !o.includes(s)) }, { message: 'mission suspects in the dropdown' }).toEqual([])
     const pick = mSus.find((s) => expected({ mission: 'europa_ice_v1', suspect: s }).sims > 0) ?? mSus[0]
     await combo(page, 'Suspect (failed on)').selectOption(pick)
     await expect(page).toHaveURL(new RegExp(`suspect=${pick}`))
@@ -106,6 +107,22 @@ test.describe('Logs (snapshot)', () => {
     }
   })
 
+  test('changes per proposal (one / two or more); multi-change rows show every change', async ({ page, problems }) => {
+    void problems
+    await go(page, '#/logs')
+    for (const c of ['single', 'multi'] as const) {
+      await combo(page, 'Changes per proposal').selectOption(c)
+      await expect(page).toHaveURL(new RegExp(`changes=${c}`))
+      await check(page, { changes: c })
+    }
+    if (expected({ changes: 'multi' }).sims > 0) {
+      await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /Simulations/ }).click()
+      const cell = page.locator('table.iters-t td.chg').filter({ has: page.locator('.rp-tag.multi') }).first()
+      await expect(cell).toContainText(/\d changes/)
+      await expect(cell).toContainText('·')
+    }
+  })
+
   test('combined filters, iterations table, persist in URL, Clear', async ({ page, problems }) => {
     void problems
     const { part } = samples()
@@ -113,7 +130,8 @@ test.describe('Logs (snapshot)', () => {
     await go(page, `#/logs?mission=${f.mission}&part=${part}&used=false`)
     const w = await check(page, f)
     await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /Simulations/ }).click()
-    await expect(page.locator('table.iters-t tbody tr')).toHaveCount(Math.min(w.sims, 400))
+    // one row per simulation (a page holds 50), plus one group header row per run on the page
+    await expect(page.locator('table.iters-t tbody tr:not(.grp)')).toHaveCount(Math.min(w.sims, 50))
     await page.getByRole('link', { name: 'Clear' }).click()
     await expect(page).toHaveURL(/#\/logs$/)
     await check(page, {})

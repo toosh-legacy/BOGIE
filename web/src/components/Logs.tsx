@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Catalog, Mode } from '../types'
 import { MODE_LABEL, MODES, partName, shortName, SLOT_LABEL } from '../format'
-import { getJSON, getMissions, listRuns, ROLE_LABEL, runStatusText, serverUp, type Filters, type IterRow, type MissionInfo, type RunList } from '../runs'
+import { changesOf, getJSON, getMissions, listRuns, ROLE_LABEL, runStatusText, serverUp, type Filters, type IterRow, type MissionInfo, type RunList } from '../runs'
 
 /* Logs: every saved simulation, filtered by mission, by the terrain the design failed on (the
  * mission's "suspects"), and by part used / not used. Subsection: the A/B experiment runs. */
@@ -13,7 +13,7 @@ const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : '�
 const readFilters = (q: string): Filters => {
   const p = new URLSearchParams(q)
   const f: Filters = {}
-  for (const k of ['mission', 'suspect', 'part', 'used', 'mode', 'proposer_won'] as const) {
+  for (const k of ['mission', 'suspect', 'part', 'used', 'mode', 'proposer_won', 'changes'] as const) {
     const v = p.get(k)
     if (v) (f as Record<string, string>)[k] = v
   }
@@ -34,7 +34,8 @@ function WinBar({ s }: { s: RunList['stats'] }) {
 }
 
 const PAGE = 50
-const FILTER_LABEL: Record<string, string> = { mission: 'Mission', suspect: 'Failed on', part: 'Part', mode: 'Outcome', proposer_won: 'Won by' }
+const FILTER_LABEL: Record<string, string> = { mission: 'Mission', suspect: 'Failed on', part: 'Part', mode: 'Outcome', proposer_won: 'Won by', changes: 'Changes' }
+const KNOB_LABEL: Record<string, string> = { drive_speed_frac: 'Drive speed', array_tilt_deg: 'Array tilt' }
 
 export default function Logs({ tab, query, experiments }: { tab: LogsTab; query: string; experiments: ReactNode }) {
   const f = useMemo(() => readFilters(query), [query])
@@ -91,12 +92,25 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
   const label = (c: string) => suspects.find(([k]) => k === c)?.[1] ?? c.replace(/_/g, ' ')
   const runLink = (mid: string, rid: string) => `#/mission/${mid}/run/${rid}`
   const pname = (id: string) => partName(names[id] ?? id)
+  const changeCell = (r: IterRow) => {
+    const cs = changesOf(r)
+    if (!cs.length) return r.change_slot ? <><b>{SLOT_LABEL[r.change_slot] ?? r.change_slot}</b> {r.change_new ? pname(r.change_new) : ''}</> : 'Random start'
+    return (
+      <>
+        {cs.length > 1 && <span className="rp-tag multi">{cs.length} changes</span>}
+        {cs.map((c, i) => (
+          <span key={i}>{i > 0 && ' · '}<b>{c.kind === 'part' ? SLOT_LABEL[c.slot] ?? c.slot : KNOB_LABEL[c.name] ?? c.name}</b> {c.kind === 'part' ? pname(c.new) : `${c.new}`}</span>
+        ))}
+      </>
+    )
+  }
   const chipText = (k: string, v: string): string =>
     k === 'mission' ? mname(v)
       : k === 'suspect' ? label(v)
         : k === 'part' ? `${pname(v)}${f.used === 'false' ? ' (not used)' : ''}`
           : k === 'mode' ? MODE_LABEL[v as Mode] ?? v
-            : k === 'proposer_won' ? (v === 'tie' ? 'Tie' : ROLE_LABEL[v as 'surrogate' | 'critic'] ?? v) : v
+            : k === 'proposer_won' ? (v === 'tie' ? 'Tie' : ROLE_LABEL[v as 'surrogate' | 'critic'] ?? v)
+              : k === 'changes' ? (v === 'multi' ? 'Two or more' : 'One') : v
   const active = (Object.keys(FILTER_LABEL) as (keyof Filters)[]).filter((k) => f[k])
 
   // simulations grouped by run; a page holds PAGE rows, groups never repeat the mission per row
@@ -190,6 +204,14 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
                 <option value="tie">Tie</option>
               </select>
             </label>
+            <label className="field">
+              <span>Changes per proposal</span>
+              <select value={f.changes ?? ''} onChange={(e) => set('changes', e.target.value)}>
+                <option value="">Any</option>
+                <option value="single">One</option>
+                <option value="multi">Two or more</option>
+              </select>
+            </label>
           </div>
           {active.length > 0 && (
             <ul className="fchips" aria-label="Active filters">
@@ -263,7 +285,7 @@ export default function Logs({ tab, query, experiments }: { tab: LogsTab; query:
                             <tr key={`${r.run_id}-${r.idx}-${r.role}`} className={`click${r.won && r.idx > 0 ? ' won' : ''}`} onClick={() => { location.hash = runLink(r.mission, r.run_id) }}>
                               <td className="num">{r.idx}</td>
                               <td><span className={`st-badge p-${r.role}`}>{ROLE_LABEL[r.role]}</span>{r.kept && r.idx > 0 && <span className="rp-tag kept">kept</span>}</td>
-                              <td className="chg" title={r.change_new ? names[r.change_new] ?? r.change_new : undefined}>{r.change_slot ? <><b>{SLOT_LABEL[r.change_slot] ?? r.change_slot}</b> {r.change_new ? pname(r.change_new) : ''}</> : 'Random start'}</td>
+                              <td className="chg" title={r.change_label ?? undefined}>{changeCell(r)}</td>
                               <td className="num code">{r.pred_mean?.toFixed(2) ?? '–'}</td>
                               <td className="num code">{r.score.toFixed(3)}</td>
                               <td><span className={`mode m-${r.sim_mode}`}>{MODE_LABEL[r.sim_mode]}</span></td>

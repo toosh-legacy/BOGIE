@@ -8,7 +8,7 @@ Standard library only (`http.server`), bound to the loopback interface. Endpoint
                                          starts a run (`search.run_loop`) in the background -> {"id"}
     GET  /api/runs                       saved runs, iterations and surrogate-vs-critic win counts;
                                          filters: mission, suspect, part + used=true|false, mode,
-                                         proposer_won=surrogate|critic|tie
+                                         proposer_won=surrogate|critic|tie, changes=single|multi
     GET  /api/runs/<id>                  one run with its iterations (no trajectories)
     GET  /api/runs/<id>/stream           Server-Sent Events: header, iteration (one per round, as
                                          simulated), summary, drive (one per MuJoCo trajectory),
@@ -41,7 +41,7 @@ _LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
 MAX_STEPS = 20
 MAX_RUN_ITER = 10
 MAX_BODY = 4096
-FILTERS = ("mission", "suspect", "part", "used", "mode", "proposer_won", "status", "run_id")
+FILTERS = ("mission", "suspect", "part", "used", "mode", "proposer_won", "changes", "status", "run_id")
 
 
 class _Job:

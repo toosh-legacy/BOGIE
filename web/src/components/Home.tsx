@@ -11,7 +11,7 @@ export type HomeTab = 'overview' | 'results' | 'catalog'
 
 const STEPS: { h: string; p: string }[] = [
   { h: 'Random start', p: 'Pick a mission. The first rover is a random valid combination of parts from the catalog: chassis, wheels, motors, battery, power and eight more slots.' },
-  { h: 'Surrogate vs critic', p: 'Two proposers each suggest one part swap. The surrogate is a trained network that ranks every possible swap; the critic diagnoses where and why the rover failed.' },
+  { h: 'Surrogate vs critic', p: 'Two proposers each suggest one to three part swaps. The surrogate is a trained network that searches combinations of swaps; the critic diagnoses where and why the rover failed and fixes coupled parts together when single fixes stall.' },
   { h: 'Simulate and watch', p: 'Both rovers drive the whole route in the fast simulator on three terrain seeds, then the hardest stretch in MuJoCo, which you watch in 3D.' },
   { h: 'Keep the better one', p: 'The better rover is kept if it improves the score. Up to 10 rounds, or fewer when neither proposer can improve a rover that already finishes.' },
 ]
@@ -74,10 +74,10 @@ export default function Home({ tab, results, catalog }: { tab: HomeTab; results:
         <>
           <div className="hero">
             <div className="hero-t">
-              <h1>Design a planetary rover one part at a time, and watch each choice drive.</h1>
+              <h1>Design a planetary rover a few parts at a time, and watch each choice drive.</h1>
               <p className="lede">
                 BOGIE starts from a random rover on a real mission route, then lets a trained surrogate network and a diagnosis-driven critic
-                each propose one part swap. Both rovers are simulated, the better one is kept, and every drive is animated.
+                each propose one to three part swaps. Both rovers are simulated, the better one is kept, and every drive is animated.
               </p>
               <p className="hero-a">
                 <a className="btn btn-primary" href="#/mission">Get started</a>

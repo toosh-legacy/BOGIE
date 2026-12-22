@@ -63,6 +63,13 @@ test.describe('Mission picker (server down)', () => {
     await cri.click()
     await expect(cri).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.rp-caption .st-badge')).toHaveText('Critic')
+    // a multi-change proposal lists every change, with an "N changes" badge
+    const multi = page.locator('.rp-card').filter({ has: page.locator('.rp-tag.multi') }).first()
+    if (await multi.count()) {
+      const n = parseInt(await multi.locator('.rp-tag.multi').innerText(), 10)
+      expect(n).toBeGreaterThan(1)
+      await expect(multi.locator('.rp-change-1')).toHaveCount(n)
+    }
   })
 
   for (const tab of ['gallery', 'repairs'] as const) {

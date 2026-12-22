@@ -110,17 +110,40 @@ def _calibration_set(cat: Catalog, missions: Sequence[str], n: int, seed: int) -
     return rows, list(missions)
 
 
+def calibration3_path(version: str) -> Path:
+    """Cache of the three-seed (mission-run) calibration for surrogate `version`."""
+    return STUDIO_MODEL_DIR / f"calibration3-{version}.json"
+
+
+def _calibrate_three_seed(ens, cat: Catalog, n: int) -> object:
+    """Mondrian normalized conformal on `n` fresh designs per mission, labelled like the run
+    loop (mean over three terrain seeds). `scripts/ml/calibration_3seed.py` builds a larger
+    calibration (and the report); this is the fallback when its cache is missing."""
+    from rover_sim.ml import seed_calibration as S
+    from rover_sim.paths import CATALOG_DIR
+
+    mids = sorted(p.stem for p in (CATALOG_DIR / "missions").glob("*.yaml"))
+    rows = S.sample_rows(cat, mids, n, raw_predict=S.raw_predict_fn(ens, cat), seed=11)
+    mu, sd, probs = S.raw_predictions(ens, cat, rows)
+    return S.fit_from_predictions(mu, sd, rows.y, probs, rows.missions, "normalized", True, y_mode=rows.mode)
+
+
 def load_models(
     cat: Catalog,
     root: Path | str | None = None,
     calibrate: bool = True,
     calib_missions: Sequence[str] = ("mars_rocky_v1", "mars_sandy_v1", "europa_ice_v1", "titan_dunes_v1"),
     calib_n: int = 400,
+    target: str = "runs",
+    calib3_n: int = 60,
 ) -> StudioModels:
     """Load the newest generator trained on `cat`'s version and its surrogate, if any.
 
-    A surrogate saved without calibration is calibrated once on freshly simulated designs
-    (`calib_n` per mission) and the calibration is cached under runs/models/studio/."""
+    A surrogate saved without calibration is calibrated once and the calibration is cached
+    under runs/models/studio/. target "runs" (default, the mission runs' score: a mean over
+    three terrain seeds) uses `calibration3-<version>.json`, built on `calib3_n` designs per
+    mission when missing; target "single" (the Design Studio, one terrain seed) calibrates on
+    `calib_n` single-seed designs per mission of `calib_missions`."""
     out = StudioModels()
     try:
         import torch  # noqa: F401
@@ -160,7 +183,22 @@ def load_models(
         out.notes.append(f"no surrogate for catalog {cat.version}: repair proposer only")
         return out
     ens = out.ensemble
-    if ens.calibrator is None and calibrate:
+    if ens.calibrator is None and calibrate and target == "runs":
+        from rover_sim.ml.calibration import Calibrator
+
+        cache = calibration3_path(ens.version)
+        if cache.exists():
+            ens.calibrator = Calibrator.load(cache)
+        else:
+            ens.calibrator = _calibrate_three_seed(ens, cat, calib3_n)
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            ens.calibrator.save(cache)
+        meta = ens.calibrator.meta
+        out.notes.append(
+            f"conformal calibration on three-seed means ({meta.get('n_calib')} designs,"
+            f" {meta.get('kind')}{', Mondrian per mission' if meta.get('groups') else ''})"
+        )
+    elif ens.calibrator is None and calibrate:
         cache = STUDIO_MODEL_DIR / f"calibration-{ens.version}.json"
         if cache.exists():
             ens.calibrator = Calibrator.load(cache)
@@ -350,7 +388,8 @@ def _extra_rule(d: Design, dg: Diagnosis, cat: Catalog, mission: Mission, k: int
 
 # ----------------------------------------------------------------------------- the loop
 class _Predictor:
-    """Surrogate predictions with conformal intervals and P(success)."""
+    """Surrogate predictions with conformal intervals and P(success). A Mondrian calibrator
+    (one quantile per mission) gets the mission id as each row's group."""
 
     def __init__(self, ens, cat: Catalog, mission: Mission):
         from rover_sim.catalog.design import DesignEncoder
@@ -363,7 +402,10 @@ class _Predictor:
 
         if not designs:
             return []
-        p = self.ens.predict(encode_inputs(designs, self.enc, self.mission))
+        cal = getattr(self.ens, "calibrator", None)
+        mondrian = cal is not None and getattr(getattr(cal, "conformal", None), "group_scores", None)
+        groups = [self.mission.id] * len(designs) if mondrian else None
+        p = self.ens.predict(encode_inputs(designs, self.enc, self.mission), groups=groups)
         lo, hi = p.interval(ALPHA)
         return [
             {

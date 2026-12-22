@@ -1,0 +1,643 @@
+{
+  "alpha": 0.1,
+  "surrogate": "f98c02a2f380",
+  "n_rows": 4200,
+  "n_per_mission": 300,
+  "n_calibration": 2100,
+  "n_held_out": 2100,
+  "missions": [
+    "earth_atacama_analog_v1",
+    "europa_ice_v1",
+    "lunar_daylight_v1",
+    "lunar_south_pole_v1",
+    "mars_dust_season_v1",
+    "mars_gale_real_v1",
+    "mars_global_storm_v1",
+    "mars_jezero_delta_v1",
+    "mars_jezero_real_v1",
+    "mars_long_haul_v1",
+    "mars_rocky_v1",
+    "mars_sandy_v1",
+    "mars_steep_traverse_v1",
+    "titan_dunes_v1"
+  ],
+  "bases": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "proposal_share": 0.5,
+  "variants": [
+    "before_single_seed",
+    "split",
+    "normalized",
+    "split_mondrian",
+    "normalized_mondrian"
+  ],
+  "chosen": "split_mondrian",
+  "held_out": {
+    "before_single_seed": {
+      "coverage": 0.8419047619047619,
+      "width": 0.3492433833382184,
+      "per_group": {
+        "earth_atacama_analog_v1": {
+          "coverage": 0.8133333333333334,
+          "width": 0.4087597875137898,
+          "n": 150
+        },
+        "europa_ice_v1": {
+          "coverage": 0.9333333333333333,
+          "width": 0.41173259367041687,
+          "n": 150
+        },
+        "lunar_daylight_v1": {
+          "coverage": 0.7533333333333333,
+          "width": 0.25794713565211336,
+          "n": 150
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 0.8933333333333333,
+          "width": 0.4057446289978598,
+          "n": 150
+        },
+        "mars_dust_season_v1": {
+          "coverage": 0.8533333333333334,
+          "width": 0.23814133751949895,
+          "n": 150
+        },
+        "mars_gale_real_v1": {
+          "coverage": 0.8733333333333333,
+          "width": 0.38373783070897377,
+          "n": 150
+        },
+        "mars_global_storm_v1": {
+          "coverage": 0.9266666666666666,
+          "width": 0.3184907724891371,
+          "n": 150
+        },
+        "mars_jezero_delta_v1": {
+          "coverage": 0.8866666666666667,
+          "width": 0.31178133744429704,
+          "n": 150
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.96,
+          "width": 0.365196313263055,
+          "n": 150
+        },
+        "mars_long_haul_v1": {
+          "coverage": 0.9466666666666667,
+          "width": 0.34655090497171914,
+          "n": 150
+        },
+        "mars_rocky_v1": {
+          "coverage": 0.8666666666666667,
+          "width": 0.3225459051636387,
+          "n": 150
+        },
+        "mars_sandy_v1": {
+          "coverage": 0.6133333333333333,
+          "width": 0.26038176067406216,
+          "n": 150
+        },
+        "mars_steep_traverse_v1": {
+          "coverage": 0.92,
+          "width": 0.4050106078825,
+          "n": 150
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.5466666666666666,
+          "width": 0.45338645078399614,
+          "n": 150
+        }
+      }
+    },
+    "split": {
+      "coverage": 0.8942857142857142,
+      "width": 0.40784132931904027,
+      "per_group": {
+        "earth_atacama_analog_v1": {
+          "coverage": 0.86,
+          "width": 0.4512809200340261,
+          "n": 150
+        },
+        "europa_ice_v1": {
+          "coverage": 0.9733333333333334,
+          "width": 0.42076383053826893,
+          "n": 150
+        },
+        "lunar_daylight_v1": {
+          "coverage": 0.9933333333333333,
+          "width": 0.3667521487217208,
+          "n": 150
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 0.9333333333333333,
+          "width": 0.43397566353908473,
+          "n": 150
+        },
+        "mars_dust_season_v1": {
+          "coverage": 0.9866666666666667,
+          "width": 0.37056402934841715,
+          "n": 150
+        },
+        "mars_gale_real_v1": {
+          "coverage": 0.8866666666666667,
+          "width": 0.43725826254902683,
+          "n": 150
+        },
+        "mars_global_storm_v1": {
+          "coverage": 0.9,
+          "width": 0.40424759431478774,
+          "n": 150
+        },
+        "mars_jezero_delta_v1": {
+          "coverage": 0.96,
+          "width": 0.3965950165211796,
+          "n": 150
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.96,
+          "width": 0.4163912188648936,
+          "n": 150
+        },
+        "mars_long_haul_v1": {
+          "coverage": 0.9666666666666667,
+          "width": 0.4158759168524712,
+          "n": 150
+        },
+        "mars_rocky_v1": {
+          "coverage": 0.9066666666666666,
+          "width": 0.3948301952794147,
+          "n": 150
+        },
+        "mars_sandy_v1": {
+          "coverage": 0.8,
+          "width": 0.36648992954620785,
+          "n": 150
+        },
+        "mars_steep_traverse_v1": {
+          "coverage": 0.94,
+          "width": 0.41900760828623296,
+          "n": 150
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.4533333333333333,
+          "width": 0.4157462760708303,
+          "n": 150
+        }
+      }
+    },
+    "normalized": {
+      "coverage": 0.9152380952380952,
+      "width": 0.47134317520885255,
+      "per_group": {
+        "earth_atacama_analog_v1": {
+          "coverage": 0.9266666666666666,
+          "width": 0.5819802054538176,
+          "n": 150
+        },
+        "europa_ice_v1": {
+          "coverage": 0.9666666666666667,
+          "width": 0.5554910280321019,
+          "n": 150
+        },
+        "lunar_daylight_v1": {
+          "coverage": 0.8866666666666667,
+          "width": 0.3546635296365697,
+          "n": 150
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 0.94,
+          "width": 0.5689576158994809,
+          "n": 150
+        },
+        "mars_dust_season_v1": {
+          "coverage": 0.92,
+          "width": 0.3283031249673753,
+          "n": 150
+        },
+        "mars_gale_real_v1": {
+          "coverage": 0.94,
+          "width": 0.5292776670771662,
+          "n": 150
+        },
+        "mars_global_storm_v1": {
+          "coverage": 0.98,
+          "width": 0.4269748128262888,
+          "n": 150
+        },
+        "mars_jezero_delta_v1": {
+          "coverage": 0.9733333333333334,
+          "width": 0.398141272516362,
+          "n": 150
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.9866666666666667,
+          "width": 0.50453288320006,
+          "n": 150
+        },
+        "mars_long_haul_v1": {
+          "coverage": 0.9733333333333334,
+          "width": 0.4714466970155835,
+          "n": 150
+        },
+        "mars_rocky_v1": {
+          "coverage": 0.92,
+          "width": 0.4426959412198736,
+          "n": 150
+        },
+        "mars_sandy_v1": {
+          "coverage": 0.7666666666666667,
+          "width": 0.3455076123301874,
+          "n": 150
+        },
+        "mars_steep_traverse_v1": {
+          "coverage": 0.96,
+          "width": 0.5426343076082213,
+          "n": 150
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.6733333333333333,
+          "width": 0.5481977551408469,
+          "n": 150
+        }
+      }
+    },
+    "split_mondrian": {
+      "coverage": 0.9038095238095238,
+      "width": 0.38257143293736146,
+      "per_group": {
+        "earth_atacama_analog_v1": {
+          "coverage": 0.88,
+          "width": 0.46789131812981216,
+          "n": 150
+        },
+        "europa_ice_v1": {
+          "coverage": 0.94,
+          "width": 0.37054258215048963,
+          "n": 150
+        },
+        "lunar_daylight_v1": {
+          "coverage": 0.8733333333333333,
+          "width": 0.18446195215955385,
+          "n": 150
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 0.9333333333333333,
+          "width": 0.426431486576119,
+          "n": 150
+        },
+        "mars_dust_season_v1": {
+          "coverage": 0.9466666666666667,
+          "width": 0.2386409299536724,
+          "n": 150
+        },
+        "mars_gale_real_v1": {
+          "coverage": 0.8933333333333333,
+          "width": 0.443455585921039,
+          "n": 150
+        },
+        "mars_global_storm_v1": {
+          "coverage": 0.8466666666666667,
+          "width": 0.23848492747878036,
+          "n": 150
+        },
+        "mars_jezero_delta_v1": {
+          "coverage": 0.9333333333333333,
+          "width": 0.3495242175261834,
+          "n": 150
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.9133333333333333,
+          "width": 0.3112929823124725,
+          "n": 150
+        },
+        "mars_long_haul_v1": {
+          "coverage": 0.9533333333333334,
+          "width": 0.39051733258617893,
+          "n": 150
+        },
+        "mars_rocky_v1": {
+          "coverage": 0.86,
+          "width": 0.27031215717435336,
+          "n": 150
+        },
+        "mars_sandy_v1": {
+          "coverage": 0.84,
+          "width": 0.3841645346479847,
+          "n": 150
+        },
+        "mars_steep_traverse_v1": {
+          "coverage": 0.88,
+          "width": 0.28198782434209874,
+          "n": 150
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.96,
+          "width": 0.9982922301643218,
+          "n": 150
+        }
+      }
+    },
+    "normalized_mondrian": {
+      "coverage": 0.8957142857142857,
+      "width": 0.4459031501643366,
+      "per_group": {
+        "earth_atacama_analog_v1": {
+          "coverage": 0.9266666666666666,
+          "width": 0.5637062723046798,
+          "n": 150
+        },
+        "europa_ice_v1": {
+          "coverage": 0.86,
+          "width": 0.39767523982980646,
+          "n": 150
+        },
+        "lunar_daylight_v1": {
+          "coverage": 0.9133333333333333,
+          "width": 0.36921018578107856,
+          "n": 150
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 0.9333333333333333,
+          "width": 0.5451584471951741,
+          "n": 150
+        },
+        "mars_dust_season_v1": {
+          "coverage": 0.82,
+          "width": 0.2845367936544722,
+          "n": 150
+        },
+        "mars_gale_real_v1": {
+          "coverage": 0.8933333333333333,
+          "width": 0.4324643150067497,
+          "n": 150
+        },
+        "mars_global_storm_v1": {
+          "coverage": 0.8333333333333334,
+          "width": 0.27159737314770604,
+          "n": 150
+        },
+        "mars_jezero_delta_v1": {
+          "coverage": 0.8466666666666667,
+          "width": 0.30807922413746164,
+          "n": 150
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.9,
+          "width": 0.31379253058307777,
+          "n": 150
+        },
+        "mars_long_haul_v1": {
+          "coverage": 0.9533333333333334,
+          "width": 0.37287490490863434,
+          "n": 150
+        },
+        "mars_rocky_v1": {
+          "coverage": 0.9066666666666666,
+          "width": 0.4149415572853397,
+          "n": 150
+        },
+        "mars_sandy_v1": {
+          "coverage": 0.9066666666666666,
+          "width": 0.6046765946392294,
+          "n": 150
+        },
+        "mars_steep_traverse_v1": {
+          "coverage": 0.9266666666666666,
+          "width": 0.4324598959638354,
+          "n": 150
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.92,
+          "width": 0.9314707678634672,
+          "n": 150
+        }
+      }
+    },
+    "_n": 2100,
+    "_mae": 0.11415523146268866
+  },
+  "held_out_by_source": {
+    "random": {
+      "before_single_seed": {
+        "coverage": 0.9094304388422035,
+        "width": 0.4507129129111094,
+        "n": 1071
+      },
+      "split": {
+        "coverage": 0.8916900093370682,
+        "width": 0.42372914807672324,
+        "n": 1071
+      },
+      "normalized": {
+        "coverage": 0.957983193277311,
+        "width": 0.5888028469633598,
+        "n": 1071
+      },
+      "split_mondrian": {
+        "coverage": 0.8870214752567693,
+        "width": 0.39178439546489585,
+        "n": 1071
+      },
+      "normalized_mondrian": {
+        "coverage": 0.9327731092436975,
+        "width": 0.5527323727201019,
+        "n": 1071
+      }
+    },
+    "proposal": {
+      "before_single_seed": {
+        "coverage": 0.771622934888241,
+        "width": 0.24363224031337274,
+        "n": 1029
+      },
+      "split": {
+        "coverage": 0.8969873663751214,
+        "width": 0.3913050281630845,
+        "n": 1029
+      },
+      "normalized": {
+        "coverage": 0.8707482993197279,
+        "width": 0.3490892311378346,
+        "n": 1029
+      },
+      "split_mondrian": {
+        "coverage": 0.9212827988338192,
+        "width": 0.37298243112298884,
+        "n": 1029
+      },
+      "normalized_mondrian": {
+        "coverage": 0.8571428571428571,
+        "width": 0.33471355117772383,
+        "n": 1029
+      }
+    }
+  },
+  "saved_run_designs": {
+    "before_single_seed": {
+      "coverage": 0.9292929292929293,
+      "width": 0.4374157208452119,
+      "per_group": {
+        "europa_ice_v1": {
+          "coverage": 1.0,
+          "width": 0.5125331673824075,
+          "n": 32
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 1.0,
+          "width": 0.2659304443658448,
+          "n": 29
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 1.0,
+          "width": 0.5681915383677123,
+          "n": 18
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.65,
+          "width": 0.44818322151053114,
+          "n": 20
+        }
+      }
+    },
+    "split": {
+      "coverage": 0.9090909090909091,
+      "width": 0.4297232470732342,
+      "per_group": {
+        "europa_ice_v1": {
+          "coverage": 1.0,
+          "width": 0.41264690804192006,
+          "n": 32
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 1.0,
+          "width": 0.41254782076574825,
+          "n": 29
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.8888888888888888,
+          "width": 0.5080450767068414,
+          "n": 18
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.65,
+          "width": 0.4114601109989449,
+          "n": 20
+        }
+      }
+    },
+    "normalized": {
+      "coverage": 0.9494949494949495,
+      "width": 0.5828976302378037,
+      "per_group": {
+        "europa_ice_v1": {
+          "coverage": 1.0,
+          "width": 0.7109353516533841,
+          "n": 32
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 1.0,
+          "width": 0.37812705305601446,
+          "n": 29
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 1.0,
+          "width": 0.7470704937879878,
+          "n": 18
+        },
+        "titan_dunes_v1": {
+          "coverage": 0.75,
+          "width": 0.5271990356913034,
+          "n": 20
+        }
+      }
+    },
+    "split_mondrian": {
+      "coverage": 0.9595959595959596,
+      "width": 0.5041774075803063,
+      "per_group": {
+        "europa_ice_v1": {
+          "coverage": 0.9375,
+          "width": 0.3625245241334685,
+          "n": 32
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 1.0,
+          "width": 0.40366007010667143,
+          "n": 29
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.8888888888888888,
+          "width": 0.36968853275113356,
+          "n": 18
+        },
+        "titan_dunes_v1": {
+          "coverage": 1.0,
+          "width": 0.9976121477782727,
+          "n": 20
+        }
+      }
+    },
+    "normalized_mondrian": {
+      "coverage": 0.9696969696969697,
+      "width": 0.5506296680180204,
+      "per_group": {
+        "europa_ice_v1": {
+          "coverage": 0.96875,
+          "width": 0.5031764342472449,
+          "n": 32
+        },
+        "lunar_south_pole_v1": {
+          "coverage": 1.0,
+          "width": 0.3622330706370363,
+          "n": 29
+        },
+        "mars_jezero_real_v1": {
+          "coverage": 0.8888888888888888,
+          "width": 0.4864054996767051,
+          "n": 18
+        },
+        "titan_dunes_v1": {
+          "coverage": 1.0,
+          "width": 0.9575316597608718,
+          "n": 20
+        }
+      }
+    },
+    "_n": 99,
+    "_mae": 0.11128499453894297
+  },
+  "ece_worst_mode": {
+    "raw": 0.14719395960370696,
+    "before_single_seed": 0.05093214283695505,
+    "split_mondrian": 0.06368192116354056
+  },
+  "finetune_experiment": {
+    "n_finetune": 1050,
+    "n_calibration": 1050,
+    "n_test": 2100,
+    "base": {
+      "coverage": 0.9138095238095238,
+      "width": 0.3966561087381486,
+      "mae": 0.11415523146268866
+    },
+    "finetuned": {
+      "coverage": 0.910952380952381,
+      "width": 0.4266787664667284,
+      "mae": 0.10692211101927647
+    }
+  },
+  "quantile_90": {
+    "before_single_seed": 7.987312920198955,
+    "split": 0.2924677836600772,
+    "normalized": 16.477310685259706,
+    "split_mondrian": 0.2924677836600772,
+    "normalized_mondrian": 16.477310685259706
+  },
+  "single_seed_vs_three_seed_note": "before = calibrated on single-seed scores (seed 7) of 4 missions",
+  "seconds": 238.5
+}

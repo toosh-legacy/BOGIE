@@ -8,9 +8,9 @@ const here = dirname(fileURLToPath(import.meta.url))
 export const SNAP = JSON.parse(readFileSync(join(here, '..', 'public', 'data', 'runs_snapshot', 'index.json'), 'utf8')) as {
   missions: { id: string; name: string; suspects: { cls: string; label: string }[] }[]
   runs: { id: string; mission: string; n_iterations: number; stop_reason: string }[]
-  iterations: { run_id: string; idx: number; role: string; won: boolean; kept: boolean; mission: string; sim_mode: string; fail_terrain: string[]; design: { parts: Record<string, string> } }[]
+  iterations: { run_id: string; idx: number; role: string; won: boolean; kept: boolean; mission: string; sim_mode: string; fail_terrain: string[]; design: { parts: Record<string, string> }; n_changes?: number }[]
 }
-export type F = { mission?: string; suspect?: string; part?: string; used?: 'true' | 'false'; mode?: string; proposer_won?: string }
+export type F = { mission?: string; suspect?: string; part?: string; used?: 'true' | 'false'; mode?: string; proposer_won?: string; changes?: 'single' | 'multi' }
 
 export function expected(f: F) {
   const roundKey = (r: { run_id: string; idx: number }) => `${r.run_id}#${r.idx}`
@@ -21,13 +21,15 @@ export function expected(f: F) {
     if (f.mode && r.sim_mode !== f.mode) return false
     if (f.proposer_won === 'tie' && (r.idx === 0 || decided.has(roundKey(r)))) return false
     if (f.proposer_won && f.proposer_won !== 'tie' && !(r.role === f.proposer_won && r.won)) return false
+    if (f.changes === 'single' && (r.n_changes ?? 1) !== 1) return false
+    if (f.changes === 'multi' && (r.n_changes ?? 1) < 2) return false
     if (f.part) {
       const has = Object.values(r.design.parts).includes(f.part)
       if (f.used === 'false' ? has : !has) return false
     }
     return true
   })
-  const byIter = !!(f.suspect || f.part || f.mode || f.proposer_won)
+  const byIter = !!(f.suspect || f.part || f.mode || f.proposer_won || f.changes)
   const runIds = new Set(rows.map((r) => r.run_id))
   const runs = SNAP.runs.filter((r) => (!f.mission || r.mission === f.mission) && (!byIter || runIds.has(r.id)))
   const later = rows.filter((r) => r.idx > 0)

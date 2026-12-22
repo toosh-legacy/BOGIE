@@ -113,6 +113,57 @@ reported at α = 0.1 because 25 points are too few for a stable 95 % quantile.)
 * Mode probabilities do not transfer to the held-out missions. Mode accuracy there is 0.15 / 0.34 and
   ECE is 0.51–0.58, and temperature scaling cannot fix a classifier that predicts the wrong class.
 
+## Three-seed calibration for mission runs (`runs/summaries/calibration_3seed.json`)
+
+A mission run (`search.run_loop`, the web app's Mission view) scores a design as the **mean over
+three terrain seeds** (`seed`, `seed+1`, `seed+2`), but its surrogate intervals had been calibrated
+on single-seed scores of four missions. `scripts/ml/calibration_3seed.py` (`ml.seed_calibration`)
+recalibrates for the run target:
+
+* 300 designs per mission × 14 missions, each with a base seed `b` drawn from 0–4 and labelled with
+  the mean over terrains `b, b+1, b+2`, as the run loop does. Half are seeded random valid designs
+  (like a run's start); half are the surrogate beam's top proposals (one to three changes) from
+  random starts, ranked by the raw ensemble lower bound so the calibrator does not choose its own rows.
+* Split 50/50 by design within each mission; fit on one half, report on the other (2,100 rows), at
+  90 %.
+
+| Interval (90 %) | Held-out coverage | Mean width | Random designs | Proposals |
+|---|---|---|---|---|
+| Before: normalized, single-seed scores, 4 missions | 0.842 | 0.349 | 0.909 | **0.772** |
+| Split, pooled | 0.894 | 0.408 | 0.892 | 0.897 |
+| Normalized, pooled | 0.915 | 0.471 | 0.958 | 0.871 |
+| **Split, Mondrian per mission (deployed)** | **0.904** | **0.383** | 0.887 | 0.921 |
+| Normalized, Mondrian per mission | 0.896 | 0.446 | 0.933 | 0.857 |
+
+* **More honest, not tighter.** The old intervals were *too narrow* for this target, not too wide:
+  0.84 coverage overall and 0.77 on proposals, the designs the loop actually ranks. The deployed
+  split Mondrian calibrator reaches 0.90 overall and 0.92 on proposals with intervals 10 % wider
+  (0.383 vs 0.349). The hypothesis that a three-seed mean would make intervals narrower did not
+  hold: the surrogate's error (MAE 0.114) is mostly model error, not seed noise.
+* **Per mission** the old calibration ranged from 0.55 (Titan dunes) and 0.61 (Mars sandy) to 0.96;
+  Mondrian puts 12 of 14 missions at 0.86–0.96 (the other two: Mars global storm 0.85, Mars
+  sandy 0.84; with 150 held-out rows per mission, ±0.025 is sampling noise). Intervals got tighter where the model is good (lunar daylight 0.26 → 0.18, steep
+  traverse 0.41 → 0.28, Jezero real route 0.37 → 0.31) and wider where it is not. **Titan's interval
+  is the whole [0, 1] range** (coverage 0.96, width 1.00): the surrogate does not know Titan, and an
+  honest interval says so. On Titan the loop's surrogate ranks by its mean alone.
+* **The run loop's own designs** (99 designs from the eight earlier saved runs, chosen with the old
+  calibration): before 0.93 coverage at width 0.44; deployed 0.96 at width 0.50.
+* Normalized conformal (σ-scaled) is wider here: the ensemble's spread is a poor guide to the
+  three-seed error on proposals (0.87 coverage on them pooled).
+* **Fine-tuning the score head on three-seed means** (1,050 rows, calibrated on another 1,050) cut
+  MAE from 0.114 to 0.107 but widened the calibrated interval (0.397 → 0.427); not deployed.
+* Temperature scaling on the worst seed's failure mode: ECE 0.147 raw, 0.064 with the new
+  temperature (the old single-seed temperature gave 0.051 on these rows; P(success) is shown, not
+  used for decisions).
+
+The server and `scripts/web/seed_runs.py` use the cached calibrator
+(`runs/models/studio/calibration3-<surrogate version>.json`); `_Predictor` passes the mission as
+the Mondrian group. Without the cache, `iterate.load_models` builds a smaller one (60 designs per
+mission). The Design Studio (`scripts/web/export_studio.py`, single-seed scores) keeps the
+single-seed calibration (`load_models(target="single")`).
+
+![Three-seed calibration](../../runs/summaries/calibration_3seed.png)
+
 ## Limits
 
 * The guarantee is marginal (on average over designs), not per design. Mondrian gives per-group
@@ -123,8 +174,11 @@ reported at α = 0.1 because 25 points are too few for a stable 95 % quantile.)
   still simulated.
 * Calibration costs data: the calibration split is not used for training. In the closed loop that is
   20 % of each round's data.
-* Interval width reflects the per-seed noise in the score. A model of the seed-mean score would give
-  narrower intervals for a different question.
+* Interval width reflects the per-seed noise in the score and the model's error. For the mission
+  runs' three-seed mean the model error dominates: recalibrating on three-seed means made the
+  intervals honest, not narrower (section above).
+* Mission-run proposals are selected by the same model; the calibration rows include beam
+  proposals to match, but the loop's later rounds start from better designs than a random start.
 
 ## Interview soundbite
 

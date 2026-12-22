@@ -1,0 +1,1624 @@
+{
+  "missions": [
+    "mars_jezero_real_v1",
+    "lunar_south_pole_v1",
+    "titan_dunes_v1",
+    "europa_ice_v1"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "max_iter": 10,
+  "n_terrain_seeds": 3,
+  "surrogate_notes": [
+    "generator 08c6624ef782, surrogate f98c02a2f380",
+    "conformal calibration on three-seed means (4200 designs, split, Mondrian per mission)"
+  ],
+  "arms": {
+    "single": {
+      "runs": 20,
+      "mean_best_score": 0.7226799999999999,
+      "median_best_score": 0.89425,
+      "robust_share": 0.7,
+      "mean_iterations": 5.6,
+      "converged": 14,
+      "mean_converge_iter": 3.7142857142857144,
+      "mean_sims": 34.8,
+      "stop_reasons": {
+        "converged": 14,
+        "max_iterations": 6
+      },
+      "kept_multi_changes": 0,
+      "multi_change_proposals": 0,
+      "proposals": 212
+    },
+    "multi": {
+      "runs": 20,
+      "mean_best_score": 0.9239900000000001,
+      "median_best_score": 0.92865,
+      "robust_share": 1.0,
+      "mean_iterations": 3.5,
+      "converged": 20,
+      "mean_converge_iter": 3.5,
+      "mean_sims": 24.0,
+      "stop_reasons": {
+        "converged": 20
+      },
+      "kept_multi_changes": 31,
+      "multi_change_proposals": 45,
+      "proposals": 140
+    }
+  },
+  "paired": {
+    "multi_better": 17,
+    "multi_worse": 2,
+    "same": 1
+  },
+  "per_mission": {
+    "mars_jezero_real_v1": {
+      "single": {
+        "runs": 5,
+        "mean_best_score": 0.91562,
+        "median_best_score": 0.9098,
+        "robust_share": 1.0,
+        "mean_iterations": 3.6,
+        "converged": 5,
+        "mean_converge_iter": 3.6,
+        "mean_sims": 24.6,
+        "stop_reasons": {
+          "converged": 5
+        },
+        "kept_multi_changes": 0,
+        "multi_change_proposals": 0,
+        "proposals": 36
+      },
+      "multi": {
+        "runs": 5,
+        "mean_best_score": 0.92552,
+        "median_best_score": 0.9253,
+        "robust_share": 1.0,
+        "mean_iterations": 3.4,
+        "converged": 5,
+        "mean_converge_iter": 3.4,
+        "mean_sims": 23.4,
+        "stop_reasons": {
+          "converged": 5
+        },
+        "kept_multi_changes": 8,
+        "multi_change_proposals": 8,
+        "proposals": 34
+      }
+    },
+    "lunar_south_pole_v1": {
+      "single": {
+        "runs": 5,
+        "mean_best_score": 0.65806,
+        "median_best_score": 0.7916,
+        "robust_share": 0.6,
+        "mean_iterations": 6.4,
+        "converged": 3,
+        "mean_converge_iter": 4.0,
+        "mean_sims": 34.2,
+        "stop_reasons": {
+          "max_iterations": 2,
+          "converged": 3
+        },
+        "kept_multi_changes": 0,
+        "multi_change_proposals": 0,
+        "proposals": 52
+      },
+      "multi": {
+        "runs": 5,
+        "mean_best_score": 0.92178,
+        "median_best_score": 0.931,
+        "robust_share": 1.0,
+        "mean_iterations": 3.8,
+        "converged": 5,
+        "mean_converge_iter": 3.8,
+        "mean_sims": 25.8,
+        "stop_reasons": {
+          "converged": 5
+        },
+        "kept_multi_changes": 10,
+        "multi_change_proposals": 13,
+        "proposals": 38
+      }
+    },
+    "titan_dunes_v1": {
+      "single": {
+        "runs": 5,
+        "mean_best_score": 0.58194,
+        "median_best_score": 0.5406,
+        "robust_share": 0.4,
+        "mean_iterations": 7.4,
+        "converged": 2,
+        "mean_converge_iter": 3.5,
+        "mean_sims": 47.4,
+        "stop_reasons": {
+          "max_iterations": 3,
+          "converged": 2
+        },
+        "kept_multi_changes": 0,
+        "multi_change_proposals": 0,
+        "proposals": 74
+      },
+      "multi": {
+        "runs": 5,
+        "mean_best_score": 0.94034,
+        "median_best_score": 0.95,
+        "robust_share": 1.0,
+        "mean_iterations": 4.2,
+        "converged": 5,
+        "mean_converge_iter": 4.2,
+        "mean_sims": 28.2,
+        "stop_reasons": {
+          "converged": 5
+        },
+        "kept_multi_changes": 6,
+        "multi_change_proposals": 15,
+        "proposals": 42
+      }
+    },
+    "europa_ice_v1": {
+      "single": {
+        "runs": 5,
+        "mean_best_score": 0.7351,
+        "median_best_score": 0.8925,
+        "robust_share": 0.8,
+        "mean_iterations": 5.0,
+        "converged": 4,
+        "mean_converge_iter": 3.75,
+        "mean_sims": 33.0,
+        "stop_reasons": {
+          "max_iterations": 1,
+          "converged": 4
+        },
+        "kept_multi_changes": 0,
+        "multi_change_proposals": 0,
+        "proposals": 50
+      },
+      "multi": {
+        "runs": 5,
+        "mean_best_score": 0.90832,
+        "median_best_score": 0.9018,
+        "robust_share": 1.0,
+        "mean_iterations": 2.6,
+        "converged": 5,
+        "mean_converge_iter": 2.6,
+        "mean_sims": 18.6,
+        "stop_reasons": {
+          "converged": 5
+        },
+        "kept_multi_changes": 7,
+        "multi_change_proposals": 9,
+        "proposals": 26
+      }
+    }
+  },
+  "stuck_seeds": {
+    "europa_ice_v1:0": {
+      "snapshot_before": {
+        "start_score": 0.0735,
+        "best_score": 0.0735,
+        "n_iterations": 10,
+        "stop_reason": "max_iterations",
+        "best_mode": "SLOPE_STALL"
+      },
+      "single": {
+        "start_score": 0.0735,
+        "best_score": 0.0735,
+        "best_mode": "SLOPE_STALL",
+        "n_iterations": 10,
+        "stop_reason": "max_iterations",
+        "n_sims": 63,
+        "kept_labels": []
+      },
+      "multi": {
+        "start_score": 0.0735,
+        "best_score": 0.9252,
+        "best_mode": "SUCCESS",
+        "n_iterations": 3,
+        "stop_reason": "converged",
+        "n_sims": 21,
+        "kept_labels": [
+          "wheel: Synthetic wheel 6 (wheel_mer x wheel_sojourner, t=0.89) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u00b7 motor: Synthetic motor 3 (motor_pragyan, t=0.56) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73) \u00b7 navigation: Synthetic navigation 9 (nav_pragyan x nav_perseverance, t=0.27) \u2192 Synthetic navigation 4 (nav_perseverance, t=0.12)",
+          "suspension: Rigid four-wheel frame (no articulation) \u2192 Curiosity rocker-bogie"
+        ]
+      }
+    },
+    "lunar_south_pole_v1:0": {
+      "snapshot_before": {
+        "start_score": 0.0041,
+        "best_score": 0.0078,
+        "n_iterations": 10,
+        "stop_reason": "max_iterations",
+        "best_mode": "SLOPE_STALL"
+      },
+      "single": {
+        "start_score": 0.0041,
+        "best_score": 0.0078,
+        "best_mode": "SLOPE_STALL",
+        "n_iterations": 10,
+        "stop_reason": "max_iterations",
+        "n_sims": 48,
+        "kept_labels": [
+          "suspension: Rigid four-wheel frame (no articulation) \u2192 Yutu-2 rocker-bogie"
+        ]
+      },
+      "multi": {
+        "start_score": 0.0041,
+        "best_score": 0.931,
+        "best_mode": "SUCCESS",
+        "n_iterations": 3,
+        "stop_reason": "converged",
+        "n_sims": 21,
+        "kept_labels": [
+          "motor: Synthetic motor 3 (motor_pragyan, t=0.56) \u2192 Curiosity drive actuator \u00b7 wheel: Synthetic wheel 6 (wheel_mer x wheel_sojourner, t=0.89) \u2192 Curiosity aluminium wheel \u00b7 navigation: Synthetic navigation 9 (nav_pragyan x nav_perseverance, t=0.27) \u2192 Scanning lidar hazard sensor",
+          "suspension: Rigid four-wheel frame (no articulation) \u2192 Curiosity rocker-bogie \u00b7 wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93) \u00b7 arm: Synthetic arm 1 (arm_yutu2 x arm_mer, t=0.16) \u2192 Synthetic arm 10 (arm_perseverance x arm_pragyan, t=0.96)"
+        ]
+      }
+    }
+  },
+  "runs": [
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 0,
+      "max_changes": 1,
+      "start_score": 0.3662,
+      "best_score": 0.8985,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 5,
+      "stop_reason": "converged",
+      "converge_iter": 5,
+      "n_sims": 33,
+      "won": {
+        "surrogate": 4,
+        "critic": 1,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 10,
+      "trajectory": [
+        0.3662,
+        0.6078,
+        0.8196,
+        0.8256,
+        0.8985,
+        0.8985
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 7 (wheel_yutu2 x wheel_lunokhod1, t=0.34) \u2192 Lunokhod-1 wire-mesh wheel",
+        "suspension: Synthetic suspension 2 (susp_lunokhod1, t=0.73) \u2192 Curiosity rocker-bogie",
+        "comms: Perseverance HGA + UHF \u2192 Synthetic comms 12 (comms_lunokhod1 x comms_sojourner, t=0.82)",
+        "chassis: Lunokhod-1 pressurised tub \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48)"
+      ],
+      "seconds": 4.5
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 0,
+      "max_changes": 3,
+      "start_score": 0.3662,
+      "best_score": 0.9253,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 4,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 8,
+      "trajectory": [
+        0.3662,
+        0.8261,
+        0.8993,
+        0.9253,
+        0.9253
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 7 (wheel_yutu2 x wheel_lunokhod1, t=0.34) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u00b7 suspension: Synthetic suspension 2 (susp_lunokhod1, t=0.73) \u2192 Synthetic suspension 7 (susp_curiosity x susp_mer, t=0.07) \u00b7 comms: Perseverance HGA + UHF \u2192 Synthetic comms 12 (comms_lunokhod1 x comms_sojourner, t=0.82)",
+        "navigation: Curiosity Navcams/Hazcams + stop-and-go AutoNav \u2192 Synthetic navigation 11 (nav_perseverance, t=0.38) \u00b7 chassis: Lunokhod-1 pressurised tub \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u00b7 heater: Synthetic heater 0 (heater_sojourner x heater_yutu2, t=0.27) \u2192 Pragyan electric heaters",
+        "motor: Synthetic motor 5 (motor_mer x motor_curiosity, t=0.51) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73)"
+      ],
+      "seconds": 6.0
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 1,
+      "max_changes": 1,
+      "start_score": 0.0255,
+      "best_score": 0.9076,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 2,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.0255,
+        0.3787,
+        0.9046,
+        0.9076,
+        0.9076
+      ],
+      "kept_labels": [
+        "chassis: Synthetic chassis 2 (chassis_lunokhod1 x chassis_sojourner, t=0.93) \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48)",
+        "wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "avionics: Synthetic avionics 1 (avionics_perseverance x avionics_lunokhod1, t=0.77) \u2192 Pragyan rover computer"
+      ],
+      "seconds": 3.2
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 1,
+      "max_changes": 3,
+      "start_score": 0.0255,
+      "best_score": 0.9094,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 6,
+      "trajectory": [
+        0.0255,
+        0.6609,
+        0.9094,
+        0.9094
+      ],
+      "kept_labels": [
+        "chassis: Synthetic chassis 2 (chassis_lunokhod1 x chassis_sojourner, t=0.93) \u2192 Synthetic chassis 11 (chassis_curiosity x chassis_sojourner, t=0.34) \u00b7 navigation: No hazard sensing (pre-planned blind drive) \u2192 Synthetic navigation 0 (nav_sojourner, t=0.48) \u00b7 avionics: Synthetic avionics 1 (avionics_perseverance x avionics_lunokhod1, t=0.77) \u2192 Pragyan rover computer",
+        "wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93) \u00b7 comms: Synthetic comms 9 (comms_lunokhod1 x comms_yutu2, t=0.33) \u2192 Synthetic comms 7 (comms_pragyan x comms_sojourner, t=0.08) \u00b7 mast: Perseverance RSM + Mastcam-Z \u2192 Synthetic mast 10 (mast_mer, t=0.49)"
+      ],
+      "seconds": 4.4
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 2,
+      "max_changes": 1,
+      "start_score": 0.0515,
+      "best_score": 0.923,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 2,
+        "critic": 1,
+        "tie": 1
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.0515,
+        0.1298,
+        0.4133,
+        0.923,
+        0.923
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 13 (wheel_yutu2, t=0.50) \u2192 Lunokhod-1 wire-mesh wheel",
+        "power: Synthetic power 7 (power_lunokhod1_lid x power_yutu2_array, t=0.38) \u2192 Synthetic power 13 (power_mmrtg, t=0.48)",
+        "suspension: Synthetic suspension 0 (susp_lunokhod1, t=0.98) \u2192 Synthetic suspension 7 (susp_curiosity x susp_mer, t=0.07)"
+      ],
+      "seconds": 2.4
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 2,
+      "max_changes": 3,
+      "start_score": 0.0515,
+      "best_score": 0.9279,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 4,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 8,
+      "trajectory": [
+        0.0515,
+        0.9197,
+        0.9259,
+        0.9279,
+        0.9279
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 13 (wheel_yutu2, t=0.50) \u2192 Lunokhod-1 wire-mesh wheel \u00b7 power: Synthetic power 7 (power_lunokhod1_lid x power_yutu2_array, t=0.38) \u2192 Synthetic power 13 (power_mmrtg, t=0.48) \u00b7 navigation: Synthetic navigation 14 (nav_lunokhod1, t=0.73) \u2192 Synthetic navigation 11 (nav_perseverance, t=0.38)",
+        "avionics: Synthetic avionics 10 (avionics_perseverance x avionics_lunokhod1, t=0.48) \u2192 Pragyan rover computer \u00b7 suspension: Synthetic suspension 0 (susp_lunokhod1, t=0.98) \u2192 Synthetic suspension 7 (susp_curiosity x susp_mer, t=0.07)",
+        "comms: Synthetic comms 0 (comms_mer x comms_lunokhod1, t=0.30) \u2192 Sojourner UHF modem"
+      ],
+      "seconds": 5.3
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 3,
+      "max_changes": 1,
+      "start_score": 0.827,
+      "best_score": 0.9098,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 6,
+      "trajectory": [
+        0.827,
+        0.8319,
+        0.9098,
+        0.9098
+      ],
+      "kept_labels": [
+        "comms: Lunokhod-1 helical + cone antennas \u2192 Synthetic comms 12 (comms_lunokhod1 x comms_sojourner, t=0.82)",
+        "chassis: Synthetic chassis 7 (chassis_curiosity x chassis_lunokhod1, t=0.85) \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48)"
+      ],
+      "seconds": 3.5
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 3,
+      "max_changes": 3,
+      "start_score": 0.827,
+      "best_score": 0.9142,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 1,
+      "proposals": 6,
+      "trajectory": [
+        0.827,
+        0.9099,
+        0.9142,
+        0.9142
+      ],
+      "kept_labels": [
+        "comms: Lunokhod-1 helical + cone antennas \u2192 Synthetic comms 12 (comms_lunokhod1 x comms_sojourner, t=0.82) \u00b7 chassis: Synthetic chassis 7 (chassis_curiosity x chassis_lunokhod1, t=0.85) \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u00b7 navigation: Synthetic navigation 6 (nav_perseverance, t=0.64) \u2192 Synthetic navigation 11 (nav_perseverance, t=0.38)",
+        "wheel: Synthetic wheel 8 (wheel_perseverance, t=0.83) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15)"
+      ],
+      "seconds": 4.8
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 4,
+      "max_changes": 1,
+      "start_score": 0.079,
+      "best_score": 0.9392,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 2,
+      "stop_reason": "converged",
+      "converge_iter": 2,
+      "n_sims": 15,
+      "won": {
+        "surrogate": 2,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 4,
+      "trajectory": [
+        0.079,
+        0.9392,
+        0.9392
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42)"
+      ],
+      "seconds": 1.6
+    },
+    {
+      "mission": "mars_jezero_real_v1",
+      "seed": 4,
+      "max_changes": 3,
+      "start_score": 0.079,
+      "best_score": 0.9508,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 2,
+        "critic": 1,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 1,
+      "proposals": 6,
+      "trajectory": [
+        0.079,
+        0.9182,
+        0.9508,
+        0.9508
+      ],
+      "kept_labels": [
+        "suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 MER rocker-bogie \u00b7 wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93) \u00b7 comms: Synthetic comms 11 (comms_pragyan, t=0.21) \u2192 Sojourner UHF modem",
+        "battery: Pragyan Li-ion \u2192 Yutu-2 Li-ion"
+      ],
+      "seconds": 4.5
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 0,
+      "max_changes": 1,
+      "start_score": 0.0041,
+      "best_score": 0.0078,
+      "best_robust": false,
+      "best_mode": "SLOPE_STALL",
+      "n_iterations": 10,
+      "stop_reason": "max_iterations",
+      "converge_iter": null,
+      "n_sims": 48,
+      "won": {
+        "surrogate": 7,
+        "critic": 0,
+        "tie": 3
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 15,
+      "trajectory": [
+        0.0041,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078,
+        0.0078
+      ],
+      "kept_labels": [
+        "suspension: Rigid four-wheel frame (no articulation) \u2192 Yutu-2 rocker-bogie"
+      ],
+      "seconds": 2.0
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 0,
+      "max_changes": 3,
+      "start_score": 0.0041,
+      "best_score": 0.931,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 6,
+      "trajectory": [
+        0.0041,
+        0.6451,
+        0.931,
+        0.931
+      ],
+      "kept_labels": [
+        "motor: Synthetic motor 3 (motor_pragyan, t=0.56) \u2192 Curiosity drive actuator \u00b7 wheel: Synthetic wheel 6 (wheel_mer x wheel_sojourner, t=0.89) \u2192 Curiosity aluminium wheel \u00b7 navigation: Synthetic navigation 9 (nav_pragyan x nav_perseverance, t=0.27) \u2192 Scanning lidar hazard sensor",
+        "suspension: Rigid four-wheel frame (no articulation) \u2192 Curiosity rocker-bogie \u00b7 wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93) \u00b7 arm: Synthetic arm 1 (arm_yutu2 x arm_mer, t=0.16) \u2192 Synthetic arm 10 (arm_perseverance x arm_pragyan, t=0.96)"
+      ],
+      "seconds": 5.0
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 1,
+      "max_changes": 1,
+      "start_score": 0.1386,
+      "best_score": 0.6432,
+      "best_robust": false,
+      "best_mode": "ROCK_BLOCK",
+      "n_iterations": 10,
+      "stop_reason": "max_iterations",
+      "converge_iter": null,
+      "n_sims": 42,
+      "won": {
+        "surrogate": 8,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 13,
+      "trajectory": [
+        0.1386,
+        0.641,
+        0.641,
+        0.641,
+        0.641,
+        0.641,
+        0.641,
+        0.641,
+        0.6432,
+        0.6432,
+        0.6432
+      ],
+      "kept_labels": [
+        "wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "avionics: Synthetic avionics 1 (avionics_perseverance x avionics_lunokhod1, t=0.77) \u2192 Pragyan rover computer"
+      ],
+      "seconds": 9.9
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 1,
+      "max_changes": 3,
+      "start_score": 0.1386,
+      "best_score": 0.8373,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 6,
+      "trajectory": [
+        0.1386,
+        0.644,
+        0.8373,
+        0.8373
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 1 (avionics_perseverance x avionics_lunokhod1, t=0.77) \u2192 Synthetic avionics 14 (avionics_yutu2, t=0.46) \u00b7 navigation: No hazard sensing (pre-planned blind drive) \u2192 Synthetic navigation 12 (nav_lidar_generic, t=0.29) \u00b7 wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "chassis: Synthetic chassis 2 (chassis_lunokhod1 x chassis_sojourner, t=0.93) \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u00b7 steering: Curiosity four corner steering actuators \u2192 Synthetic steering 5 (steer_pragyan, t=0.27) \u00b7 mast: Perseverance RSM + Mastcam-Z \u2192 Synthetic mast 5 (mast_curiosity x mast_sojourner, t=0.81)"
+      ],
+      "seconds": 5.1
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 2,
+      "max_changes": 1,
+      "start_score": 0.0479,
+      "best_score": 0.9517,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 6,
+      "trajectory": [
+        0.0479,
+        0.076,
+        0.9517,
+        0.9517
+      ],
+      "kept_labels": [
+        "chassis: Synthetic chassis 5 (chassis_curiosity, t=0.12) \u2192 Synthetic chassis 6 (chassis_sojourner x chassis_mer, t=0.41)",
+        "navigation: Synthetic navigation 3 (nav_perseverance x nav_pragyan, t=0.11) \u2192 Synthetic navigation 0 (nav_sojourner, t=0.48)"
+      ],
+      "seconds": 2.7
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 2,
+      "max_changes": 3,
+      "start_score": 0.0479,
+      "best_score": 0.9617,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 5,
+      "stop_reason": "converged",
+      "converge_iter": 5,
+      "n_sims": 33,
+      "won": {
+        "surrogate": 2,
+        "critic": 3,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 5,
+      "proposals": 10,
+      "trajectory": [
+        0.0479,
+        0.6628,
+        0.9358,
+        0.9521,
+        0.9617,
+        0.9617
+      ],
+      "kept_labels": [
+        "chassis: Synthetic chassis 5 (chassis_curiosity, t=0.12) \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u00b7 navigation: Synthetic navigation 3 (nav_perseverance x nav_pragyan, t=0.11) \u2192 Synthetic navigation 0 (nav_sojourner, t=0.48) \u00b7 wheel: Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "suspension: Synthetic suspension 14 (susp_lunokhod1, t=0.59) \u2192 Curiosity rocker-bogie \u00b7 avionics: Synthetic avionics 10 (avionics_perseverance x avionics_lunokhod1, t=0.48) \u2192 Synthetic avionics 2 (avionics_yutu2 x avionics_mer, t=0.30) \u00b7 motor: Yutu-2 drive motor \u2192 Synthetic motor 5 (motor_mer x motor_curiosity, t=0.51)",
+        "chassis: Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u2192 Sojourner body (WEB)",
+        "suspension: Curiosity rocker-bogie \u2192 MER rocker-bogie"
+      ],
+      "seconds": 8.1
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 3,
+      "max_changes": 1,
+      "start_score": 0.0971,
+      "best_score": 0.7916,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 2,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.0971,
+        0.4149,
+        0.6246,
+        0.7916,
+        0.7916
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 4 (avionics_yutu2 x avionics_lunokhod1, t=0.71) \u2192 Perseverance RCE (RAD750) + Vision Compute Element",
+        "motor: Yutu-2 drive motor \u2192 Synthetic motor 5 (motor_mer x motor_curiosity, t=0.51)",
+        "suspension: Synthetic suspension 2 (susp_lunokhod1, t=0.73) \u2192 Synthetic suspension 7 (susp_curiosity x susp_mer, t=0.07)"
+      ],
+      "seconds": 4.3
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 3,
+      "max_changes": 3,
+      "start_score": 0.0971,
+      "best_score": 0.9294,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 6,
+      "trajectory": [
+        0.0971,
+        0.8016,
+        0.9294,
+        0.9294
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 4 (avionics_yutu2 x avionics_lunokhod1, t=0.71) \u2192 Synthetic avionics 2 (avionics_yutu2 x avionics_mer, t=0.30) \u00b7 suspension: Synthetic suspension 2 (susp_lunokhod1, t=0.73) \u2192 Perseverance rocker-bogie \u00b7 motor: Yutu-2 drive motor \u2192 Synthetic motor 0 (motor_lunokhod1, t=0.04)",
+        "wheel: Curiosity aluminium wheel \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93) \u00b7 chassis: Lunokhod-1 pressurised tub \u2192 Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u00b7 heater: Synthetic heater 7 (heater_curiosity x heater_yutu2, t=0.79) \u2192 Perseverance HRS + survival heaters"
+      ],
+      "seconds": 5.1
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 4,
+      "max_changes": 1,
+      "start_score": 0.0179,
+      "best_score": 0.896,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 5,
+      "stop_reason": "converged",
+      "converge_iter": 5,
+      "n_sims": 33,
+      "won": {
+        "surrogate": 4,
+        "critic": 1,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 10,
+      "trajectory": [
+        0.0179,
+        0.0464,
+        0.106,
+        0.73,
+        0.896,
+        0.896
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42)",
+        "suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 Curiosity rocker-bogie",
+        "wheel: Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "navigation: Synthetic navigation 4 (nav_perseverance, t=0.12) \u2192 Synthetic navigation 12 (nav_lidar_generic, t=0.29)"
+      ],
+      "seconds": 4.2
+    },
+    {
+      "mission": "lunar_south_pole_v1",
+      "seed": 4,
+      "max_changes": 3,
+      "start_score": 0.0179,
+      "best_score": 0.9495,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 5,
+      "stop_reason": "converged",
+      "converge_iter": 5,
+      "n_sims": 33,
+      "won": {
+        "surrogate": 3,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 10,
+      "trajectory": [
+        0.0179,
+        0.7249,
+        0.8902,
+        0.9332,
+        0.9495,
+        0.9495
+      ],
+      "kept_labels": [
+        "suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 MER rocker-bogie \u00b7 wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93) \u00b7 navigation: Synthetic navigation 4 (nav_perseverance, t=0.12) \u2192 Synthetic navigation 12 (nav_lidar_generic, t=0.29)",
+        "suspension: MER rocker-bogie \u2192 Curiosity rocker-bogie \u00b7 comms: Synthetic comms 11 (comms_pragyan, t=0.21) \u2192 Synthetic comms 4 (comms_curiosity x comms_perseverance, t=0.98) \u00b7 steering: Sojourner corner steering \u2192 Synthetic steering 5 (steer_pragyan, t=0.27)",
+        "battery: Pragyan Li-ion \u2192 Synthetic battery 4 (batt_sojourner x batt_curiosity, t=0.59)",
+        "chassis: Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u2192 Sojourner body (WEB)"
+      ],
+      "seconds": 8.5
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 0,
+      "max_changes": 1,
+      "start_score": 0.0163,
+      "best_score": 0.5406,
+      "best_robust": false,
+      "best_mode": "SLOPE_STALL",
+      "n_iterations": 10,
+      "stop_reason": "max_iterations",
+      "converge_iter": null,
+      "n_sims": 63,
+      "won": {
+        "surrogate": 9,
+        "critic": 1,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 20,
+      "trajectory": [
+        0.0163,
+        0.1345,
+        0.4314,
+        0.4408,
+        0.5406,
+        0.5406,
+        0.5406,
+        0.5406,
+        0.5406,
+        0.5406,
+        0.5406
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 6 (wheel_mer x wheel_sojourner, t=0.89) \u2192 Synthetic wheel 1 (wheel_sojourner x wheel_lunokhod1, t=0.73)",
+        "motor: Synthetic motor 3 (motor_pragyan, t=0.56) \u2192 Synthetic motor 7 (motor_pragyan x motor_lunokhod1, t=0.61)",
+        "suspension: Rigid four-wheel frame (no articulation) \u2192 MER rocker-bogie",
+        "wheel: Synthetic wheel 1 (wheel_sojourner x wheel_lunokhod1, t=0.73) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15)"
+      ],
+      "seconds": 3.9
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 0,
+      "max_changes": 3,
+      "start_score": 0.0163,
+      "best_score": 0.9654,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 1,
+        "critic": 3,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 8,
+      "trajectory": [
+        0.0163,
+        0.5406,
+        0.943,
+        0.9654,
+        0.9654
+      ],
+      "kept_labels": [
+        "motor: Synthetic motor 3 (motor_pragyan, t=0.56) \u2192 Synthetic motor 7 (motor_pragyan x motor_lunokhod1, t=0.61) \u00b7 wheel: Synthetic wheel 6 (wheel_mer x wheel_sojourner, t=0.89) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u00b7 suspension: Rigid four-wheel frame (no articulation) \u2192 MER rocker-bogie",
+        "motor: Synthetic motor 7 (motor_pragyan x motor_lunokhod1, t=0.61) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73) \u00b7 wheel: Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "chassis: MER body (WEB + payload) \u2192 Sojourner body (WEB)"
+      ],
+      "seconds": 3.3
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 1,
+      "max_changes": 1,
+      "start_score": 0.0,
+      "best_score": 0.9608,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 1,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 6,
+      "trajectory": [
+        0.0,
+        0.2513,
+        0.9608,
+        0.9608
+      ],
+      "kept_labels": [
+        "comms: Synthetic comms 2 (comms_lunokhod1 x comms_mer, t=0.35) \u2192 MER HGA + UHF",
+        "motor: Synthetic motor 8 (motor_lunokhod1 x motor_pragyan, t=0.92) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73)"
+      ],
+      "seconds": 1.4
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 1,
+      "max_changes": 3,
+      "start_score": 0.0,
+      "best_score": 0.9501,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 0,
+        "critic": 3,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 3,
+      "proposals": 6,
+      "trajectory": [
+        0.0,
+        0.2513,
+        0.9501,
+        0.9501
+      ],
+      "kept_labels": [
+        "comms: Synthetic comms 2 (comms_lunokhod1 x comms_mer, t=0.35) \u2192 MER HGA + UHF",
+        "motor: Synthetic motor 8 (motor_lunokhod1 x motor_pragyan, t=0.92) \u2192 MER drive actuator"
+      ],
+      "seconds": 3.1
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 2,
+      "max_changes": 1,
+      "start_score": 0.1113,
+      "best_score": 0.3892,
+      "best_robust": false,
+      "best_mode": "SLOPE_STALL",
+      "n_iterations": 10,
+      "stop_reason": "max_iterations",
+      "converge_iter": null,
+      "n_sims": 63,
+      "won": {
+        "surrogate": 8,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 20,
+      "trajectory": [
+        0.1113,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892,
+        0.3892
+      ],
+      "kept_labels": [
+        "chassis: Synthetic chassis 5 (chassis_curiosity, t=0.12) \u2192 Synthetic chassis 8 (chassis_yutu2 x chassis_mer, t=0.83)"
+      ],
+      "seconds": 3.3
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 2,
+      "max_changes": 3,
+      "start_score": 0.1113,
+      "best_score": 0.9489,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 5,
+      "stop_reason": "converged",
+      "converge_iter": 5,
+      "n_sims": 33,
+      "won": {
+        "surrogate": 2,
+        "critic": 3,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 5,
+      "proposals": 10,
+      "trajectory": [
+        0.1113,
+        0.3892,
+        0.3892,
+        0.9313,
+        0.9489,
+        0.9489
+      ],
+      "kept_labels": [
+        "chassis: Synthetic chassis 5 (chassis_curiosity, t=0.12) \u2192 Synthetic chassis 8 (chassis_yutu2 x chassis_mer, t=0.83)",
+        "motor: Yutu-2 drive motor \u2192 Synthetic motor 5 (motor_mer x motor_curiosity, t=0.51) \u00b7 wheel: Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "chassis: Synthetic chassis 8 (chassis_yutu2 x chassis_mer, t=0.83) \u2192 Sojourner body (WEB)"
+      ],
+      "seconds": 5.1
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 3,
+      "max_changes": 1,
+      "start_score": 0.0,
+      "best_score": 0.1335,
+      "best_robust": false,
+      "best_mode": "SLOPE_STALL",
+      "n_iterations": 10,
+      "stop_reason": "max_iterations",
+      "converge_iter": null,
+      "n_sims": 63,
+      "won": {
+        "surrogate": 0,
+        "critic": 1,
+        "tie": 9
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 20,
+      "trajectory": [
+        0.0,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335,
+        0.1335
+      ],
+      "kept_labels": [
+        "comms: Synthetic comms 9 (comms_lunokhod1 x comms_yutu2, t=0.33) \u2192 MER HGA + UHF"
+      ],
+      "seconds": 2.0
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 3,
+      "max_changes": 3,
+      "start_score": 0.0,
+      "best_score": 0.95,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 1,
+        "critic": 3,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 2,
+      "proposals": 8,
+      "trajectory": [
+        0.0,
+        0.1335,
+        0.9316,
+        0.95,
+        0.95
+      ],
+      "kept_labels": [
+        "comms: Synthetic comms 9 (comms_lunokhod1 x comms_yutu2, t=0.33) \u2192 MER HGA + UHF",
+        "avionics: Synthetic avionics 4 (avionics_yutu2 x avionics_lunokhod1, t=0.71) \u2192 Yutu-2 rover computer \u00b7 chassis: Lunokhod-1 pressurised tub \u2192 MER body (WEB + payload) \u00b7 motor: Yutu-2 drive motor \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73)",
+        "chassis: MER body (WEB + payload) \u2192 Sojourner body (WEB)"
+      ],
+      "seconds": 4.1
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 4,
+      "max_changes": 1,
+      "start_score": 0.0325,
+      "best_score": 0.8856,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 2,
+        "critic": 0,
+        "tie": 2
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.0325,
+        0.134,
+        0.134,
+        0.8856,
+        0.8856
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42)",
+        "suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 Lunokhod-1 independent 8-wheel suspension"
+      ],
+      "seconds": 1.2
+    },
+    {
+      "mission": "titan_dunes_v1",
+      "seed": 4,
+      "max_changes": 3,
+      "start_score": 0.0325,
+      "best_score": 0.8873,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 5,
+      "stop_reason": "converged",
+      "converge_iter": 5,
+      "n_sims": 33,
+      "won": {
+        "surrogate": 1,
+        "critic": 4,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 3,
+      "proposals": 10,
+      "trajectory": [
+        0.0325,
+        0.1353,
+        0.8662,
+        0.8843,
+        0.8873,
+        0.8873
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42) \u00b7 heater: Synthetic heater 8 (heater_mer x heater_perseverance, t=0.42) \u2192 Synthetic heater 4 (heater_lunokhod1 x heater_curiosity, t=0.72) \u00b7 suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 MER rocker-bogie",
+        "motor: Lunokhod-1 hub motor \u2192 Perseverance drive actuator \u00b7 wheel: Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42) \u2192 Synthetic wheel 14 (wheel_yutu2 x wheel_lunokhod1, t=0.93)",
+        "chassis: Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u2192 Sojourner body (WEB)",
+        "heater: Synthetic heater 4 (heater_lunokhod1 x heater_curiosity, t=0.72) \u2192 Sojourner RHUs"
+      ],
+      "seconds": 4.9
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 0,
+      "max_changes": 1,
+      "start_score": 0.0735,
+      "best_score": 0.0735,
+      "best_robust": false,
+      "best_mode": "SLOPE_STALL",
+      "n_iterations": 10,
+      "stop_reason": "max_iterations",
+      "converge_iter": null,
+      "n_sims": 63,
+      "won": {
+        "surrogate": 0,
+        "critic": 10,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 20,
+      "trajectory": [
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735,
+        0.0735
+      ],
+      "kept_labels": [],
+      "seconds": 1.5
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 0,
+      "max_changes": 3,
+      "start_score": 0.0735,
+      "best_score": 0.9252,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 1,
+      "proposals": 6,
+      "trajectory": [
+        0.0735,
+        0.8893,
+        0.9252,
+        0.9252
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 6 (wheel_mer x wheel_sojourner, t=0.89) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u00b7 motor: Synthetic motor 3 (motor_pragyan, t=0.56) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73) \u00b7 navigation: Synthetic navigation 9 (nav_pragyan x nav_perseverance, t=0.27) \u2192 Synthetic navigation 4 (nav_perseverance, t=0.12)",
+        "suspension: Rigid four-wheel frame (no articulation) \u2192 Curiosity rocker-bogie"
+      ],
+      "seconds": 2.6
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 1,
+      "max_changes": 1,
+      "start_score": 0.009,
+      "best_score": 0.838,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 2,
+        "critic": 2,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.009,
+        0.4979,
+        0.8108,
+        0.838,
+        0.838
+      ],
+      "kept_labels": [
+        "motor: Synthetic motor 8 (motor_lunokhod1 x motor_pragyan, t=0.92) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73)",
+        "suspension: Lunokhod-1 independent 8-wheel suspension \u2192 Curiosity rocker-bogie",
+        "battery: Synthetic battery 5 (batt_pragyan, t=0.57) \u2192 Yutu-2 Li-ion"
+      ],
+      "seconds": 1.1
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 1,
+      "max_changes": 3,
+      "start_score": 0.009,
+      "best_score": 0.8795,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 6,
+      "trajectory": [
+        0.009,
+        0.861,
+        0.8795,
+        0.8795
+      ],
+      "kept_labels": [
+        "motor: Synthetic motor 8 (motor_lunokhod1 x motor_pragyan, t=0.92) \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73) \u00b7 navigation: Synthetic navigation 9 (nav_pragyan x nav_perseverance, t=0.27) \u2192 Synthetic navigation 4 (nav_perseverance, t=0.12) \u00b7 chassis: Synthetic chassis 7 (chassis_curiosity x chassis_lunokhod1, t=0.85) \u2192 Synthetic chassis 14 (chassis_yutu2 x chassis_curiosity, t=0.53)",
+        "battery: Synthetic battery 5 (batt_pragyan, t=0.57) \u2192 Synthetic battery 2 (batt_pragyan x batt_curiosity, t=0.94) \u00b7 wheel: Synthetic wheel 5 (wheel_yutu2 x wheel_lunokhod1, t=0.39) \u2192 Synthetic wheel 9 (wheel_lunokhod1 x wheel_mer, t=0.15) \u00b7 comms: Synthetic comms 8 (comms_yutu2 x comms_sojourner, t=0.18) \u2192 Sojourner UHF modem"
+      ],
+      "seconds": 2.5
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 2,
+      "max_changes": 1,
+      "start_score": 0.6483,
+      "best_score": 0.9375,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 4,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.6483,
+        0.8224,
+        0.9284,
+        0.9375,
+        0.9375
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 10 (avionics_perseverance x avionics_lunokhod1, t=0.48) \u2192 Pragyan rover computer",
+        "chassis: Synthetic chassis 5 (chassis_curiosity, t=0.12) \u2192 MER body (WEB + payload)",
+        "comms: Perseverance HGA + UHF \u2192 Sojourner UHF modem"
+      ],
+      "seconds": 1.2
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 2,
+      "max_changes": 3,
+      "start_score": 0.6483,
+      "best_score": 0.9371,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 2,
+      "stop_reason": "converged",
+      "converge_iter": 2,
+      "n_sims": 15,
+      "won": {
+        "surrogate": 2,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 2,
+      "proposals": 4,
+      "trajectory": [
+        0.6483,
+        0.9371,
+        0.9371
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 10 (avionics_perseverance x avionics_lunokhod1, t=0.48) \u2192 Synthetic avionics 6 (avionics_pragyan x avionics_hpsc, t=0.86) \u00b7 chassis: Synthetic chassis 5 (chassis_curiosity, t=0.12) \u2192 MER body (WEB + payload) \u00b7 comms: Perseverance HGA + UHF \u2192 Sojourner UHF modem"
+      ],
+      "seconds": 1.8
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 3,
+      "max_changes": 1,
+      "start_score": 0.141,
+      "best_score": 0.8925,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 4,
+      "stop_reason": "converged",
+      "converge_iter": 4,
+      "n_sims": 27,
+      "won": {
+        "surrogate": 4,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 8,
+      "trajectory": [
+        0.141,
+        0.8329,
+        0.8437,
+        0.8925,
+        0.8925
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 4 (avionics_yutu2 x avionics_lunokhod1, t=0.71) \u2192 Synthetic avionics 11 (avionics_curiosity x avionics_hpsc, t=0.92)",
+        "motor: Yutu-2 drive motor \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73)",
+        "chassis: Lunokhod-1 pressurised tub \u2192 Synthetic chassis 14 (chassis_yutu2 x chassis_curiosity, t=0.53)"
+      ],
+      "seconds": 0.9
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 3,
+      "max_changes": 3,
+      "start_score": 0.141,
+      "best_score": 0.898,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 3,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 2,
+      "proposals_multi": 2,
+      "proposals": 6,
+      "trajectory": [
+        0.141,
+        0.8927,
+        0.898,
+        0.898
+      ],
+      "kept_labels": [
+        "avionics: Synthetic avionics 4 (avionics_yutu2 x avionics_lunokhod1, t=0.71) \u2192 Synthetic avionics 6 (avionics_pragyan x avionics_hpsc, t=0.86) \u00b7 motor: Yutu-2 drive motor \u2192 Synthetic motor 12 (motor_mer x motor_lunokhod1, t=0.73) \u00b7 chassis: Lunokhod-1 pressurised tub \u2192 Synthetic chassis 14 (chassis_yutu2 x chassis_curiosity, t=0.53)",
+        "arm: MER instrument deployment device \u2192 Synthetic arm 8 (arm_yutu2 x arm_lunokhod1, t=0.97) \u00b7 comms: Synthetic comms 9 (comms_lunokhod1 x comms_yutu2, t=0.33) \u2192 Sojourner UHF modem"
+      ],
+      "seconds": 2.4
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 4,
+      "max_changes": 1,
+      "start_score": 0.7243,
+      "best_score": 0.934,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 3,
+      "stop_reason": "converged",
+      "converge_iter": 3,
+      "n_sims": 21,
+      "won": {
+        "surrogate": 2,
+        "critic": 1,
+        "tie": 0
+      },
+      "kept_multi": 0,
+      "proposals_multi": 0,
+      "proposals": 6,
+      "trajectory": [
+        0.7243,
+        0.904,
+        0.934,
+        0.934
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 11 (wheel_pragyan x wheel_curiosity, t=0.94)",
+        "suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 Perseverance rocker-bogie"
+      ],
+      "seconds": 0.9
+    },
+    {
+      "mission": "europa_ice_v1",
+      "seed": 4,
+      "max_changes": 3,
+      "start_score": 0.7243,
+      "best_score": 0.9018,
+      "best_robust": true,
+      "best_mode": "SUCCESS",
+      "n_iterations": 2,
+      "stop_reason": "converged",
+      "converge_iter": 2,
+      "n_sims": 15,
+      "won": {
+        "surrogate": 2,
+        "critic": 0,
+        "tie": 0
+      },
+      "kept_multi": 1,
+      "proposals_multi": 2,
+      "proposals": 4,
+      "trajectory": [
+        0.7243,
+        0.9018,
+        0.9018
+      ],
+      "kept_labels": [
+        "wheel: Synthetic wheel 2 (wheel_mer x wheel_pragyan, t=0.03) \u2192 Synthetic wheel 3 (wheel_perseverance x wheel_mer, t=0.42) \u00b7 suspension: Synthetic suspension 8 (susp_rigid_4w, t=0.49) \u2192 Curiosity rocker-bogie \u00b7 chassis: Synthetic chassis 1 (chassis_mer x chassis_yutu2, t=0.48) \u2192 Synthetic chassis 4 (chassis_lunokhod1 x chassis_mer, t=0.43)"
+      ],
+      "seconds": 1.7
+    }
+  ]
+}

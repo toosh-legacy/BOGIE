@@ -84,9 +84,11 @@ rover-sim simulate --log runs/experience.sqlite && rover-sim report
 Three views: **Home** (what BOGIE does, headline results, the parts catalog) → **Mission** (pick a
 mission and run a simulation) → **Logs** (every saved run, filterable).
 
-A run starts from a seeded random design. Each iteration, two proposers suggest one part swap
-each: the **surrogate** (a trained network ranking every single change by its 90% conformal lower
-bound) and the **critic** (diagnoses where and why the rover fails and swaps a suspect part). Both
+A run starts from a seeded random design. Each iteration, two proposers suggest one to three
+changes each: the **surrogate** (a trained network; a beam search over combinations of part swaps
+ranked by the 90% conformal lower bound, calibrated on three-seed scores) and the **critic**
+(diagnoses where and why the rover fails and swaps a suspect part, or a coupled pair such as battery
++ power when the run stalls). Both
 rovers are simulated on three terrain seeds; the better one is kept if it improves the score. Up
 to 10 iterations, or until neither proposer improves a rover that finishes every seed. Every
 simulated design is driven in MuJoCo over the route's hardest 20 m and animated in 3D. Runs are

@@ -93,7 +93,7 @@ def main() -> int:
         _dump(p, index)
         return 0
     cat = experiment_catalog()
-    models = load_models(cat)
+    models = load_models(cat, target="single")  # Design Studio scores are single-seed
     print("models:", "; ".join(models.notes), flush=True)
     index = {
         "seed": a.seed,

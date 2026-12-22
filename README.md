@@ -1,6 +1,14 @@
 # BOGIE
 
+[![CI](https://github.com/toosh-legacy/BOGIE/actions/workflows/ci.yml/badge.svg)](https://github.com/toosh-legacy/BOGIE/actions/workflows/ci.yml)
+[![Pages](https://github.com/toosh-legacy/BOGIE/actions/workflows/pages.yml/badge.svg)](https://github.com/toosh-legacy/BOGIE/actions/workflows/pages.yml)
+
 **An open rover-design loop that checks its own optimism.**
+
+**Live demo: [toosh-legacy.github.io/BOGIE](https://toosh-legacy.github.io/BOGIE/)**, the web app in read-only mode: browse missions, results and the parts catalog, and replay saved surrogate-vs-critic runs with their MuJoCo drives in 3D. Starting new runs needs a local clone (see [Web app](#web-app)).
+
+<!-- TODO(demo video): add the recorded walkthrough here, e.g. a linked thumbnail:
+[![BOGIE demo video](docs/img/demo_thumb.png)](https://VIDEO_URL) -->
 
 BOGIE builds planetary rovers from a catalog of real flown parts and drives them across 14 missions on Mars, the Moon, Europa, Titan and Earth. Two of the Mars missions follow Perseverance's and Curiosity's real routes over HiRISE elevation models. The physics covers soil, weather and wear. On top of that it trains neural surrogates of the simulator, generates and searches thousands of designs, and re-checks winners with CAD-built rovers in MuJoCo. It also answers the question most surrogate pipelines skip: *is the search finding better rovers, or just fooling its own model?*
 
@@ -46,13 +54,20 @@ The module map and data flow are in [docs/architecture.md](docs/architecture.md)
 
 ## Quickstart
 
+Needs Python 3.11+ (tested on 3.11 and 3.13) and, for the web app, Node 20.19+ or 22.12+.
+
 ```bash
 git clone https://github.com/toosh-legacy/BOGIE.git && cd BOGIE
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[ml,dev]"                              # extras: [bo] BoTorch, [physics] MuJoCo, [cad] OpenCascade, [jax] JAX
-pytest                                                  # ~2 min on a laptop CPU
+pytest                                                  # ~2 min on a laptop CPU; tests for extras you skipped are skipped
 python scripts/demo.py                                  # gallery + repair + A-vs-B, ~30 s
 ```
+
+On Linux, plain `pip` pulls the CUDA build of PyTorch (several GB). Add
+`--extra-index-url https://download.pytorch.org/whl/cpu` for the CPU build, as CI does. Everything
+CI runs: `pip install -e ".[ml,bo,physics,cad,jax,dev]"`, then `ruff check .`, `ruff format --check .`
+and `pytest` ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 ```bash
 rover-sim catalog                                       # parts and flown-rover reconstructions
@@ -81,13 +96,23 @@ not used, and show the surrogate-vs-critic win rate. The mission's design galler
 cases sit under the Mission view; the A/B experiment runs under Logs.
 
 ```bash
-python scripts/web/export_web.py && python scripts/web/seed_runs.py   # static data + a few saved runs
-rover-sim serve                     # 127.0.0.1:8765 only: enables "Run simulation" and saves runs
-cd web && npm install && npm run dev
+cd web && npm ci && npm run dev     # read-only: the static data and saved runs are committed
+rover-sim serve                     # optional, from the repo root: 127.0.0.1:8765 only; enables "Run simulation" and saves runs
 ```
 
-Without the server the site is read-only: it plays the runs in `web/public/data/runs_snapshot/`.
-See [`docs/learning/mission_runs.md`](docs/learning/mission_runs.md).
+Without the server the site is read-only: it plays the runs in `web/public/data/runs_snapshot/`
+(this is what the [live demo](https://toosh-legacy.github.io/BOGIE/) serves). The server answers
+only pages served from localhost, so live runs need a local clone. To regenerate the static data
+and the saved runs: `python scripts/web/export_web.py && python scripts/web/seed_runs.py` (the seeded
+runs need `[ml,physics,cad]`). See [`docs/learning/mission_runs.md`](docs/learning/mission_runs.md).
+
+End-to-end tests (Playwright, against the production build):
+
+```bash
+cd web && npm run build && npx playwright install chromium
+npm run e2e:offline                 # read-only site, no Python needed (CI runs this)
+npm run e2e                         # also the live project: starts rover-sim serve on a copy of runs/studio.sqlite
+```
 
 ## Missions
 
@@ -342,4 +367,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The rules are: test first, cite physical
 
 ## License
 
-Not yet chosen. Until a license is added, all rights are reserved by the author.
+No license is granted: all rights are reserved by the author. The code is public to read.

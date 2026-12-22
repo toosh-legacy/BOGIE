@@ -32,6 +32,9 @@ export interface RunEntry {
   design: DesignJSON
   part_names: Record<string, string>
   change: StudioChange | null
+  /** every change of the proposal (older runs: absent, use `change`) */
+  changes?: StudioChange[]
+  n_changes?: number
   label: string
   why: string
   pred: StudioPrediction | null
@@ -96,6 +99,8 @@ export interface IterRow {
   change_old: string | null
   change_new: string | null
   change_label: string | null
+  changes?: StudioChange[]
+  n_changes?: number
   pred_mean: number | null
   pred_lo: number | null
   pred_hi: number | null
@@ -117,7 +122,12 @@ export interface IterRow {
 
 export interface WinStats { rounds: number; surrogate: number; critic: number; tie: number; kept: number }
 export interface RunList { runs: RunRow[]; iterations: IterRow[]; stats: WinStats }
-export interface Filters { mission?: string; suspect?: string; part?: string; used?: 'true' | 'false'; mode?: string; proposer_won?: string }
+export interface Filters { mission?: string; suspect?: string; part?: string; used?: 'true' | 'false'; mode?: string; proposer_won?: string; changes?: 'single' | 'multi' }
+
+/** Every change of an entry or log row (older data carries only the first, or none at the start). */
+export const changesOf = (e: { change?: StudioChange | null; changes?: StudioChange[] }): StudioChange[] =>
+  e.changes ?? (e.change ? [e.change] : [])
+const nChanges = (r: IterRow) => r.n_changes ?? (r.changes?.length ?? (r.change_slot ? 1 : 0))
 
 interface Snapshot { generated: string; missions: MissionInfo[]; runs: RunRow[]; iterations: IterRow[] }
 
@@ -155,16 +165,24 @@ export const loopbackApi = (raw: string | null | undefined): string | null => {
     return null
   }
 }
-/** rover-sim serve URL: ?api= (remembered), then localStorage bogie-api, then VITE_BOGIE_API, then :8765. */
-export const API = (() => {
+/** rover-sim serve URL: ?api= (remembered), then localStorage bogie-api, then VITE_BOGIE_API, then :8765.
+ *  `explicit` is false when none was given and the default is used. */
+const { url: API_URL, explicit: API_EXPLICIT } = (() => {
   const q = typeof location !== 'undefined' ? loopbackApi(new URLSearchParams(location.search).get('api')) : null
+  let stored: string | null = null
   try {
     if (q) localStorage.setItem('bogie-api', q)
-    return q ?? loopbackApi(localStorage.getItem('bogie-api')) ?? loopbackApi(import.meta.env.VITE_BOGIE_API) ?? DEFAULT_API
+    stored = loopbackApi(localStorage.getItem('bogie-api'))
   } catch {
-    return q ?? loopbackApi(import.meta.env.VITE_BOGIE_API) ?? DEFAULT_API
+    /* storage blocked */
   }
+  const given = q ?? stored ?? loopbackApi(import.meta.env.VITE_BOGIE_API)
+  return { url: given ?? DEFAULT_API, explicit: given !== null }
 })()
+export const API = API_URL
+/** A hosted copy (e.g. GitHub Pages) never probes the visitor's loopback unless asked to with ?api=:
+ *  the request would only fail, log a console error, or trigger a local-network permission prompt. */
+const PAGE_IS_LOCAL = typeof location === 'undefined' || ['', '127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)
 const SNAP = './data/runs_snapshot'
 
 const cache = new Map<string, Promise<unknown>>()
@@ -185,6 +203,7 @@ let probe: Promise<boolean> | null = null
 /** Is `rover-sim serve` running? 0.9 s timeout so the page never waits on it. */
 export function serverUp(force = false): Promise<boolean> {
   if (probe && !force) return probe
+  if (!PAGE_IS_LOCAL && !API_EXPLICIT) return (probe = Promise.resolve(false))
   probe = (async () => {
     const ac = new AbortController()
     const t = setTimeout(() => ac.abort(), 900)
@@ -223,6 +242,8 @@ export function matches(r: IterRow, f: Filters, tieRounds?: Set<string>): boolea
       if (r.idx === 0 || !tieRounds?.has(`${r.run_id}:${r.idx}`)) return false
     } else if (r.role !== f.proposer_won || !r.won) return false
   }
+  if (f.changes === 'single' && nChanges(r) !== 1) return false
+  if (f.changes === 'multi' && nChanges(r) < 2) return false
   if (f.part) {
     const used = Object.values(r.design.parts).includes(f.part)
     if (used !== (f.used !== 'false')) return false
@@ -251,7 +272,7 @@ export async function listRuns(f: Filters, live: boolean): Promise<RunList> {
   const won = new Set(s.iterations.filter((r) => r.won).map((r) => `${r.run_id}:${r.idx}`))
   const ties = new Set(s.iterations.filter((r) => r.idx > 0 && !won.has(`${r.run_id}:${r.idx}`)).map((r) => `${r.run_id}:${r.idx}`))
   const iterations = s.iterations.filter((r) => matches(r, f, ties))
-  const iterFilter = f.suspect || f.part || f.mode || f.proposer_won
+  const iterFilter = f.suspect || f.part || f.mode || f.proposer_won || f.changes
   const ids = new Set(iterations.map((r) => r.run_id))
   const runs = s.runs.filter((r) => (!f.mission || r.mission === f.mission) && (!iterFilter || ids.has(r.id)))
   return { runs, iterations, stats: winStats(iterations) }

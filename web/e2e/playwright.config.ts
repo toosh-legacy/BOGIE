@@ -8,14 +8,26 @@ import { tmpdir } from 'node:os'
  * 127.0.0.1:8790 against a COPY of runs/studio.sqlite (never the real DB).
  *   live    project: the page talks to :8790 (localStorage bogie-api)
  *   offline project: the page talks to :8797, where nothing listens (server down; override with QA_DEAD_PORT)
- * QA_DIR (default <tmp>/bogie-qa) receives the HTML report, screenshots and the scratch DB. */
+ * QA_DIR (default <tmp>/bogie-qa) receives the HTML report, screenshots and the scratch DB.
+ * QA_BASE_PATH (default /) serves the build under a subpath, e.g. /BOGIE/ for a GitHub Pages build.
+ * `--project offline` (or QA_OFFLINE=1) skips `rover-sim serve` and the DB copy, so it runs without Python. */
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..', '..')
 export const QA_DIR = process.env.QA_DIR ?? join(tmpdir(), 'bogie-qa')
 export const QA_DB = join(QA_DIR, 'studio.sqlite')
+const argv = process.argv.slice(2)
+// --project is variadic (`--project offline live`), so take every value up to the next flag
+const projects: string[] = []
+argv.forEach((a, i) => {
+  if (a.startsWith('--project=')) projects.push(a.slice(10))
+  else if (a === '--project') for (let j = i + 1; j < argv.length && !argv[j].startsWith('-'); j++) projects.push(argv[j])
+})
+const offlineOnly = process.env.QA_OFFLINE === '1' || (projects.length > 0 && !projects.includes('live'))
+const BASE = `/${(process.env.QA_BASE_PATH ?? '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
+const ORIGIN = 'http://127.0.0.1:4190'
 if (!process.env.BOGIE_QA_DB_READY) {
   mkdirSync(QA_DIR, { recursive: true })
-  if (!process.env.QA_KEEP_DB || !existsSync(QA_DB)) copyFileSync(join(root, 'runs', 'studio.sqlite'), QA_DB)
+  if (!offlineOnly && (!process.env.QA_KEEP_DB || !existsSync(QA_DB))) copyFileSync(join(root, 'runs', 'studio.sqlite'), QA_DB)
   // serve a frozen copy of the build so a concurrent `npm run build` cannot change files mid-run
   rmSync(join(QA_DIR, 'dist'), { recursive: true, force: true })
   cpSync(join(root, 'web', 'dist'), join(QA_DIR, 'dist'), { recursive: true })
@@ -33,10 +45,11 @@ export default defineConfig<{ api: string }>({
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { outputFolder: join(QA_DIR, 'report'), open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4190/',
+    baseURL: `${ORIGIN}${BASE}`,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     launchOptions: { args: gl },
@@ -46,7 +59,7 @@ export default defineConfig<{ api: string }>({
     { name: 'live', testMatch: /live\/.*\.spec\.ts/, use: { api: 'http://127.0.0.1:8790', ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, launchOptions: { args: gl } } },
   ],
   webServer: [
-    { command: `npx vite preview --host 127.0.0.1 --port 4190 --strictPort --bypass-lock --outDir "${join(QA_DIR, 'dist')}"`, url: 'http://127.0.0.1:4190/', cwd: join(root, 'web'), reuseExistingServer: false, timeout: 60_000 },
-    { command: `"${roverSim}" serve --port 8790 --db "${QA_DB}"`, url: 'http://127.0.0.1:8790/api/health', cwd: root, reuseExistingServer: false, timeout: 120_000 },
+    { command: `npx vite preview --host 127.0.0.1 --port 4190 --strictPort --bypass-lock --base ${BASE} --outDir "${join(QA_DIR, 'dist')}"`, url: `${ORIGIN}${BASE}`, cwd: join(root, 'web'), reuseExistingServer: false, timeout: 60_000 },
+    ...(offlineOnly ? [] : [{ command: `"${roverSim}" serve --port 8790 --db "${QA_DB}"`, url: 'http://127.0.0.1:8790/api/health', cwd: root, reuseExistingServer: false, timeout: 120_000 }]),
   ],
 })

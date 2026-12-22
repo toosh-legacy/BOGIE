@@ -17,6 +17,7 @@ or from the corpus card `runs/corpus/c2/card.json`.
 | Fidelity tiers | MuJoCo checks of the closed-form limits; OpenCascade CAD rovers built into articulated MuJoCo models that drive real route sections; a multi-fidelity loop; a generate → CAD → MuJoCo pipeline with CAD feasibility checks and STEP/GLB export for generated designs |
 | Data | Corpus c2: 659,988 simulations, 14 missions × 3 terrain seeds, 7 sampling strategies (`runs/corpus/c2`, gitignored, rebuildable); real-terrain importers |
 | Web app | Vite + React + three.js, three views: Home (overview, results, parts catalog), Mission (run a simulation: random start, then surrogate vs critic part swaps on 3 terrain seeds, up to 10 iterations, every design's MuJoCo drive animated; design gallery and repair cases as subsections) and Logs (saved runs filtered by mission, terrain "suspect" and part used / not used, with the surrogate-vs-critic win rate; A/B experiment runs as a subsection). Runs are stored in SQLite (`runs/studio.sqlite`) by `rover-sim serve`; a 3.6 MB static snapshot of 8 seeded runs makes the site work without the server (`docs/learning/mission_runs.md`) |
+| CI and demo | GitHub Actions: `ci.yml` runs ruff (lint + format) and the full pytest suite with every optional extra (CPU PyTorch, BoTorch, MuJoCo, build123d, JAX), then builds the web app and runs the 70-test Playwright offline suite; `pages.yml` deploys the read-only web app (~32 MB, saved runs included) to https://toosh-legacy.github.io/BOGIE/ |
 | Code | `src/rover_sim/` split into 8 subpackages (`docs/architecture.md`); ruff lint and format clean; docstrings on every public module, class and function |
 
 ## Tests
@@ -42,7 +43,7 @@ Catalog v2 / corpus c2 results:
 
 ## Waiting on a decision
 
-- **License:** none chosen yet.
+- **License:** none, by decision: all rights reserved, code public to read.
 - **GPU run:** the Colab notebook is untested, because the dev machine has no NVIDIA GPU. The AMD iGPU path (DirectML) is benchmarked in `bench_gpu.json`.
 
 Open problems and negative results are in `BLOCKERS.md`.

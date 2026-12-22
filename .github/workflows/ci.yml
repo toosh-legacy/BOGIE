@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python (ruff + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install (CPU torch + every optional extra the tests exercise)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[ml,bo,physics,cad,jax,dev]" --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
+      - name: Pytest
+        env:
+          MPLBACKEND: Agg
+        run: pytest -q -p no:cacheprovider
+
+  web:
+    name: Web (build + Playwright offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright (offline project, no Python server)
+        env:
+          QA_DIR: ${{ runner.temp }}/bogie-qa
+        run: npx playwright test -c e2e/playwright.config.ts --project offline
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            ${{ runner.temp }}/bogie-qa/report
+            ${{ runner.temp }}/bogie-qa/artifacts
+          retention-days: 7

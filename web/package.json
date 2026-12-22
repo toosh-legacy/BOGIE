@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "e2e": "playwright test -c e2e/playwright.config.ts"
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:offline": "playwright test -c e2e/playwright.config.ts --project offline"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

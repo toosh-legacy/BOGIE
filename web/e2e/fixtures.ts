@@ -34,7 +34,8 @@ export const test = base.extend<{ api: string; problems: Problems }>({
 export { expect }
 
 export const go = async (page: Page, hash: string) => {
-  await page.goto(`/${hash}`)
+  // relative to baseURL, so the suite also runs against a subpath build (QA_BASE_PATH)
+  await page.goto(hash)
 }
 /** The subsection loaded: no loading text left and no error alert. */
 export const subviewLoaded = async (page: Page) => {
